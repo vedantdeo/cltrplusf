@@ -112,3 +112,46 @@ def header_rows(lines: Sequence[Sequence[Piece]], label_right: float) -> int | N
     while n and one_phrase(lines[n - 1], label_right):
         n -= 1
     return n
+
+
+_PERIOD = re.compile(
+    r"^(?:as\s+at|year\s+ended|period\s+ended|quarter\s+ended)$|(?:19|20)\d\d\b|\bFY\s?\d\d", re.I
+)
+
+
+_PROSE = re.compile(r"^(?:to|and|from|till|until|or|of|between)$", re.I)
+
+
+def _period_line(line: Sequence[Piece], label_right: float) -> bool:
+    """A line of column headings naming at least two periods, and no prose: no joining word
+    ("April 2025 to May 2029"), no full stop at its end."""
+    periods = sum(_PERIOD.search(p.text.strip()) is not None for p in line)
+    prose = any(_PROSE.match(p.text.strip()) for p in line) or line[-1].text.rstrip().endswith(".")
+    return periods >= 2 and not prose and _heading_only(line, label_right)
+
+
+def _heading_only(line: Sequence[Piece], label_right: float) -> bool:
+    """A line printing only column headings: every piece reaching past the label column (a heading
+    may be wider than the figures under it), no value."""
+    return all(p.box[2] > label_right for p in line) and not body_line(line, label_right)
+
+
+def block_heads(body: Sequence[Sequence[Piece]], label_right: float) -> list[tuple[int, int]]:
+    """Header lines printed inside a table's body, each opening a block of rows, as (start, end)
+    body line spans: a line of column headings naming at least two periods, with the heading
+    lines right above and below it. Never the body's first or last line."""
+    out: list[tuple[int, int]] = []
+    i = 1
+    while i < len(body) - 1:
+        if not _period_line(body[i], label_right):
+            i += 1
+            continue
+        start, end = i, i + 1
+        floor = out[-1][1] if out else 1
+        while start > floor and _heading_only(body[start - 1], label_right):
+            start -= 1
+        while end < len(body) and _heading_only(body[end], label_right):
+            end += 1
+        out.append((start, end))
+        i = end
+    return out

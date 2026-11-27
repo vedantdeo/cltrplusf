@@ -270,3 +270,83 @@ def test_a_total_summing_the_top_level_closes_no_section() -> None:
 def test_a_plain_section_label_holds_at_least_the_row_after_it() -> None:
     rows = [_row("Revenue", 9), _row("Segment"), _row("Retail", 4)]
     assert _labels(nest(rows)) == ["Revenue", "Segment", "  Retail"]
+
+
+_BLOCKS = [  # a table whose second block prints its own header mid-table
+    (55, 700, "Particulars"),
+    (200, 700, "2025"),
+    (260, 700, "2024"),
+    (55, 680, "Revenue"),
+    (200, 680, "1,000"),
+    (260, 680, "900"),
+    (55, 665, "Cost"),
+    (200, 665, "600"),
+    (260, 665, "500"),
+    (55, 645, "B. Shareholders of the Company holding over 5,00,000 shares"),
+    (195, 630, "As at"),
+    (255, 630, "As at"),
+    (190, 618, "31.03.2025"),
+    (250, 618, "31.03.2024"),
+    (55, 600, "Promoter"),
+    (200, 600, "700"),
+    (260, 600, "650"),
+    (55, 585, "Public"),
+    (200, 585, "300"),
+    (260, 585, "350"),
+]
+
+
+def _block_cells() -> list[Cell]:
+    out: list[Cell] = []
+    for row, baseline in enumerate((700, 680, 665, 600, 585)):
+        top = 792 - baseline - 8
+        for col, (left, right) in enumerate([(55, 150), (190, 240), (250, 300)]):
+            out.append(_cell("x", row, col, (left, top, right, top + 10)))
+    return out
+
+
+def _blocked(tmp_path: Path) -> Table:
+    from cltrplusf import filed
+
+    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _BLOCKS), [1])[1]
+    table = read_table(1, (50, 85, 310, 215), _block_cells(), words)
+    assert table is not None
+    return table
+
+
+def test_a_header_printed_mid_table_opens_a_block_of_its_own(tmp_path: Path) -> None:
+    table = _blocked(tmp_path)
+    assert table.kind == "figures" and len(table.blocks) == 2
+    assert [(r.label, r.block) for r in table.rows] == [
+        ("Revenue", 0),
+        ("Cost", 0),
+        ("B. Shareholders of the Company holding over 5,00,000 shares", 1),
+        ("Promoter", 1),
+        ("Public", 1),
+    ]
+    texts = [[p.text for p in line] for line in table.block_header(1)]
+    assert texts == [["As", "at", "As", "at"], ["31.03.2025", "31.03.2024"]]
+    assert table.block_header(0) == table.header
+
+
+def test_a_blocks_title_holds_its_rows_its_figure_kept_as_words(tmp_path: Path) -> None:
+    table = _blocked(tmp_path)
+    title = table.rows[2]
+    assert (title.values, title.label) == (
+        {},
+        "B. Shareholders of the Company holding over 5,00,000 shares",
+    )
+    assert [(path, [r.label for r in rows]) for path, rows in keys(table, "T")] == [
+        (
+            ("T", "B. Shareholders of the Company holding over 5,00,000 shares"),
+            ["Promoter", "Public"],
+        ),
+        (("T",), ["Revenue", "Cost"]),
+    ]
+
+
+def test_read_table_keeps_every_number_across_blocks(tmp_path: Path) -> None:
+    table = _blocked(tmp_path)
+    printed = sorted(w for _, _, t in _BLOCKS for w in t.split() if w[0].isdigit())
+    held = [w for line in table.lines for p in line for w in p.text.split() if w[0].isdigit()]
+    assert sorted(held) == printed

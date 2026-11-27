@@ -20,9 +20,10 @@ from pathlib import Path
 from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed
-from cltrplusf.tables import Cell, Row, Table, read_table
+from cltrplusf.tables import Row, Table, read_table
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
+from cltrplusf.tables.read import cells_of
 from cltrplusf.tables.rows import Line, read_line, wrap
 
 REFERENCE = Path(__file__).resolve().parents[1] / "evals" / "reference" / "tables"
@@ -60,17 +61,7 @@ def tables_on(name: str, pages: set[int] | None = None) -> Iterator[tuple[int, i
         k = seen[page]
         seen[page] += 1
         height = parsed.pages[page].size.height
-        cells = [
-            Cell(
-                c.text,
-                c.start_row_offset_idx,
-                c.start_col_offset_idx,
-                c.end_row_offset_idx,
-                c.end_col_offset_idx,
-                c.bbox.to_top_left_origin(height).as_tuple() if c.bbox else None,
-            )
-            for c in item.data.table_cells
-        ]
+        cells = cells_of(item, height)
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         yield page, k, read_table(page, box, cells, words.get(page, []), glyphs.get(page, []))
 
@@ -80,9 +71,10 @@ def runs(text: str) -> list[str]:
 
 
 def kept(table: Table) -> tuple[int, int]:
-    """Digit runs the table's printed lines hold, and how many its header and cells lost."""
+    """Digit runs the table's printed lines hold, and how many its headers and cells lost."""
     printed = Counter(r for line in table.lines for p in line for r in runs(p.text))
-    held = Counter(r for line in table.header for p in line for r in runs(p.text))
+    heads = [line for k in range(len(table.blocks) or 1) for line in table.block_header(k)]
+    held = Counter(r for line in heads for p in line for r in runs(p.text))
     for row in table.rows:
         for t in row.cells.values():
             held.update(runs(t))

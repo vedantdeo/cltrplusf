@@ -6,14 +6,18 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.items.table.table import TableItem
 
 from cltrplusf import filed, line_rows
+from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.grid import placed
-from cltrplusf.tables.header import header_rows, label_right
+from cltrplusf.tables.header import block_heads, header_rows, label_right, one_phrase
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
-from cltrplusf.tables.model import Box, Cell, Row, Table
+from cltrplusf.tables.model import Box, Cell, Piece, Row, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.rows import rows_of
+from cltrplusf.tables.text import docling_rows, text_rows
+from cltrplusf.tables.text import header_lines as text_header
 
 Key = tuple[tuple[str, ...], list[Row]]
 
@@ -26,15 +30,99 @@ def read_table(
     glyphs: Sequence[Glyph] = (),
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header
-    lines apart, its body as rows nested into sections. None when no word lies in the box."""
+    lines apart. A table of figures has its body as rows nested into sections, a block at a time
+    where header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE`
+    of its labelled rows, and no total adding up) is read flat by Docling's rows. None when no
+    word lies in the box."""
     lines = lines_in(box, words, glyphs)
     if not lines:
         return None
     edge = label_right(cells, lines, box[0])
-    n = header_rows(lines, edge) or 0
     columns = placed(lines, cells)
-    rows = rows_of(lines[n:], columns[n:], edge, first=n)
-    return Table(page, box, lines, n, edge, rows, nest(rows))
+    n = header_rows(lines, edge)
+    at = docling_rows(lines, cells)
+    m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
+    below = [r for r in rows_of(lines[m:], columns[m:], edge) if 0 in r.cells]  # labelled rows
+    if n is None:
+        return _text_table(page, box, lines, columns, at, m, edge)
+    table = _figures_table(page, box, lines, columns, n, edge)
+    if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
+        return _text_table(page, box, lines, columns, at, m, edge)
+    return table
+
+
+def _sums(node: Row) -> bool:
+    """Whether any total in the tree adds up: a table of figures, however few its value rows."""
+    return (node.total is not None and node.checked == "sum") or any(map(_sums, node.children))
+
+
+def _figures_table(
+    page: int,
+    box: Box,
+    lines: list[list[Piece]],
+    columns: list[list[int]],
+    n: int,
+    edge: float,
+) -> Table:
+    blocks = [(0, n)] + [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
+    pairs = zip(blocks, blocks[1:], strict=False)
+    leads = [n] + [_lead(lines, edge, end, head) for (_, end), (head, _) in pairs]
+    rows: list[Row] = []
+    root = Row("", {}, {}, 0.0, False, [])
+    for k, (lead, (head, start)) in enumerate(zip(leads, blocks, strict=True)):
+        end = leads[k + 1] if k + 1 < len(blocks) else len(lines)
+        titles = rows_of(lines[lead:head], columns[lead:head], edge, first=lead) if k else []
+        for row in titles:  # a figure in a block's title is part of its words ("more than 5%")
+            row.values = {}
+            row.label = " ".join(row.cells[c] for c in sorted(row.cells))
+        body = rows_of(lines[start:end], columns[start:end], edge, first=start)
+        for row in titles + body:
+            row.block = k
+        rows.extend(titles + body)
+        tree = nest(body).children
+        if titles:
+            titles[-1].children = tree  # the block's title holds every row of the block
+            tree = titles
+        root.children.extend(tree)
+    return Table(page, box, lines, n, edge, rows, root, "figures", blocks)
+
+
+def _lead(lines: Sequence[Sequence[Piece]], edge: float, floor: int, head: int) -> int:
+    """Where a block begins: its header line, less the one-phrase labels right above it."""
+    lead = head
+    while lead > floor and one_phrase(lines[lead - 1], edge):
+        lead -= 1
+    return lead
+
+
+def _text_table(
+    page: int,
+    box: Box,
+    lines: list[list[Piece]],
+    columns: list[list[int]],
+    at: list[int],
+    n: int,
+    edge: float,
+) -> Table:
+    rows = text_rows(lines[n:], columns[n:], at[n:], edge, first=n)
+    root = Row("", {}, {}, 0.0, False, [], children=list(rows))
+    return Table(page, box, lines, n, edge, rows, root, "text", [(0, n)])
+
+
+def cells_of(item: TableItem, height: float) -> list[Cell]:
+    """A Docling table's cells, boxed on a page `height` points tall as displayed."""
+    return [
+        Cell(
+            c.text,
+            c.start_row_offset_idx,
+            c.start_col_offset_idx,
+            c.end_row_offset_idx,
+            c.end_col_offset_idx,
+            c.bbox.to_top_left_origin(height).as_tuple() if c.bbox else None,
+            c.column_header,
+        )
+        for c in item.data.table_cells
+    ]
 
 
 def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
@@ -49,17 +137,7 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
         page = item.prov[0].page_no
         height = parsed.pages[page].size.height
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
-        cells = [
-            Cell(
-                c.text,
-                c.start_row_offset_idx,
-                c.start_col_offset_idx,
-                c.end_row_offset_idx,
-                c.end_col_offset_idx,
-                c.bbox.to_top_left_origin(height).as_tuple() if c.bbox else None,
-            )
-            for c in item.data.table_cells
-        ]
+        cells = cells_of(item, height)
         out.append(read_table(page, box, cells, words.get(page, []), glyphs.get(page, [])))
     return out
 

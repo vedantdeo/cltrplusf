@@ -8,6 +8,8 @@ from typing import Literal
 
 Box = tuple[float, float, float, float]  # left, top, right, bottom on the page as displayed
 Checked = Literal["sum", "layout"]
+Kind = Literal["figures", "text"]
+Span = tuple[int, int]  # table lines [start, end)
 
 
 @dataclass(frozen=True)
@@ -21,7 +23,7 @@ class Piece:
 
 @dataclass(frozen=True)
 class Cell:
-    """One of Docling's cells, boxed: where the reading's columns are taken from."""
+    """One of Docling's cells, boxed, and whether Docling read it as a column heading."""
 
     text: str
     row: int
@@ -29,6 +31,7 @@ class Cell:
     row_end: int
     col_end: int
     box: Box | None
+    header: bool = False
 
 
 @dataclass
@@ -36,7 +39,8 @@ class Row:
     """A body row: its label, its cells by column, where it sits, and its place in the tree.
 
     `values` holds each column's printed number (value, decimal places); `children` the rows of the
-    section it opens; `total` the row that closes that section, and `checked` how the tree knows."""
+    section it opens; `total` the row that closes that section, and `checked` how the tree knows;
+    `block` which of the table's header blocks the row prints under."""
 
     label: str
     cells: dict[int, str]
@@ -47,6 +51,7 @@ class Row:
     children: list[Row] = field(default_factory=list["Row"])
     total: Row | None = None
     checked: Checked = "layout"
+    block: int = 0
 
     @property
     def section(self) -> bool:
@@ -58,7 +63,11 @@ class Row:
 class Table:
     """A table read from its printed words: every printed line in it, how many of them are header,
     where its label column ends, its body rows in print order, and the root of its section tree
-    (a row with no label whose children are the top level)."""
+    (a row with no label whose children are the top level).
+
+    `kind` is "text" for a table printing a value on fewer than `TABLE_TEXT_SHARE` of its rows,
+    read flat by Docling's rows. `blocks` holds the header lines of each block: the first is the
+    table's header, the rest header lines printed mid-table, each opening a block of rows."""
 
     page: int
     box: Box
@@ -67,7 +76,16 @@ class Table:
     label_right: float
     rows: list[Row]
     root: Row
+    kind: Kind = "figures"
+    blocks: list[Span] = field(default_factory=list[Span])
 
     @property
     def header(self) -> list[list[Piece]]:
         return self.lines[: self.header_lines]
+
+    def block_header(self, block: int) -> list[list[Piece]]:
+        """The header lines a block of rows prints under; the table's header for block 0."""
+        if block == 0 or block >= len(self.blocks):
+            return self.header
+        start, end = self.blocks[block]
+        return self.lines[start:end]

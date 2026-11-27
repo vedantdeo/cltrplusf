@@ -105,9 +105,10 @@ def wrap(lines: Sequence[Line], i: int) -> Wrap:
     return "none"
 
 
-def _row(
+def line_row(
     line: Line, pieces: Sequence[Piece], columns: Sequence[int], label_right: float, at: int
 ) -> Row:
+    """One line as a row: its pieces in their columns, its values read, table line `at`."""
     cells: dict[int, str] = {}
     values: dict[int, tuple[float, int]] = {}
     for p, c in zip(pieces, columns, strict=True):
@@ -119,7 +120,8 @@ def _row(
     return Row(line.label, cells, values, line.text_x, line.bold, [at])
 
 
-def _merge(into: Row, other: Row) -> None:
+def merge(into: Row, other: Row) -> None:
+    """Another row's label, cells, values and lines joined onto `into`."""
     into.label = f"{into.label} {other.label}".strip()
     for c, t in other.cells.items():
         into.cells[c] = f"{into.cells.get(c, '')} {t}".strip()
@@ -140,12 +142,12 @@ def rows_of(
     carry: Row | None = None
     for i, (line, pieces, cols) in enumerate(zip(read, body, columns, strict=True)):
         how: Wrap = wrap(read, i) if not line.values and line.label else "none"
-        row = _row(line, pieces, cols, label_right, first + i)
+        row = line_row(line, pieces, cols, label_right, first + i)
         if how == "up" and rows and carry is None:
-            _merge(rows[-1], row)
+            merge(rows[-1], row)
             continue
         if carry is not None:
-            _merge(carry, row)
+            merge(carry, row)
             row, carry = carry, None
         if how == "down":
             carry = row

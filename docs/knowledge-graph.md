@@ -19,13 +19,14 @@ before reading the tree.
 | `rank` | `build_ranker`: the methods combined | the rankers |
 | `keys` | keyed search over table rows | `rank`, `chunk`, `embed`, `rerank` |
 | `sections` | section search: the keyed search's best chunks, then the table rows they print reranked, each with its innermost section (`section_search`, `SectionIndex`, `RowHit`) | `tables`, `keys`, `rerank`, `filed`, `corpus` |
-| `tables.model` | `Piece`, `Cell`, `Row` (label, cells, values, children, total, `checked`), `Table` | nothing |
+| `tables.model` | `Piece`, `Cell` (with Docling's `header` flag), `Row` (label, cells, values, children, total, `checked`, `block`), `Table` (`kind`, `blocks`, `block_header`) | nothing |
 | `tables.lines` | words into lines of pieces inside a box; dates made whole; bold from the glyphs | `line_rows`, `filed`, `config` |
 | `tables.grid` | Docling's columns by its cells' boxes, split where two printed figure columns sit in one; every piece placed | `printed`, `config` |
-| `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`) | `printed`, `config` |
+| `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`); header lines printed mid-table (`block_heads`) | `printed`, `config` |
+| `tables.text` | a table of text read flat by Docling's rows (`docling_rows`, `header_lines`, `text_rows`) | `rows` |
 | `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`) | `header`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
-| `tables.read` | `read_table`, `read_items` (one per Docling table, None where unread), `read_tables`, `keys`, `sections` | the above, `filed` |
+| `tables.read` | `read_table` (a table's kind, its blocks), `cells_of`, `read_items` (one per Docling table, None where unread), `read_tables`, `keys`, `sections` | the above, `filed` |
 | `testing` | fakes for tests here and in aigent | `corpus`, `embed`, `tables.model` |
 
 ## Invariants
@@ -48,6 +49,18 @@ before reading the tree.
   digits rise by one each, no separator (a test found "1,234" read as column numbers). A year is
   read from the text as printed, so a grouped figure such as "1,900" is a value (a section-search
   test found every figure from 1,900 to 2,099 dropped from its row's values).
+- **Text tables** (2026-11-27): a table printing a value on fewer than half its labelled rows
+  (`TABLE_TEXT_SHARE`; rows printing nothing in the label column, such as headings over the value
+  columns, are not counted), and with no total adding up, is read flat: each line put in the
+  Docling row whose cells hold it, a row's words joined per column, the label its first cell with
+  words. Its header is Docling's heading rows. Before, such tables (policy grids, CSR lists,
+  "trend / response" tables) nested every line under the one above, about two-thirds of the
+  section paths deeper than five or longer than 120 characters on the FY25 reports.
+- **Blocks** (2026-11-27): a line of column headings inside the body naming at least two periods
+  ("As at / 31st March, 2025 …"), no prose ("April 2025 to May 2029."), with the heading lines
+  above and below it, opens a block; the one-phrase labels above it are the block's title, holding
+  every row of the block, a figure in it part of its words. Each block nests on its own, and a
+  section's years are its block's.
 - **Wraps:** a lowercase opener, a connective or an open bracket joins lines; a plain label over a
   row at its own indent is that row's first line; a label may wrap around its values.
 - **Nesting** (Vedant: index the innermost level; a parent's own rows are a section of their own;
@@ -58,7 +71,10 @@ before reading the tree.
   29/33 held out; wraps 38/40, 32/36; nesting rows 93.4%, 91.5% (two tables a side unscored, their
   rows now split otherwise than when labelled; after the year fix 93.1% and 91.3%, three a side
   unscored). Over every born-digital filed PDF: 12,074 tables, 0 of 580,382 printed numbers lost;
-  4,191 of 6,830 testable totals add up (61.4%; 4,073 of 6,814 before the year fix); the rest are
+  4,191 of 6,830 testable totals add up (61.4%; 4,073 of 6,814 before the year fix). With text
+  tables and blocks: header rows 46/49, 29/33; wraps 38/40, 31/35 (one line now in a block's
+  header); nesting 93.3%, 91.3%; 0 numbers lost; 4,204 of 6,857 totals add up (61.3%); FY25
+  section paths deeper than five or longer than 120 characters 334 to 104; the rest are
   mostly formula rows (net = gross - depreciation), figures labelled "Total", and lists continued
   from another page.
 

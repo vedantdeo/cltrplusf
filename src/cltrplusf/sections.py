@@ -40,7 +40,8 @@ class SectionRow:
 @dataclass(frozen=True)
 class Section:
     """An innermost section of one table: its path from the table's title, the years its columns
-    name, how its total was placed (None at a table's top level), and its rows in print order."""
+    name (its own block's, under a header printed mid-table), how its total was placed (None at a
+    table's top level), and its rows in print order."""
 
     id: str
     doc_id: str
@@ -63,6 +64,14 @@ class RowHit:
 
 def _when(years: Sequence[str]) -> str:
     return f" · {', '.join(years)}" if years else ""
+
+
+def _years(reading: tables.Table, block: int) -> tuple[str, ...]:
+    """The years a later block's own header names; nothing for the first block, whose years are
+    Docling's column headings."""
+    if block == 0:
+        return ()
+    return tuple(years_in([p.text for line in reading.block_header(block) for p in line]))
 
 
 def row_home(row: tables.Row, pieces: Sequence[Chunk], printed: Sequence[str]) -> str:
@@ -110,8 +119,9 @@ def build_sections(
             continue
         printed = [squeeze(piece.text) for piece in pieces]
         title = table_context(pieces[0].text.split("\n", 1)[0]) or f"Table p.{reading.page}"
-        years = tuple(years_in(column_headers(table)))
+        table_years = tuple(years_in(column_headers(table)))
         for path, node, rows in tables.sections(reading, title):
+            years = _years(reading, rows[0].block) or table_years
             out.append(
                 Section(
                     id=f"{document.doc_id}#s{len(out):05d}",

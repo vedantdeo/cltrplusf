@@ -290,3 +290,19 @@ def test_section_search_counts_the_tables_it_could_not_read(report: Report) -> N
         read=lambda path, parsed: [None],
     )
     assert (index.skipped, index.sections) == (1, {})
+
+
+def test_a_section_under_a_mid_table_header_takes_that_headers_years(report: Report) -> None:
+    chunks = Inventory.build("t", [report.document], by_element())
+    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    reading = pairs[0][1]
+    reading.lines.append(
+        [tables.Piece("2023", (150, 0, 170, 8)), tables.Piece("2022", (230, 0, 250, 8))]
+    )
+    reading.blocks = [(0, 1), (len(reading.lines) - 1, len(reading.lines))]
+    reading.lines[0] = [tables.Piece("2099", (150, 0, 170, 8))]  # block 0 keeps Docling's years
+    for row in reading.rows:
+        row.block = 1 if row.label in ("Deposits", "Commercial paper") else 0
+    years = {s.path[-1]: (s.years, s.key) for s in build_sections(report.document, chunks, pairs)}
+    assert years["Unsecured:"] == (("2023", "2022"), "15. Borrowings › Unsecured: · 2023, 2022")
+    assert years["Secured:"][0] == ("2025", "2024")

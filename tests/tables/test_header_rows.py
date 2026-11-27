@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from cltrplusf.tables.header import body_line, header_rows, headerish, label_right, one_phrase
+from cltrplusf.tables.header import (
+    block_heads,
+    body_line,
+    header_rows,
+    headerish,
+    label_right,
+    one_phrase,
+)
 from cltrplusf.tables.model import Cell, Piece
 from cltrplusf.tables.rows import Line, read_line, rows_of, wrap
 from cltrplusf.testing import piece
@@ -241,3 +248,66 @@ def test_a_label_carried_down_takes_the_lowercase_line_below_not_the_row_above()
     ]
     rows = rows_of(body, [[0, 1], [0, 0, 0], [0, 0], [0, 1]], EDGE)
     assert [r.label for r in rows] == ["Revenue", "National Bank and rural development", "Others"]
+
+
+_ROW = [piece("Revenue", 0, 30), piece("1,000", 150, 170), piece("900", 205, 220)]
+_AS_AT = [
+    piece("As", 150, 158),
+    piece("at", 160, 166),
+    piece("As", 205, 213),
+    piece("at", 215, 221),
+]
+_DATES = [piece("March 31, 2025", 40, 170), piece("March 31, 2024", 175, 220)]
+_UNITS = [piece("(No.)", 150, 170), piece("(%)", 205, 220)]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param(
+            [_ROW, _AS_AT, _DATES, _UNITS, _ROW],
+            [(1, 4)],
+            id="a period line with the heading lines above and below it",
+        ),
+        pytest.param(
+            [_ROW, [piece("2025", 150, 170), piece("2024", 205, 220)], _ROW],
+            [(1, 2)],
+            id="a line of years alone",
+        ),
+        pytest.param(
+            [_ROW, [piece("Balance", 0, 30), piece("2025", 150, 170), piece("2024", 205, 220)]],
+            [],
+            id="years beside a row label",
+        ),
+        pytest.param([_ROW, [piece("2025", 150, 170)], _ROW], [], id="one period"),
+        pytest.param(
+            [_ROW, [piece("2025", 90, 110), piece("2024", 120, 140), piece("1,234", 150, 170)]],
+            [],
+            id="years printed beside a figure",
+        ),
+        pytest.param([_DATES, _ROW], [], id="never the body's first line"),
+        pytest.param([_ROW, _DATES], [], id="never its last"),
+        pytest.param(
+            [
+                _ROW,
+                [
+                    piece("April 2025", 150, 170),
+                    piece("to", 172, 180),
+                    piece("May", 182, 200),
+                    piece("2029", 202, 220),
+                ],
+                _ROW,
+            ],
+            [],
+            id="prose joining two dates",
+        ),
+        pytest.param(
+            [_ROW, [piece("2024", 150, 170), piece("2025.", 205, 220)], _ROW],
+            [],
+            id="a sentence ending in a full stop",
+        ),
+        pytest.param([_ROW, _DATES, _ROW, _DATES, _ROW], [(1, 2), (3, 4)], id="two blocks"),
+    ],
+)
+def test_block_heads(body: list[list[Piece]], expected: list[tuple[int, int]]) -> None:
+    assert block_heads(body, EDGE) == expected
