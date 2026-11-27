@@ -36,7 +36,7 @@ def headerish(text: str, small_ok: bool = True) -> bool:
     t = _SPACED_SEP.sub("", text).strip()
     if not is_figure(t):
         return True
-    if _YEAR.match(t) or _MONTH.search(text) or _NUMERIC_DATE.fullmatch(t):
+    if _YEAR.match(text.strip()) or _MONTH.search(text) or _NUMERIC_DATE.fullmatch(t):
         return True
     if _column_numbers(text.strip()):
         return True

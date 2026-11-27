@@ -25,6 +25,7 @@ EDGE = 60.0  # where the label column ends in these tables
         ("1-2", True, True),
         ("3", False, False),
         ("1,234", True, False),
+        pytest.param("1,900", False, False, id="a figure grouped like a year is no year"),
         ("(12.5)", True, False),
     ],
 )

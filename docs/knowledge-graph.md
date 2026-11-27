@@ -18,13 +18,14 @@ before reading the tree.
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
 | `rank` | `build_ranker`: the methods combined | the rankers |
 | `keys` | keyed search over table rows | `rank`, `chunk`, `embed`, `rerank` |
+| `sections` | section search: the keyed search's best chunks, then the table rows they print reranked, each with its innermost section (`section_search`, `SectionIndex`, `RowHit`) | `tables`, `keys`, `rerank`, `filed`, `corpus` |
 | `tables.model` | `Piece`, `Cell`, `Row` (label, cells, values, children, total, `checked`), `Table` | nothing |
 | `tables.lines` | words into lines of pieces inside a box; dates made whole; bold from the glyphs | `line_rows`, `filed`, `config` |
 | `tables.grid` | Docling's columns by its cells' boxes, split where two printed figure columns sit in one; every piece placed | `printed`, `config` |
 | `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`) | `printed`, `config` |
 | `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`) | `header`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
-| `tables.read` | `read_table`, `read_tables`, `keys` | the above, `filed` |
+| `tables.read` | `read_table`, `read_items` (one per Docling table, None where unread), `read_tables`, `keys`, `sections` | the above, `filed` |
 | `testing` | fakes for tests here and in aigent | `corpus`, `embed`, `tables.model` |
 
 ## Invariants
@@ -44,7 +45,9 @@ before reading the tree.
   2.1% on the 8 pages it finished at ~4 minutes a page.
 - **Header rows:** the lines above the first value line, less one-phrase section labels; a small
   number is a value only under a row label; a column-number line ("234567") counts only when its
-  digits rise by one each, no separator (a test found "1,234" read as column numbers).
+  digits rise by one each, no separator (a test found "1,234" read as column numbers). A year is
+  read from the text as printed, so a grouped figure such as "1,900" is a value (a section-search
+  test found every figure from 1,900 to 2,099 dropped from its row's values).
 - **Wraps:** a lowercase opener, a connective or an open bracket joins lines; a plain label over a
   row at its own indent is that row's first line; a label may wrap around its values.
 - **Nesting** (Vedant: index the innermost level; a parent's own rows are a section of their own;
@@ -53,8 +56,9 @@ before reading the tree.
   parent; a total closes the open section whose rows add up to it, marked `checked="sum"`.
 - **Scores** (`scripts/table_eval.py`, labels blind, held-out apart): header rows 45/49 tuned,
   29/33 held out; wraps 38/40, 32/36; nesting rows 93.4%, 91.5% (two tables a side unscored, their
-  rows now split otherwise than when labelled). Over every born-digital filed PDF: 12,074 tables,
-  0 of 580,382 printed numbers lost; 4,073 of 6,814 testable totals add up (59.8%); the rest are
+  rows now split otherwise than when labelled; after the year fix 93.1% and 91.3%, three a side
+  unscored). Over every born-digital filed PDF: 12,074 tables, 0 of 580,382 printed numbers lost;
+  4,191 of 6,830 testable totals add up (61.4%; 4,073 of 6,814 before the year fix); the rest are
   mostly formula rows (net = gross - depreciation), figures labelled "Total", and lists continued
   from another page.
 
@@ -130,6 +134,11 @@ Copied as they stood in aigent's `docs/knowledge-graph.md`, ids renamed to this 
 - **Contract:** `keyed_search(name, documents, cache=)` builds the chunks, the keys and their `Indexes`, ranks keys by `SEARCH_METHOD`'s base read to `KEY_DEPTH`, returns each chunk once at its best key (`ParentRanker`), and has the reranker read whole chunks. Every production search uses it, under its own index name.
 - **History:** 2026-10-21, Vedant: created; no figures in keys (Vedant: "the numbers dont have a place there"). **Measured 2026-10-21 on the 88 questions, `bge-large` + `bge-reranker-v2-m3`, each in its own report:** chunks only hit@5 0.909 (tables 0.82); with row and table keys 0.909 (0.85); with sentence keys too 0.920 (0.85), MRR 0.743 → 0.764; before reranking 0.761 → 0.841, tables 0.59 → 0.74. The stronger the reranker, the less the keys add (MiniLM on the full index 0.818, `bge-reranker-base` 0.886).
 - **Decided in:** LOG.md 10-21
+
+#### `sections`
+- **Is:** module. **Section search:** the keyed search finds a report's best `SECTION_CHUNKS` chunks; the table rows those chunks print are reranked by their key ("table › section › row label · years", no figures) and the best `SECTION_ROWS` come back as `RowHit`s, each with its row's cells, its innermost `Section` (path, years, page, `checked`) and the chunk printing it.
+- **Contract:** `section_search(name, documents, cache=)` builds `keyed_search` and reads each document's tables with `tables.read_items` from its PDF and Docling's cached reading (`cached_reading`, which never parses; a document never parsed is a ValueError). `paired` matches the document's tables to Docling's in order by their rows, counting those it cannot (`SectionIndex.skipped`); `row_home` puts a row in the piece of a split table printing all its cells, else its label, else the first piece. An unlabelled row is keyed as its section's "total".
+- **History:** 2026-11-27 (Vedant: search the in-table sections, then rows within them). **Measured on the 34 table questions, `bge-large` + `bge-reranker-v2-m3`, each in its own report:** sections found by their own keys first (a section at its best key, rows of the top 10 reranked) reached chunk hit@5 19/34 against the keyed search's 29/34, 21/34 with rotated tables' garbage sections dropped: section paths alone lose to the whole-chunk keys (Reliance's subsidiary lists take every "Reliance" question; statement-level questions name no path). Vedant chose the keyed search as the first stage: chunk hit@5 stays 29/34, and the exact row (one printing every figure of the quote) is first 17/34, in the top 5 25/34, in the top 10 27/34 (16/34 at 5 before).
 
 #### `config.EMBED_MODEL`
 - **Is:** constant. `BAAI/bge-large-en-v1.5` — 1024 dimensions, 512 tokens, 335M parameters, runs on MPS, free.

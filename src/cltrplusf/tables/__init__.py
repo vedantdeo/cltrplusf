@@ -2,6 +2,16 @@
 wrapped labels joined, and rows nested into sections checked by the table's own arithmetic."""
 
 from cltrplusf.tables.model import Cell, Piece, Row, Table
-from cltrplusf.tables.read import keys, read_table, read_tables
+from cltrplusf.tables.read import keys, read_items, read_table, read_tables, sections
 
-__all__ = ["Cell", "Piece", "Row", "Table", "keys", "read_table", "read_tables"]
+__all__ = [
+    "Cell",
+    "Piece",
+    "Row",
+    "Table",
+    "keys",
+    "read_items",
+    "read_table",
+    "read_tables",
+    "sections",
+]
