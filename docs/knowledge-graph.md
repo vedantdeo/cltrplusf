@@ -12,7 +12,7 @@ before reading the tree.
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
 | `corpus` | Docling conversion and its cache (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
 | `line_rows` | a PDF page's words as displayed; Docling's tables re-rowed by printed line | `config`, `printed` |
-| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) | `corpus`, `chunk`, `line_rows`, `printed`, `config` |
+| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`, by `line_rows`); `with_tables`, the same re-rowed by `tables`, not yet what the cache reads by | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
 | `hits` | `Hit`, `rank_ids` | nothing |
 | `embed` | `Embedder`, `LocalEmbedder` | `config` |
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
@@ -26,7 +26,9 @@ before reading the tree.
 | `tables.text` | a table of text read flat by Docling's rows (`docling_rows`, `header_lines`, `text_rows`) | `rows` |
 | `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`) | `header`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
-| `tables.read` | `read_table` (a table's kind, its blocks), `cells_of`, `read_items` (one per Docling table, None where unread), `read_tables`, `keys`, `sections` | the above, `filed` |
+| `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `cells_of`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `read_tables`, `keys`, `sections` | the above, `filed` |
+| `tables.prior` | previous-year figures in brackets on the line under each row, where the document says so (`states_prior_in_brackets`): folded into the row above as columns `width + j`, positive (`fold`); headers a year back (`year_back`) | `model` |
+| `tables.render` | a read table printed back as a grid of strings (`grid_rows`): header lines with each phrase in its words' columns, body rows and block header lines in print order, previous-year columns headed a year back | `grid`, `model`, `prior`, `config` |
 | `testing` | fakes for tests here and in aigent | `corpus`, `embed`, `tables.model` |
 
 ## Invariants

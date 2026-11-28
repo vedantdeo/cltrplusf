@@ -15,6 +15,7 @@ from cltrplusf.tables.header import block_heads, header_rows, label_right, one_p
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
 from cltrplusf.tables.model import Box, Cell, Piece, Row, Table
 from cltrplusf.tables.nest import nest
+from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import rows_of
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
@@ -28,12 +29,14 @@ def read_table(
     cells: Sequence[Cell],
     words: Sequence[line_rows.Word],
     glyphs: Sequence[Glyph] = (),
+    prior_in_brackets: bool = False,
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header
     lines apart. A table of figures has its body as rows nested into sections, a block at a time
     where header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE`
-    of its labelled rows, and no total adding up) is read flat by Docling's rows. None when no
-    word lies in the box."""
+    of its labelled rows, and no total adding up) is read flat by Docling's rows. With
+    `prior_in_brackets`, a line of bracketed figures under a row is that row's previous year
+    (`prior.fold`). None when no word lies in the box."""
     lines = lines_in(box, words, glyphs)
     if not lines:
         return None
@@ -43,11 +46,12 @@ def read_table(
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
     below = [r for r in rows_of(lines[m:], columns[m:], edge) if 0 in r.cells]  # labelled rows
+    width = 1 + max((c for line in columns for c in line), default=0) if prior_in_brackets else 0
     if n is None:
-        return _text_table(page, box, lines, columns, at, m, edge)
-    table = _figures_table(page, box, lines, columns, n, edge)
+        return _text_table(page, box, lines, columns, at, m, edge, width)
+    table = _figures_table(page, box, lines, columns, n, edge, width)
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
-        return _text_table(page, box, lines, columns, at, m, edge)
+        return _text_table(page, box, lines, columns, at, m, edge, width)
     return table
 
 
@@ -63,6 +67,7 @@ def _figures_table(
     columns: list[list[int]],
     n: int,
     edge: float,
+    prior_width: int = 0,
 ) -> Table:
     blocks = [(0, n)] + [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     pairs = zip(blocks, blocks[1:], strict=False)
@@ -76,6 +81,8 @@ def _figures_table(
             row.values = {}
             row.label = " ".join(row.cells[c] for c in sorted(row.cells))
         body = rows_of(lines[start:end], columns[start:end], edge, first=start)
+        if prior_width:
+            body = fold(body, prior_width)
         for row in titles + body:
             row.block = k
         rows.extend(titles + body)
@@ -103,8 +110,11 @@ def _text_table(
     at: list[int],
     n: int,
     edge: float,
+    prior_width: int = 0,
 ) -> Table:
     rows = text_rows(lines[n:], columns[n:], at[n:], edge, first=n)
+    if prior_width:
+        rows = fold(rows, prior_width)
     root = Row("", {}, {}, 0.0, False, [], children=list(rows))
     return Table(page, box, lines, n, edge, rows, root, "text", [(0, n)])
 
@@ -127,7 +137,9 @@ def cells_of(item: TableItem, height: float) -> list[Cell]:
 
 def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     """Each table Docling found in a PDF, in Docling's order (`filed._docling_tables`), read from
-    the PDF's own words; None for one whose box holds no word."""
+    the PDF's own words, previous years in brackets where the document says so; None for one
+    whose box holds no word."""
+    prior = states_prior_in_brackets(parsed)
     items = filed._docling_tables(parsed)
     pages = sorted({item.prov[0].page_no for item in items})
     words = filed.read_words(path, pages)
@@ -138,7 +150,8 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
         height = parsed.pages[page].size.height
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         cells = cells_of(item, height)
-        out.append(read_table(page, box, cells, words.get(page, []), glyphs.get(page, [])))
+        found = read_table(page, box, cells, words.get(page, []), glyphs.get(page, []), prior)
+        out.append(found)
     return out
 
 

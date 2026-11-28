@@ -23,6 +23,7 @@ from cltrplusf import corpus, filed
 from cltrplusf.tables import Row, Table, read_table
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
+from cltrplusf.tables.prior import states_prior_in_brackets
 from cltrplusf.tables.read import cells_of
 from cltrplusf.tables.rows import Line, read_line, wrap
 
@@ -53,6 +54,7 @@ def tables_on(name: str, pages: set[int] | None = None) -> Iterator[tuple[int, i
         i for i in filed._docling_tables(parsed) if pages is None or i.prov[0].page_no in pages
     ]
     wanted = sorted({i.prov[0].page_no for i in items})
+    prior = states_prior_in_brackets(parsed)
     words = filed.read_words(VERIFY / name, wanted)
     glyphs = read_glyphs(VERIFY / name, wanted)
     seen: Counter[int] = Counter()
@@ -63,7 +65,8 @@ def tables_on(name: str, pages: set[int] | None = None) -> Iterator[tuple[int, i
         height = parsed.pages[page].size.height
         cells = cells_of(item, height)
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
-        yield page, k, read_table(page, box, cells, words.get(page, []), glyphs.get(page, []))
+        found = read_table(page, box, cells, words.get(page, []), glyphs.get(page, []), prior)
+        yield page, k, found
 
 
 def runs(text: str) -> list[str]:

@@ -1,0 +1,135 @@
+# To do
+
+Ranked by expected impact on reading future filings, highest first: the order is the data, so do
+not sort it. Work top-down once the held-out eval is ready, and score each item on the held-out set
+as well as the tuned one. Sources are in
+`/Users/vedant/workspace/MLAI/projects/Entropic/reports/PDF table reading patterns.md` ("report #n"
+is its ranked list).
+
+## Measurement first
+
+1. **Held-out set** (built 2026-11-28): FY26 annual reports and Jun/Sep-2026 results of AXISBANK,
+   HCLTECH, INFY, SBIN, TCS under `aigent/corpus/holdout/`, XBRL beside them. Opened only to score
+   a change, never to tune one. First score: 0 of 97,511 numbers lost; totals 858/1,540 (55.7%)
+   against 61.3% on the verify set. **KOTAKBANK moved to training** (Vedant, 2026-11-28: a company
+   doing that badly means the training set is not diverse enough). Still to do: wire the held-out
+   set into `table_eval.py` and give it a facts DB of its own for the cross-check.
+2. **Previous-year figures in brackets** (found in Kotak, 2026-11-28): related-party and similar
+   tables print each item's prior-year figures on the line below, in brackets, unlabelled; the
+   report says so in print ("figures in brackets relate to previous year", pp. 208-209). 21
+   tables, 126 of 126 tested totals fail; Kotak outside them 59.4%. None of the nine verify
+   companies states the convention. Plan first. Held-out match: CANBK FY26 (states it on pp. 420,
+   516, 518; its tables unopened), the only one of ten more banks' FY26 reports that does; the
+   other nine (AUBANK, BANDHANBNK, BANKBARODA, FEDERALBNK, IDFCFIRSTB, INDUSINDBK, PNB, UNIONBANK,
+   YESBANK) are a fresh held-out pool, unopened. Kotak FY25 would be a second training example.
+   Built 2026-11-28 (`tables/prior.py`): Kotak 38.6% to 57.9% (the false tests gone; its related-
+   party tables total across rows, which nothing checks yet); CANBK held out 24.4% to 27.4%.
+   CANBK looked at, then **dropped with every bilingual filing** (Vedant, 2026-11-28: English
+   tables first): its Hindi tables read garbled (9.4% of their totals add up, English 34.6%).
+   BANKINDIA (192 of 373 pages Hindi) dropped too. Held-out match now **BEL FY26** (states the
+   note, English only; outside banks and software, the only fit). HAL and SAIL state it too.
+   COALINDIA, IOC, NTPC did not open as PDFs. CANBK's English failures are kept as items below.
+3. **Cross-check reads `tables`, not `line_rows`**: held (2026-11-28). `filed.with_tables` is
+   built and tested but agrees on 515 fewer XBRL facts (21,434 to 20,919): of 768 lost, 530
+   header words placed over the wrong column or none, 102 figures fused in one cell (66 with
+   another figure, 36 with label words), 48 label or rule; mostly OCR'd and dense quarterly
+   results. `table_eval` sees neither: header counts lines, not columns; "numbers kept" counts
+   digits in any cell. Next: eval metrics for both, the digit guard (only two figures stay apart),
+   header phrases placed by the body's columns, fused columns split; switch at 21,434 or more.
+4. **Number conservation**: numbers in a region = numbers in cells + reported leftovers; never drop
+   one silently. `table_eval` counts it; make it a per-table field (report #2).
+5. **Three outcomes from the XBRL diff**: pass, our extraction error, the filer's own inconsistency
+   (report #1, DQC 0126).
+6. **Time split**: freeze rules, score only on quarters filed after the freeze.
+
+## Totals and arithmetic
+
+7. **Rounding as intervals**: already built: `nest.adds_up` allows half the last printed digit
+   per part plus one, which is the Calculations 1.1 interval rule (report #3). Left: check the
+   rule against the unit line's scale.
+8. **Weights from the printed sign**: infer each row's ±1 from brackets/sign; flag a miss of exactly
+   twice one row (report #5).
+9. **Keyword-free total finding** (Déjean, US9965809): a stack parser tests each value against sums
+   of the values above; the densest column's structure checked on the others (report #4).
+10. **Cross-statement identities and roll-forwards**: opening + movements = closing; balance sheet
+   balances; P&L ties to cash flow (report #15).
+11. **Average, ratio, per-share, formula rows**: exempt or test as mean/difference; nothing published.
+
+## Number tokens
+
+12. **Validating number lexer**: Western and Indian (1,23,456) grouping by regex, anything else
+    flagged; dash-as-nil; sign source recorded; unit line kept as scale metadata with "except"
+    clauses (report #6).
+13. **FinTabNet.c conventions**: glue a lone `₹`/`$` to its number, strip dot leaders, spacer rows
+    are not structure, a top/bottom one-cell row is caption/footer, note column never summed
+    (report #14).
+14. **Footnote markers by geometry**: small, raised glyphs go to a footnote field (report #10).
+
+## Geometry
+
+15. **Sideways tables**: char angle (`FPDFText_GetCharAngle`) snapped to 90° plus page `/Rotate`,
+    per word cluster, de-rotated, then the usual rows/columns; measure first whether pdfium boxes
+    already include `/Rotate` (report #7). About 13 in the FY25 fault scan.
+16. **Tables continued across pages**: gate on page furniture only between, column x-overlap (not
+    count), header matched not dropped, carried-forward = brought-forward, joined table sums better
+    (report #8). `crosscheck.sheets` already carries columns across a page break; generalise.
+17. **Header tree**: a header phrase spans the body columns it overlaps; one parent per header row;
+    PubTables' "every column has its own cell" stop rule (report #9).
+18. **Font-relative thresholds** (poppler): gaps as fractions of font size, not points (report #11).
+19. **Per-column alignment** (left/centre/right by least spread), median snap, merge columns sharing
+    >60% of words (TableFormer post-processing; report #12).
+20. **Second signal for wrap joins**: row pitch, and "no token in any numeric column" as a
+    continuation candidate; log where it disagrees with the word rules (report #13).
+21. **Two readers agree** (Tabula `isTabular`): flag tables where Docling's grid and ours disagree
+    on rows or columns.
+
+## Found in the training additions (Kotak, Canara)
+
+22. **Totals across a row**: a "Total" column summing the columns before it; nothing checks it.
+23. **Bilingual filings stay out for now**: every PDF is checked for mostly-Hindi pages before it
+   joins the data (CANBK 484/621 and BANKINDIA 192/373 dropped; SBIN's 2/593 kept).
+24. **Figures stuck in a label**: a number inside the label column's words, lost to the values.
+25. **Ratio rows summed with amounts**: "(%)", "CRAR", per-share rows excluded from sums.
+
+## Scans
+
+26. **OCR routing per page**: few native chars plus a large bitmap, or `FPDFText_HasUnicodeMapError`;
+    OCR words lower-trust; sum failures to review (report #16). 10 of 12 held-out results are scans.
+
+## Evaluation tooling
+
+27. **GriTS** for grid scoring on a labelled held-out sample, beside exact (row, column, value)
+    matches; `table-transformer/src/grits.py` (path and licence unverified).
+28. **Error injection**: perturb a digit or drop a row and check the sum check catches it.
+29. **Cross-check on FinTabNet test / PubTables-v2** long tables as an outside reference.
+
+## Long term
+
+30. **Support for bilingual filings** (Vedant, 2026-11-28). Government-owned companies publish
+   Hindi beside English; Devanagari extracts garbled (vowel signs on lines of their own). Detect
+   the language per page, then repair or read the English twin.
+
+## Gaps nobody has published (our designs; record each as a hypothesis)
+
+31. Indent/bold row hierarchy: XBRL presentation order plus calculation arcs as ground truth.
+32. Repeated-header detection on continuation pages.
+33. Aligning iXBRL facts to PDF cells at scale.
+34. A metric for number fidelity (nothing public scores it).
+
+## Carried over from earlier sessions
+
+35. **Section search as an agent tool** (aigent): an agentic call, Vedant's to make.
+36. **The 11-26 retrieval round** (aigent LOG 11-26): basis/framework labels on chunks, IFRS chunks
+    flagged, section label on Total/Others keys, `vocab.rupee` in the chunker; needs a re-index.
+37. **`crosscheck --recheck --write`**, once parsing is settled; Vedant runs it.
+38. **Push `vedant` and open the PR** (f05a8a6, ca1313d, 2c225a2 and what follows); then
+    `uv lock --upgrade-package cltrplusf` in aigent.
+
+## Bugs and cleanups found 2026-11-28
+
+39. `aigent.facts.nse.list_filings` crashes on a legacy listing row whose `broadCastDate` is None
+    (AXISBANK, HCLTECH, KOTAKBANK).
+40. `table_eval.py --all` reports "1 PDFs unread" without naming it.
+41. `line_rows`' re-rowing is dead once the cross-check reads `tables`; remove it and its tests.
+42. aigent's untracked `evals/reports/retrieval.jsonl+retrieval-tables-20261127-1455.md`: keep or
+    delete.
