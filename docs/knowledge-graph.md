@@ -28,6 +28,7 @@ before reading the tree.
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
 | `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `cells_of`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `read_tables`, `keys`, `sections` | the above, `filed` |
 | `tables.prior` | previous-year figures in brackets on the line under each row, where the document says so (`states_prior_in_brackets`): folded into the row above as columns `width + j`, positive (`fold`); headers a year back (`year_back`) | `model` |
+| `tables.quality` | a printed grid checked without labels: value cells holding two figures or a figure among words (`fused`, `fused_cells`), value columns whose header names exactly one date (`header_dates`); scored by `scripts/table_eval.py --all` | `printed` |
 | `tables.render` | a read table printed back as a grid of strings (`grid_rows`): header lines with each phrase in its words' columns, body rows and block header lines in print order, previous-year columns headed a year back | `grid`, `model`, `prior`, `config` |
 | `testing` | fakes for tests here and in aigent | `corpus`, `embed`, `tables.model` |
 

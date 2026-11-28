@@ -36,8 +36,10 @@ is its ranked list).
    results. `table_eval` sees neither: header counts lines, not columns; "numbers kept" counts
    digits in any cell. Next: eval metrics for both, the digit guard (only two figures stay apart),
    header phrases placed by the body's columns, fused columns split; switch at 21,434 or more.
-4. **Number conservation**: numbers in a region = numbers in cells + reported leftovers; never drop
-   one silently. `table_eval` counts it; make it a per-table field (report #2).
+4. **Conservation and placement**: built 2026-11-28 (`tables.quality`, in `table_eval --all`):
+   words, signs, fused value cells, value columns dated once. Verify set: 0 of 1,556,994 words and
+   0 of 345,702 signed figures lost; 5.47% of value cells fused. Left: sharpen the dated-columns
+   measure (about 35% fail even on `line_rows`; columns that print no date legitimately).
 5. **Three outcomes from the XBRL diff**: pass, our extraction error, the filer's own inconsistency
    (report #1, DQC 0126).
 6. **Time split**: freeze rules, score only on quarters filed after the freeze.
@@ -129,7 +131,7 @@ is its ranked list).
 
 39. `aigent.facts.nse.list_filings` crashes on a legacy listing row whose `broadCastDate` is None
     (AXISBANK, HCLTECH, KOTAKBANK).
-40. `table_eval.py --all` reports "1 PDFs unread" without naming it.
+40. `table_eval.py --all` reports "1 PDFs unread" without naming it: now named (2026-11-28): `results/TATAMOTORS-2023-06-30.pdf` has no cached Docling reading.
 41. `line_rows`' re-rowing is dead once the cross-check reads `tables`; remove it and its tests.
 42. aigent's untracked `evals/reports/retrieval.jsonl+retrieval-tables-20261127-1455.md`: keep or
     delete.

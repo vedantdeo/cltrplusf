@@ -1,6 +1,7 @@
 """Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for header rows,
 wrapped labels and nesting, tuned and held out apart; with `--all`, every table of every
-born-digital PDF for numbers kept and totals that add up. Free: no model, no API.
+born-digital PDF for numbers, words and signs kept, totals that add up, value cells fused, and
+value columns dated once. Free: no model, no API.
 
     uv run python scripts/table_eval.py            # the labelled tables
     uv run python scripts/table_eval.py --all      # every born-digital table too
@@ -20,11 +21,13 @@ from pathlib import Path
 from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed
-from cltrplusf.tables import Row, Table, read_table
+from cltrplusf.tables import Cell, Row, Table, read_table
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
+from cltrplusf.tables.quality import fused_cells, header_dates, kept_signs, kept_words
 from cltrplusf.tables.read import cells_of
+from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
 
 REFERENCE = Path(__file__).resolve().parents[1] / "evals" / "reference" / "tables"
@@ -44,9 +47,11 @@ def reading(name: str) -> DoclingDocument | None:
     return DoclingDocument.load_from_json(kept) if kept.exists() else None
 
 
-def tables_on(name: str, pages: set[int] | None = None) -> Iterator[tuple[int, int, Table | None]]:
+def tables_on(
+    name: str, pages: set[int] | None = None
+) -> Iterator[tuple[int, int, Table | None, list[Cell]]]:
     """Each Docling table of a PDF (on `pages`, when given) read from its words: page, its index
-    among that page's tables, and the table."""
+    among that page's tables, the table, and Docling's cells for it."""
     parsed = reading(name)
     if parsed is None:
         raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
@@ -66,7 +71,7 @@ def tables_on(name: str, pages: set[int] | None = None) -> Iterator[tuple[int, i
         cells = cells_of(item, height)
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         found = read_table(page, box, cells, words.get(page, []), glyphs.get(page, []), prior)
-        yield page, k, found
+        yield page, k, found, cells
 
 
 def runs(text: str) -> list[str]:
@@ -134,7 +139,7 @@ def labelled() -> dict[str, Counter[str]]:
         pages.setdefault(r["name"], set()).add(r["page"])
     read: dict[tuple[str, int, int], Table | None] = {}
     for name, ps in sorted(pages.items()):
-        for page, k, table in tables_on(name, ps):
+        for page, k, table, _ in tables_on(name, ps):
             read[(name, page, k)] = table
     score: dict[str, Counter[str]] = {}
     for r in headers:
@@ -187,20 +192,35 @@ def main() -> None:
                 continue
             if reading(name) is None:
                 tally["unread PDFs"] += 1
+                print(f"{name}: no cached Docling reading", flush=True)
                 continue
-            for _, _, t in tables_on(name):
+            for _, _, t, cells in tables_on(name):
                 if t is None:
                     continue
                 printed, lost = kept(t)
                 tested, ok = totals(t)
+                head, body = grid_rows(t, cells)
+                values, run = fused_cells(body)
+                dated, one = header_dates(head, body)
+                words, words_lost = kept_words(t)
+                signs, signs_lost = kept_signs(t)
                 tally.update(
                     {"tables": 1, "printed": printed, "lost": lost, "tested": tested, "ok": ok}
+                    | {"values": values, "fused": run, "dated": dated, "one date": one}
+                    | {"words": words, "words lost": words_lost}
+                    | {"signs": signs, "signs lost": signs_lost}
                 )
             print(name, flush=True)
         share = tally["ok"] / max(tally["tested"], 1)
         lost = f"{tally['lost']} of {tally['printed']} numbers lost"
         print(f"born-digital: {tally['tables']} tables; {lost}; {tally['unread PDFs']} PDFs unread")
         print(f"totals that add up: {tally['ok']}/{tally['tested']} ({share:.1%})")
+        fused = tally["fused"] / max(tally["values"], 1)
+        one = tally["one date"] / max(tally["dated"], 1)
+        print(f"words lost: {tally['words lost']} of {tally['words']}")
+        print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
+        print(f"value cells fused: {tally['fused']}/{tally['values']} ({fused:.2%})")
+        print(f"value columns dated once: {tally['one date']}/{tally['dated']} ({one:.1%})")
 
 
 if __name__ == "__main__":
