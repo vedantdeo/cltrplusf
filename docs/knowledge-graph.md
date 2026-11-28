@@ -44,7 +44,8 @@ before reading the tree.
   (the Docling parse); a frequently changed step gets a cache only after asking Vedant.
 - Docling reads a PDF through `upright.upright`: a PDF with no sideways page keeps its plain key
   and cached parse; one with sideways pages gets a turned key and is parsed again
-  (`scripts/reparse.py`).
+  (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from the run's
+  progress file, `scripts/progress.py`).
 - A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
   reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
   (`--sample`, seconds) against the latest full run.

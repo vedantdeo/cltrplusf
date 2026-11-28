@@ -1,9 +1,11 @@
 """Parse again every PDF whose cached Docling reading is missing under its current key: after a
 pre-parse or parse change, exactly the PDFs that change. Each PDF in its own process, so Docling's
-memory is returned between them; a failure is logged and the run goes on. Local, free.
+memory is returned between them; a failure is logged and the run goes on. Progress is kept a line
+per PDF, and `--status` reads it: pages a minute, pages left, when it should be done. Local, free.
 
     CLTRPLUSF_HOME=<aigent checkout> uv run python scripts/reparse.py --dry-run
     CLTRPLUSF_HOME=<aigent checkout> uv run python scripts/reparse.py
+    CLTRPLUSF_HOME=<aigent checkout> uv run python scripts/reparse.py --status [--since ISO-TIME]
 """
 
 from __future__ import annotations
@@ -13,9 +15,15 @@ import json
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
+import progress
+import pypdfium2 as pdfium
+
 from cltrplusf import corpus, upright
+
+RUNS = Path(__file__).resolve().parents[1] / "evals" / "reports"
 
 
 def pdfs() -> list[tuple[Path, str]]:
@@ -39,26 +47,89 @@ def stale(path: Path, doc_id: str) -> bool:
     return parsed_before and not corpus.parse_file(path, doc_id).exists()
 
 
+def pages(path: Path) -> int:
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        return len(pdf)
+    finally:
+        pdf.close()
+
+
+def run(todo: list[tuple[Path, str]]) -> None:
+    """Each PDF parsed in a child process, its line added to this run's progress file."""
+    started = time.time()
+    kept = RUNS / f"reparse-{datetime.fromtimestamp(started):%Y%m%d-%H%M%S}.jsonl"
+    left = sum(pages(p) for p, _ in todo)
+    print(f"progress: {kept}", flush=True)
+    for k, (path, doc_id) in enumerate(todo, start=1):
+        begun, n = time.time(), pages(path)
+        child = subprocess.run([sys.executable, __file__, "--one", str(path), doc_id], check=False)
+        done = progress.Done(doc_id, n, time.time() - begun, child.returncode == 0, time.time())
+        progress.append(kept, done)
+        left -= n
+        rate = progress.pages_a_minute(progress.read(kept), started)
+        eta = progress.finish(rate, left, datetime.now())
+        print(progress.line(done, k, len(todo), rate, eta), flush=True)
+
+
+def status(since: datetime | None) -> None:
+    """The latest run's progress, or, for a run kept no progress file, the parses written since
+    `since`: what is done, what is left, pages a minute and when it should be done."""
+    files = sorted(RUNS.glob("reparse-*.jsonl"))
+    if since is None and not files:
+        raise SystemExit("no progress file: give --since, the time the run started")
+    logged = progress.read(files[-1]) if since is None else []
+    started = (
+        since.timestamp()
+        if since is not None
+        else datetime.strptime(files[-1].stem, "reparse-%Y%m%d-%H%M%S").timestamp()
+    )
+    by_id = {d.doc_id: d for d in logged}
+    done: list[progress.Done] = []
+    left: list[tuple[Path, str]] = []
+    for path, doc_id in pdfs():  # each PDF classified once, so one finishing now counts once
+        kept = corpus.parse_file(path, doc_id)
+        if doc_id in by_id:
+            done.append(by_id[doc_id])
+        elif since is not None and kept.exists() and kept.stat().st_mtime >= started:
+            done.append(progress.Done(doc_id, pages(path), 0.0, True, kept.stat().st_mtime))
+        elif stale(path, doc_id):
+            left.append((path, doc_id))
+    rate = progress.pages_a_minute(done, started)
+    pages_left = sum(pages(p) for p, _ in left)
+    eta = progress.finish(rate, pages_left, datetime.now())
+    pace = f"{rate:.0f} pages/min" if rate else "no PDF finished yet"
+    print(f"done {len(done)} PDFs, {sum(d.pages for d in done)} pages; {pace}")
+    print(
+        f"left {len(left)} PDFs, {pages_left} pages; done ~{eta:%H:%M}"
+        if eta
+        else f"left {len(left)} PDFs"
+    )
+    failed = [d.doc_id for d in done if not d.ok]
+    if failed:
+        print(f"FAILED: {', '.join(failed)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Re-parse PDFs whose cached reading is stale.")
     parser.add_argument("--dry-run", action="store_true", help="list them, parse nothing")
+    parser.add_argument("--status", action="store_true", help="a run's progress, read-only")
+    parser.add_argument("--since", type=datetime.fromisoformat, help="--status: run start time")
     parser.add_argument("--one", nargs=2, help=argparse.SUPPRESS)  # a child: parse one PDF
     args = parser.parse_args()
     if args.one:
         corpus.parse_cached(Path(args.one[0]), args.one[1])
+        return
+    if args.status:
+        status(args.since)
         return
     todo = [(p, d) for p, d in pdfs() if stale(p, d)]
     turned = sum(len(upright.turns(p)) for p, _ in todo)
     print(f"{len(todo)} PDFs to parse again, {turned} pages turned upright", flush=True)
     for _, doc_id in todo:
         print(f"  {doc_id}", flush=True)
-    if args.dry_run:
-        return
-    for k, (path, doc_id) in enumerate(todo, start=1):
-        start = time.time()
-        done = subprocess.run([sys.executable, __file__, "--one", str(path), doc_id], check=False)
-        outcome = "ok" if done.returncode == 0 else f"FAILED exit {done.returncode}"
-        print(f"[{k}/{len(todo)}] {doc_id}: {outcome}, {time.time() - start:.0f}s", flush=True)
+    if not args.dry_run:
+        run(todo)
 
 
 if __name__ == "__main__":
