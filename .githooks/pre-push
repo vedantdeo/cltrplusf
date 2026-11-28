@@ -1,0 +1,17 @@
+#!/bin/sh
+# Refuse a push whose tables reading has no current full eval of the verify and held-out sets.
+#
+# Enable once per clone:  git config core.hooksPath .githooks
+# Deliberate exception:   git push --no-verify
+
+root=$(git rev-parse --show-toplevel) || exit 0
+cd "$root" || exit 1
+
+CLTRPLUSF_HOME=${CLTRPLUSF_HOME:-"$root/../aigent"} uv run --no-sync python scripts/table_eval.py --check-stamp || {
+  echo >&2 "
+  push blocked — the tables reading changed since its last full eval.
+  Run: scripts/table_eval.py --all --set verify, then --all --set holdout.
+"
+  exit 1
+}
+echo >&2 "reminder: the XBRL cross-check (aigent: python -m aigent.facts crosscheck) is a manual gate."

@@ -1,0 +1,198 @@
+"""Per-table eval records and samples of the worst tables: a full run's records, a sample of the
+tables failing a metric most, and a fast run on a sample compared table by table with the full
+run's records."""
+
+from __future__ import annotations
+
+import gzip
+import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import cast
+
+from cltrplusf.line_rows import Word
+from cltrplusf.tables.lines import Glyph
+from cltrplusf.tables.model import Box, Cell
+
+Record = dict[str, object]  # name, page, table, then each metric's count
+Key = tuple[str, int, int]  # a filed PDF's name, its page, the table's index on the page
+
+COUNTS = (
+    "printed",
+    "lost",
+    "words",
+    "words lost",
+    "signs",
+    "signs lost",
+    "tested",
+    "ok",
+    "values",
+    "fused",
+    "dated",
+    "one date",
+)
+FAILURES: dict[
+    str, tuple[str, str | None]
+] = {  # a metric's failures: a count, or a total less passes
+    "dated": ("dated", "one date"),
+    "fused": ("fused", None),
+    "numbers": ("lost", None),
+    "signs": ("signs lost", None),
+    "totals": ("tested", "ok"),
+    "words": ("words lost", None),
+}
+
+
+def key_of(record: Mapping[str, object]) -> Key:
+    return (str(record["name"]), int(cast(int, record["page"])), int(cast(int, record["table"])))
+
+
+def failures(record: Mapping[str, object], metric: str) -> int:
+    """How many times a table fails a metric of `FAILURES`."""
+    total, passed = FAILURES[metric]
+    count = int(cast(int, record.get(total, 0)))
+    return count - int(cast(int, record.get(passed, 0))) if passed else count
+
+
+def write_run(path: Path, fingerprint: str, records: Iterable[Record]) -> None:
+    """A full run's records, one table a line in key order, after a line holding the fingerprint
+    of the reading they score."""
+    ordered = sorted(records, key=key_of)
+    lines = [json.dumps({"fingerprint": fingerprint})]
+    lines += [json.dumps({k: r[k] for k in ("name", "page", "table", *COUNTS)}) for r in ordered]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def read_run(path: Path) -> tuple[str, dict[Key, Record]]:
+    """A full run's fingerprint and its records by key."""
+    first, *rest = path.read_text(encoding="utf-8").splitlines()
+    records = [cast(Record, json.loads(line)) for line in rest if line]
+    return str(json.loads(first)["fingerprint"]), {key_of(r): r for r in records}
+
+
+def latest_run(runs: Path, filed_set: str) -> Path | None:
+    """The newest full run's records of a set of filed PDFs in `runs`; None when there is none."""
+    found = sorted(runs.glob(f"tables-{filed_set}-*.jsonl"))
+    return found[-1] if found else None
+
+
+def stale(runs: Path, filed_sets: Sequence[str], fingerprint: str) -> list[str]:
+    """The sets whose latest full run scored another reading than `fingerprint`, or none."""
+    out: list[str] = []
+    for name in filed_sets:
+        latest = latest_run(runs, name)
+        if latest is None or read_run(latest)[0] != fingerprint:
+            out.append(name)
+    return out
+
+
+def worst(records: Iterable[Record], metric: str, n: int) -> list[Key]:
+    """The `n` tables failing `metric` most, ties in key order, then sorted by key."""
+    failing = [r for r in records if failures(r, metric) > 0]
+    failing.sort(key=lambda r: (-failures(r, metric), key_of(r)))
+    return sorted(key_of(r) for r in failing[:n])
+
+
+def write_sample(path: Path, filed_set: str, source: str, metric: str, keys: Iterable[Key]) -> None:
+    """A sample: its set of filed PDFs, the run it was cut from, by which metric, and its tables
+    sorted by key; a table index of -1 takes every table on its page."""
+    tables = [{"name": a, "page": b, "table": c} for a, b, c in sorted(set(keys))]
+    body = {"set": filed_set, "source": source, "metric": metric, "tables": tables}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
+
+
+def read_sample(path: Path) -> list[Key]:
+    body = cast(dict[str, list[dict[str, object]]], json.loads(path.read_text(encoding="utf-8")))
+    return [key_of(t) for t in body["tables"]]
+
+
+@dataclass(frozen=True)
+class Delta:
+    """A sampled table's failures on one metric, in the full run and now."""
+
+    key: Key
+    metric: str
+    before: int
+    after: int
+
+
+def compare(
+    before: Mapping[Key, Record], after: Mapping[Key, Record], keys: Sequence[Key]
+) -> list[Delta]:
+    """Each sampled table's failures on every metric that moved, before and after; a table the
+    full run lacks counts as failing nothing before."""
+    out: list[Delta] = []
+    for key in keys:
+        old, new = before.get(key, {}), after.get(key, {})
+        for metric in FAILURES:
+            a, b = failures(old, metric), failures(new, metric)
+            if a != b:
+                out.append(Delta(key, metric, a, b))
+    return out
+
+
+@dataclass(frozen=True)
+class Inputs:
+    """What `read_table` reads one table from, none of it decided by `tables`: its key, box,
+    Docling's cells, its page's words and glyphs, and whether its document states the brackets
+    note."""
+
+    key: Key
+    box: Box
+    cells: tuple[Cell, ...]
+    words: tuple[Word, ...]
+    glyphs: tuple[Glyph, ...]
+    prior: bool
+
+
+def write_inputs(path: Path, inputs: Iterable[Inputs]) -> None:
+    """A sample's inputs, gzipped, in key order."""
+    rows = [asdict(i) for i in sorted(inputs, key=lambda i: i.key)]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(json.dumps(rows).encode()))
+
+
+def read_inputs(path: Path) -> list[Inputs]:
+    rows = cast(list[dict[str, list[object]]], json.loads(gzip.decompress(path.read_bytes())))
+    out: list[Inputs] = []
+    for r in rows:
+        a, b, c = cast(list[object], r["key"])
+        x0, y0, x1, y1 = cast(list[float], r["box"])
+        out.append(
+            Inputs(
+                (str(a), int(cast(int, b)), int(cast(int, c))),
+                (x0, y0, x1, y1),
+                tuple(_cell(cast(dict[str, object], c)) for c in r["cells"]),
+                tuple(_word(cast(list[object], w)) for w in r["words"]),
+                tuple(
+                    (float(g[0]), float(g[1]), bool(g[2]))
+                    for g in cast(list[list[float]], r["glyphs"])
+                ),
+                bool(r["prior"]),
+            )
+        )
+    return out
+
+
+def _box(values: object) -> Box:
+    x0, y0, x1, y1 = cast(list[float], values)
+    return (x0, y0, x1, y1)
+
+
+def _cell(c: dict[str, object]) -> Cell:
+    return Cell(
+        str(c["text"]),
+        int(cast(int, c["row"])),
+        int(cast(int, c["col"])),
+        int(cast(int, c["row_end"])),
+        int(cast(int, c["col_end"])),
+        None if c["box"] is None else _box(c["box"]),
+        bool(c["header"]),
+    )
+
+
+def _word(w: list[object]) -> Word:
+    return (str(w[0]), _box(w[1]), bool(w[2]))

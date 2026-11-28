@@ -10,7 +10,7 @@ import pypdfium2 as pdfium
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import filed, line_rows
+from cltrplusf import config, filed, line_rows
 from cltrplusf.chunk import Document
 from cltrplusf.corpus import assembled, elements_of, table_rows
 from cltrplusf.line_rows import Box, Layout, PdfBox, Word
@@ -848,3 +848,46 @@ def test_with_tables_refuses_a_rendered_table_matching_none_of_doclings(tmp_path
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
     with pytest.raises(ValueError, match="matches none of Docling's"):
         filed.with_tables(document, parsed, words, glyphs)
+
+
+def test_each_reader_keeps_its_own_cache_and_neither_sweeps_the_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = printed_pdf(tmp_path / "results.pdf", _PRINTED)
+    cache = tmp_path / "cache"
+    _, parsed = _rendered(_MERGED)
+    loads: list[str] = []
+
+    def parse(path: Path, doc_id: str, cache_dir: Path) -> DoclingDocument:
+        loads.append("parsed")
+        return parsed
+
+    by_lines = filed.load_lines_cached(path, "D", cache, parse)
+    monkeypatch.setattr(config, "FILED_READER", "tables")
+    by_tables = filed.load_lines_cached(path, "D", cache, parse)
+    monkeypatch.setattr(config, "FILED_READER", "line_rows")
+    again = filed.load_lines_cached(path, "D", cache, parse)
+    assert loads == ["parsed", "parsed"], "the line_rows reading survived the tables one"
+    assert again.tables == by_lines.tables
+    assert sorted(p.name.split("-")[1] for p in cache.glob("D-*-*.json")) == ["lines", "tables"]
+    assert by_tables.tables[0].rows[1:] == (
+        ("Revenue", "100", "90"),
+        ("Other income", "5", "4"),
+        ("Total", "105", "94"),
+    ), by_tables.tables[0].rows
+
+
+def test_the_tables_reader_has_its_own_fingerprint_moving_with_a_table_setting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lines = filed.lines_fingerprint()
+    monkeypatch.setattr(config, "FILED_READER", "tables")
+    tables = filed.lines_fingerprint()
+    monkeypatch.setattr(config, "TABLE_TEXT_SHARE", config.TABLE_TEXT_SHARE + 0.01)
+    assert len({lines, tables, filed.lines_fingerprint()}) == 3
+
+
+def test_an_unknown_reader_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "FILED_READER", "docling")
+    with pytest.raises(ValueError, match="not line_rows or tables"):
+        filed.lines_file(tmp_path / "a.pdf", "D", tmp_path)

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import inspect
+import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
@@ -117,6 +120,29 @@ def _text_table(
         rows = fold(rows, prior_width)
     root = Row("", {}, {}, 0.0, False, [], children=list(rows))
     return Table(page, box, lines, n, edge, rows, root, "text", [(0, n)])
+
+
+def reading_fingerprint() -> str:
+    """The hash of everything that decides a reading and how it is printed and scored: every
+    `tables` module and every `TABLE_` setting."""
+    from cltrplusf import config
+    from cltrplusf.tables import (
+        grid,
+        header,
+        lines,
+        model,
+        nest,
+        prior,
+        quality,
+        render,
+        rows,
+        text,
+    )
+
+    modules = (grid, header, lines, model, nest, prior, quality, render, rows, text)
+    source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
+    settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
+    return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]
 
 
 def cells_of(item: TableItem, height: float) -> list[Cell]:

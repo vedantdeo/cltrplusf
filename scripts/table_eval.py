@@ -12,11 +12,14 @@ Reads Docling's cached readings only, and refuses a PDF without one rather than 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from collections import Counter
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
@@ -26,19 +29,46 @@ from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
 from cltrplusf.tables.quality import fused_cells, header_dates, kept_signs, kept_words
-from cltrplusf.tables.read import cells_of
+from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
+from cltrplusf.tables.samples import (
+    COUNTS,
+    FAILURES,
+    Inputs,
+    Key,
+    Record,
+    compare,
+    latest_run,
+    read_inputs,
+    read_run,
+    read_sample,
+    stale,
+    worst,
+    write_inputs,
+    write_run,
+    write_sample,
+)
 
 REFERENCE = Path(__file__).resolve().parents[1] / "evals" / "reference" / "tables"
-VERIFY = corpus.CORPUS_DIR / "verify"
+SAMPLES = REFERENCE / "samples"
+RUNS = Path(__file__).resolve().parents[1] / "evals" / "reports"
+SETS = ("verify", "holdout")  # the filed PDFs tuned on, and those only ever scored
+SET = "verify"
+VERIFY = corpus.CORPUS_DIR / SET
 _SEP = re.compile(r"(?<=\d),(?=\d{2,3}(?!\d))")
 
 
 def doc_id_of(name: str) -> str:
     """A filed PDF's name in the parse cache, as aigent names it: `verify-annual-ITC-FY25`."""
     path = Path(name)
-    return f"verify-{path.parent.name}-{path.stem}"
+    return f"{SET}-{path.parent.name}-{path.stem}"
+
+
+def use(name: str) -> None:
+    """Score the filed PDFs of set `name` from here on."""
+    global SET, VERIFY
+    SET, VERIFY = name, corpus.CORPUS_DIR / name
 
 
 def reading(name: str) -> DoclingDocument | None:
@@ -47,11 +77,9 @@ def reading(name: str) -> DoclingDocument | None:
     return DoclingDocument.load_from_json(kept) if kept.exists() else None
 
 
-def tables_on(
-    name: str, pages: set[int] | None = None
-) -> Iterator[tuple[int, int, Table | None, list[Cell]]]:
-    """Each Docling table of a PDF (on `pages`, when given) read from its words: page, its index
-    among that page's tables, the table, and Docling's cells for it."""
+def inputs_on(name: str, pages: set[int] | None = None) -> Iterator[Inputs]:
+    """What each Docling table of a PDF (on `pages`, when given) is read from, its index counted
+    among its page's tables."""
     parsed = reading(name)
     if parsed is None:
         raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
@@ -68,10 +96,28 @@ def tables_on(
         k = seen[page]
         seen[page] += 1
         height = parsed.pages[page].size.height
-        cells = cells_of(item, height)
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
-        found = read_table(page, box, cells, words.get(page, []), glyphs.get(page, []), prior)
-        yield page, k, found, cells
+        yield Inputs(
+            (name, page, k),
+            box,
+            tuple(cells_of(item, height)),
+            tuple(words.get(page, [])),
+            tuple(glyphs.get(page, [])),
+            prior,
+        )
+
+
+def read(i: Inputs) -> Table | None:
+    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior)
+
+
+def tables_on(
+    name: str, pages: set[int] | None = None
+) -> Iterator[tuple[int, int, Table | None, list[Cell]]]:
+    """Each Docling table of a PDF (on `pages`, when given) read from its words: page, its index
+    among that page's tables, the table, and Docling's cells for it."""
+    for i in inputs_on(name, pages):
+        yield i.key[1], i.key[2], read(i), list(i.cells)
 
 
 def runs(text: str) -> list[str]:
@@ -176,51 +222,181 @@ def _body_lines(table: Table) -> list[Line]:
     return [read_line(line, table.label_right) for line in table.lines[table.header_lines :]]
 
 
+def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
+    """One table's record: where it is, and every count `samples.COUNTS` names."""
+    printed, lost = kept(t)
+    tested, ok = totals(t)
+    head, body = grid_rows(t, cells)
+    values, run = fused_cells(body)
+    dated, one = header_dates(head, body)
+    words, words_lost = kept_words(t)
+    signs, signs_lost = kept_signs(t)
+    record: Record = {
+        "name": name,
+        "page": page,
+        "table": k,
+        "printed": printed,
+        "lost": lost,
+        "words": words,
+        "words lost": words_lost,
+        "signs": signs,
+        "signs lost": signs_lost,
+        "tested": tested,
+        "ok": ok,
+        "values": values,
+        "fused": run,
+        "dated": dated,
+        "one date": one,
+    }
+    return record
+
+
+def report(records: list[Record], unread: int) -> None:
+    tally: Counter[str] = Counter()
+    for r in records:
+        tally.update({k: int(cast(int, r[k])) for k in COUNTS})
+    share = tally["ok"] / max(tally["tested"], 1)
+    lost = f"{tally['lost']} of {tally['printed']} numbers lost"
+    print(f"born-digital: {len(records)} tables; {lost}; {unread} PDFs unread")
+    print(f"totals that add up: {tally['ok']}/{tally['tested']} ({share:.1%})")
+    fused = tally["fused"] / max(tally["values"], 1)
+    one = tally["one date"] / max(tally["dated"], 1)
+    print(f"words lost: {tally['words lost']} of {tally['words']}")
+    print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
+    print(f"value cells fused: {tally['fused']}/{tally['values']} ({fused:.2%})")
+    print(f"value columns dated once: {tally['one date']}/{tally['dated']} ({one:.1%})")
+
+
+def full_run() -> None:
+    """Every born-digital table of the set, its records written as the set's latest full run."""
+    manifest = json.loads((VERIFY / "manifest.json").read_text())
+    records: list[Record] = []
+    unread = 0
+    for name, entry in sorted(manifest.items()):
+        if entry.get("format") != "pdf" or entry.get("ocr_pages"):
+            continue
+        if reading(name) is None:
+            unread += 1
+            print(f"{name}: no cached Docling reading", flush=True)
+            continue
+        for page, k, t, cells in tables_on(name):
+            if t is not None:
+                records.append(score(name, page, k, t, cells))
+        print(name, flush=True)
+    path = RUNS / f"tables-{SET}-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+    write_run(path, reading_fingerprint(), records)
+    report(records, unread)
+    print(f"records: {path}")
+
+
+def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
+    """A sample's inputs, read from its PDFs once and kept under the hash of the sample and the
+    Docling parse; a key whose table index is -1 takes every table on its page."""
+    body = (SAMPLES / f"{sample}.json").read_bytes()
+    stamp = hashlib.sha256(body + corpus.parse_fingerprint().encode()).hexdigest()[:12]
+    kept = RUNS / f"inputs-{sample}-{stamp}.json.gz"
+    if kept.exists():
+        return read_inputs(kept)
+    pages: dict[str, set[int]] = {}
+    for name, page, _ in keys:
+        pages.setdefault(name, set()).add(page)
+    wanted = set(keys)
+    found = [
+        i
+        for name, ps in sorted(pages.items())
+        for i in inputs_on(name, ps)
+        if i.key in wanted or (i.key[0], i.key[1], -1) in wanted
+    ]
+    for old in RUNS.glob(f"inputs-{sample}-*.json.gz"):
+        old.unlink()
+    write_inputs(kept, found)
+    return found
+
+
+def sampled(sample: str, keys: list[Key]) -> dict[Key, Record]:
+    """The records of a sample's tables, read from its kept inputs."""
+    out: dict[Key, Record] = {}
+    for i in sample_inputs(sample, keys):
+        t = read(i)
+        if t is not None:
+            out[i.key] = score(*i.key, t, list(i.cells))
+    return out
+
+
+def fast_run(sample: str) -> None:
+    """A sample's tables scored now, beside the set's latest full run, table by table."""
+    body = json.loads((SAMPLES / f"{sample}.json").read_text())
+    use(str(body["set"]))
+    latest = latest_run(RUNS, SET)
+    if latest is None:
+        raise SystemExit(f"no full run of {SET} yet: run with --all first")
+    fingerprint, before = read_run(latest)
+    after = sampled(sample, read_sample(SAMPLES / f"{sample}.json"))
+    keys = sorted(after)
+    deltas = compare(before, after, keys)
+    better = sum(d.after < d.before for d in deltas)
+    worse = [d for d in deltas if d.after > d.before]
+    for d in deltas:
+        mark = "better" if d.after < d.before else "WORSE "
+        name, page, k = d.key
+        print(f"  {mark} {d.metric:8} {d.before:4} -> {d.after:<4} {name} p{page} #{k}")
+    stale = "" if fingerprint == reading_fingerprint() else " (the reading has changed since)"
+    print(f"{sample}: {len(keys)} tables against {latest.name}{stale}")
+    print(f"{better} better, {len(worse)} worse, {len(keys)} tables")
+    report(list(after.values()), 0)
+    if any(d.metric in ("numbers", "words", "signs") for d in worse):
+        raise SystemExit("a sampled table lost words, numbers or signs")
+
+
+def make_sample(sample: str, metric: str, n: int) -> None:
+    """A sample of the set's `n` tables failing `metric` most in its latest full run."""
+    latest = latest_run(RUNS, SET)
+    if latest is None:
+        raise SystemExit(f"no full run of {SET} yet: run with --all first")
+    _, records = read_run(latest)
+    keys = worst(records.values(), metric, n)
+    write_sample(SAMPLES / f"{sample}.json", SET, latest.name, metric, keys)
+    print(f"{sample}: {len(keys)} tables failing {metric} most, from {latest.name}")
+
+
+def check_stamp() -> None:
+    """Refuses (exit 1) when a set's latest full run scored another reading than the code's."""
+    now = reading_fingerprint()
+    behind = stale(RUNS, SETS, now)
+    if behind:
+        raise SystemExit(f"no full run of this reading ({now}) for {', '.join(behind)}")
+    print(f"full runs current for {', '.join(SETS)} ({now})")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score cltrplusf.tables on the filed PDFs. Free.")
-    parser.add_argument("--all", action="store_true", help="every born-digital table as well")
+    parser.add_argument("--all", action="store_true", help="every born-digital table, recorded")
+    parser.add_argument("--set", choices=SETS, default="verify", help="the filed PDFs to score")
+    parser.add_argument("--sample", help="score a sample's tables against the latest full run")
+    parser.add_argument("--make-sample", help="cut a sample of the worst tables of a full run")
+    parser.add_argument("--metric", choices=sorted(FAILURES), help="--make-sample: by which")
+    parser.add_argument("--n", type=int, default=50, help="--make-sample: how many tables")
+    parser.add_argument("--check-stamp", action="store_true", help="refuse a stale full run")
     args = parser.parse_args()
-    for what, c in sorted(labelled().items()):
-        extra = ", ".join(f"{k} {v}" for k, v in c.items() if k not in ("n", "ok"))
-        share = c["ok"] / max(c["n"], 1)
-        print(f"{what:18} {c['ok']}/{c['n']} ({share:.1%})" + (f"  {extra}" if extra else ""))
+    use(args.set)
+    if args.check_stamp:
+        check_stamp()
+        return
+    if args.sample:
+        fast_run(args.sample)
+        return
+    if args.make_sample:
+        if args.metric is None:
+            raise SystemExit("give --metric")
+        make_sample(args.make_sample, args.metric, args.n)
+        return
+    if SET == "verify":
+        for what, c in sorted(labelled().items()):
+            extra = ", ".join(f"{k} {v}" for k, v in c.items() if k not in ("n", "ok"))
+            share = c["ok"] / max(c["n"], 1)
+            print(f"{what:18} {c['ok']}/{c['n']} ({share:.1%})" + (f"  {extra}" if extra else ""))
     if args.all:
-        manifest = json.loads((VERIFY / "manifest.json").read_text())
-        tally: Counter[str] = Counter()
-        for name, entry in sorted(manifest.items()):
-            if entry.get("format") != "pdf" or entry.get("ocr_pages"):
-                continue
-            if reading(name) is None:
-                tally["unread PDFs"] += 1
-                print(f"{name}: no cached Docling reading", flush=True)
-                continue
-            for _, _, t, cells in tables_on(name):
-                if t is None:
-                    continue
-                printed, lost = kept(t)
-                tested, ok = totals(t)
-                head, body = grid_rows(t, cells)
-                values, run = fused_cells(body)
-                dated, one = header_dates(head, body)
-                words, words_lost = kept_words(t)
-                signs, signs_lost = kept_signs(t)
-                tally.update(
-                    {"tables": 1, "printed": printed, "lost": lost, "tested": tested, "ok": ok}
-                    | {"values": values, "fused": run, "dated": dated, "one date": one}
-                    | {"words": words, "words lost": words_lost}
-                    | {"signs": signs, "signs lost": signs_lost}
-                )
-            print(name, flush=True)
-        share = tally["ok"] / max(tally["tested"], 1)
-        lost = f"{tally['lost']} of {tally['printed']} numbers lost"
-        print(f"born-digital: {tally['tables']} tables; {lost}; {tally['unread PDFs']} PDFs unread")
-        print(f"totals that add up: {tally['ok']}/{tally['tested']} ({share:.1%})")
-        fused = tally["fused"] / max(tally["values"], 1)
-        one = tally["one date"] / max(tally["dated"], 1)
-        print(f"words lost: {tally['words lost']} of {tally['words']}")
-        print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
-        print(f"value cells fused: {tally['fused']}/{tally['values']} ({fused:.2%})")
-        print(f"value columns dated once: {tally['one date']}/{tally['dated']} ({one:.1%})")
+        full_run()
 
 
 if __name__ == "__main__":

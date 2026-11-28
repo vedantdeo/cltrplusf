@@ -12,7 +12,7 @@ before reading the tree.
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
 | `corpus` | Docling conversion and its cache (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
 | `line_rows` | a PDF page's words as displayed; Docling's tables re-rowed by printed line | `config`, `printed` |
-| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`, by `line_rows`); `with_tables`, the same re-rowed by `tables`, not yet what the cache reads by | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
+| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
 | `hits` | `Hit`, `rank_ids` | nothing |
 | `embed` | `Embedder`, `LocalEmbedder` | `config` |
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
@@ -26,9 +26,10 @@ before reading the tree.
 | `tables.text` | a table of text read flat by Docling's rows (`docling_rows`, `header_lines`, `text_rows`) | `rows` |
 | `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`) | `header`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
-| `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `cells_of`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `read_tables`, `keys`, `sections` | the above, `filed` |
+| `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `reading_fingerprint` (every `tables` module and `TABLE_` setting), `cells_of`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `read_tables`, `keys`, `sections` | the above, `filed` |
 | `tables.prior` | previous-year figures in brackets on the line under each row, where the document says so (`states_prior_in_brackets`): folded into the row above as columns `width + j`, positive (`fold`); headers a year back (`year_back`) | `model` |
 | `tables.quality` | a printed grid checked without labels: value cells holding two figures or a figure among words (`fused`, `fused_cells`), value columns whose header names exactly one date (`header_dates`); scored by `scripts/table_eval.py --all` | `printed` |
+| `tables.samples` | per-table eval records of a full run (`write_run`, `read_run`, `latest_run`, `stale`), samples of the tables failing a metric most (`worst`, `write_sample`, `read_sample`), a fast run's deltas (`compare`); a sample's `Inputs` (box, Docling's cells, the page's words and glyphs) kept gzipped so a fast run reads no PDF (`write_inputs`, `read_inputs`) | `line_rows`, `tables.lines`, `tables.model` |
 | `tables.render` | a read table printed back as a grid of strings (`grid_rows`): header lines with each phrase in its words' columns, body rows and block header lines in print order, previous-year columns headed a year back | `grid`, `model`, `prior`, `config` |
 | `testing` | fakes for tests here and in aigent | `corpus`, `embed`, `tables.model` |
 
@@ -38,6 +39,9 @@ before reading the tree.
 - The Docling cache is keyed by the source of the functions that decide a reading; editing one
   forces a ~92-minute re-parse.
 - Every setting lives in `config`.
+- A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
+  reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
+  (`--sample`, seconds) against the latest full run.
 
 ## How `tables` decides
 

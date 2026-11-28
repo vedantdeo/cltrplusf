@@ -114,6 +114,7 @@ VERIFY_LINE_GAP = 0.5  # a word this many line heights below a line's middle sta
 VERIFY_BAND_MIN_SHARE = 0.15  # a figure column prints on at least this share of figure lines
 
 VERIFY_WRAP_GAP = 2.6  # a label wraps onto a line at most this many line heights below
+FILED_READER = "line_rows"  # how a filed PDF's tables are re-rowed: "line_rows" or "tables"
 
 # Reading a table from its printed words (`tables`): the gaps that decide lines, columns, wraps and
 # nesting, in line heights or points.

@@ -13,3 +13,6 @@ wheels/
 .env
 .pytest_cache/
 .ruff_cache/
+
+# Eval runs: per-table records, rebuilt by scripts/table_eval.py --all
+evals/reports/

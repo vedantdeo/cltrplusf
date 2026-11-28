@@ -1,0 +1,257 @@
+{
+ "set": "verify",
+ "source": "tables-verify-20261128-170411.jsonl",
+ "metric": "fused",
+ "tables": [
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 185,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY26.pdf",
+   "page": 207,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY24.pdf",
+   "page": 365,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 250,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 251,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 190,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 260,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 288,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY25.pdf",
+   "page": 327,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
+   "page": 252,
+   "table": 0
+  },
+  {
+   "name": "annual/KOTAKBANK-FY26.pdf",
+   "page": 43,
+   "table": 0
+  },
+  {
+   "name": "annual/KOTAKBANK-FY26.pdf",
+   "page": 154,
+   "table": 0
+  },
+  {
+   "name": "annual/KOTAKBANK-FY26.pdf",
+   "page": 155,
+   "table": 0
+  },
+  {
+   "name": "annual/POWERGRID-FY24.pdf",
+   "page": 261,
+   "table": 0
+  },
+  {
+   "name": "annual/POWERGRID-FY25.pdf",
+   "page": 300,
+   "table": 0
+  },
+  {
+   "name": "annual/POWERGRID-FY25.pdf",
+   "page": 331,
+   "table": 0
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 326,
+   "table": 1
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 328,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 22,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 17,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 139,
+   "table": 1
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 57,
+   "table": 2
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 58,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 59,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 60,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 95,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 298,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 304,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 306,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 307,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 309,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 317,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 318,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 320,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 321,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 322,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 329,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 297,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 381,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 407,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 408,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 417,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 418,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 419,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 350,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 433,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 434,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 465,
+   "table": 0
+  },
+  {
+   "name": "annual/WIPRO-FY24.pdf",
+   "page": 129,
+   "table": 0
+  },
+  {
+   "name": "annual/WIPRO-FY26.pdf",
+   "page": 398,
+   "table": 0
+  }
+ ]
+}

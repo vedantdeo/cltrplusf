@@ -44,94 +44,100 @@ is its ranked list).
    (report #1, DQC 0126).
 6. **Time split**: freeze rules, score only on quarters filed after the freeze.
 
+7. **Incremental eval** (built 2026-11-28): `table_eval.py --all --set verify|holdout` writes
+  per-table records; `--make-sample NAME --metric M` cuts the worst tables; `--sample NAME` scores
+  them in seconds against the latest full run; aigent `crosscheck --sample FILE [--reader
+  tables]` checks only those documents' facts. Fix several things on samples, then one full run
+  before the push (`.githooks/pre-push` refuses a stale one).
+
 ## Totals and arithmetic
 
-7. **Rounding as intervals**: already built: `nest.adds_up` allows half the last printed digit
+8. **Rounding as intervals**: already built: `nest.adds_up` allows half the last printed digit
    per part plus one, which is the Calculations 1.1 interval rule (report #3). Left: check the
    rule against the unit line's scale.
-8. **Weights from the printed sign**: infer each row's ±1 from brackets/sign; flag a miss of exactly
+9. **Weights from the printed sign**: infer each row's ±1 from brackets/sign; flag a miss of exactly
    twice one row (report #5).
-9. **Keyword-free total finding** (Déjean, US9965809): a stack parser tests each value against sums
+10. **Keyword-free total finding** (Déjean, US9965809): a stack parser tests each value against sums
    of the values above; the densest column's structure checked on the others (report #4).
-10. **Cross-statement identities and roll-forwards**: opening + movements = closing; balance sheet
+11. **Cross-statement identities and roll-forwards**: opening + movements = closing; balance sheet
    balances; P&L ties to cash flow (report #15).
-11. **Average, ratio, per-share, formula rows**: exempt or test as mean/difference; nothing published.
+12. **Average, ratio, per-share, formula rows**: exempt or test as mean/difference; nothing published.
 
 ## Number tokens
 
-12. **Validating number lexer**: Western and Indian (1,23,456) grouping by regex, anything else
+13. **Validating number lexer**: Western and Indian (1,23,456) grouping by regex, anything else
     flagged; dash-as-nil; sign source recorded; unit line kept as scale metadata with "except"
     clauses (report #6).
-13. **FinTabNet.c conventions**: glue a lone `₹`/`$` to its number, strip dot leaders, spacer rows
+14. **FinTabNet.c conventions**: glue a lone `₹`/`$` to its number, strip dot leaders, spacer rows
     are not structure, a top/bottom one-cell row is caption/footer, note column never summed
     (report #14).
-14. **Footnote markers by geometry**: small, raised glyphs go to a footnote field (report #10).
+15. **Footnote markers by geometry**: small, raised glyphs go to a footnote field (report #10).
 
 ## Geometry
 
-15. **Sideways tables**: char angle (`FPDFText_GetCharAngle`) snapped to 90° plus page `/Rotate`,
+16. **Sideways tables**: char angle (`FPDFText_GetCharAngle`) snapped to 90° plus page `/Rotate`,
     per word cluster, de-rotated, then the usual rows/columns; measure first whether pdfium boxes
     already include `/Rotate` (report #7). About 13 in the FY25 fault scan.
-16. **Tables continued across pages**: gate on page furniture only between, column x-overlap (not
+17. **Tables continued across pages**: gate on page furniture only between, column x-overlap (not
     count), header matched not dropped, carried-forward = brought-forward, joined table sums better
     (report #8). `crosscheck.sheets` already carries columns across a page break; generalise.
-17. **Header tree**: a header phrase spans the body columns it overlaps; one parent per header row;
+18. **Header tree**: a header phrase spans the body columns it overlaps; one parent per header row;
     PubTables' "every column has its own cell" stop rule (report #9).
-18. **Font-relative thresholds** (poppler): gaps as fractions of font size, not points (report #11).
-19. **Per-column alignment** (left/centre/right by least spread), median snap, merge columns sharing
+19. **Font-relative thresholds** (poppler): gaps as fractions of font size, not points (report #11).
+20. **Per-column alignment** (left/centre/right by least spread), median snap, merge columns sharing
     >60% of words (TableFormer post-processing; report #12).
-20. **Second signal for wrap joins**: row pitch, and "no token in any numeric column" as a
+21. **Second signal for wrap joins**: row pitch, and "no token in any numeric column" as a
     continuation candidate; log where it disagrees with the word rules (report #13).
-21. **Two readers agree** (Tabula `isTabular`): flag tables where Docling's grid and ours disagree
+22. **Two readers agree** (Tabula `isTabular`): flag tables where Docling's grid and ours disagree
     on rows or columns.
 
 ## Found in the training additions (Kotak, Canara)
 
-22. **Totals across a row**: a "Total" column summing the columns before it; nothing checks it.
-23. **Bilingual filings stay out for now**: every PDF is checked for mostly-Hindi pages before it
+23. **Totals across a row**: a "Total" column summing the columns before it; nothing checks it.
+24. **Bilingual filings stay out for now**: every PDF is checked for mostly-Hindi pages before it
    joins the data (CANBK 484/621 and BANKINDIA 192/373 dropped; SBIN's 2/593 kept).
-24. **Figures stuck in a label**: a number inside the label column's words, lost to the values.
-25. **Ratio rows summed with amounts**: "(%)", "CRAR", per-share rows excluded from sums.
+25. **Figures stuck in a label**: a number inside the label column's words, lost to the values.
+26. **Ratio rows summed with amounts**: "(%)", "CRAR", per-share rows excluded from sums.
 
 ## Scans
 
-26. **OCR routing per page**: few native chars plus a large bitmap, or `FPDFText_HasUnicodeMapError`;
+27. **OCR routing per page**: few native chars plus a large bitmap, or `FPDFText_HasUnicodeMapError`;
     OCR words lower-trust; sum failures to review (report #16). 10 of 12 held-out results are scans.
 
 ## Evaluation tooling
 
-27. **GriTS** for grid scoring on a labelled held-out sample, beside exact (row, column, value)
+28. **GriTS** for grid scoring on a labelled held-out sample, beside exact (row, column, value)
     matches; `table-transformer/src/grits.py` (path and licence unverified).
-28. **Error injection**: perturb a digit or drop a row and check the sum check catches it.
-29. **Cross-check on FinTabNet test / PubTables-v2** long tables as an outside reference.
+29. **Error injection**: perturb a digit or drop a row and check the sum check catches it.
+30. **Cross-check on FinTabNet test / PubTables-v2** long tables as an outside reference.
 
 ## Long term
 
-30. **Support for bilingual filings** (Vedant, 2026-11-28). Government-owned companies publish
+31. **Support for bilingual filings** (Vedant, 2026-11-28). Government-owned companies publish
    Hindi beside English; Devanagari extracts garbled (vowel signs on lines of their own). Detect
    the language per page, then repair or read the English twin.
 
 ## Gaps nobody has published (our designs; record each as a hypothesis)
 
-31. Indent/bold row hierarchy: XBRL presentation order plus calculation arcs as ground truth.
-32. Repeated-header detection on continuation pages.
-33. Aligning iXBRL facts to PDF cells at scale.
-34. A metric for number fidelity (nothing public scores it).
+32. Indent/bold row hierarchy: XBRL presentation order plus calculation arcs as ground truth.
+33. Repeated-header detection on continuation pages.
+34. Aligning iXBRL facts to PDF cells at scale.
+35. A metric for number fidelity (nothing public scores it).
 
 ## Carried over from earlier sessions
 
-35. **Section search as an agent tool** (aigent): an agentic call, Vedant's to make.
-36. **The 11-26 retrieval round** (aigent LOG 11-26): basis/framework labels on chunks, IFRS chunks
+36. **Section search as an agent tool** (aigent): an agentic call, Vedant's to make.
+37. **The 11-26 retrieval round** (aigent LOG 11-26): basis/framework labels on chunks, IFRS chunks
     flagged, section label on Total/Others keys, `vocab.rupee` in the chunker; needs a re-index.
-37. **`crosscheck --recheck --write`**, once parsing is settled; Vedant runs it.
-38. **Push `vedant` and open the PR** (f05a8a6, ca1313d, 2c225a2 and what follows); then
+38. **`crosscheck --recheck --write`**, once parsing is settled; Vedant runs it.
+39. **Push `vedant` and open the PR** (f05a8a6, ca1313d, 2c225a2 and what follows); then
     `uv lock --upgrade-package cltrplusf` in aigent.
 
 ## Bugs and cleanups found 2026-11-28
 
-39. `aigent.facts.nse.list_filings` crashes on a legacy listing row whose `broadCastDate` is None
+40. `aigent.facts.nse.list_filings` crashes on a legacy listing row whose `broadCastDate` is None
     (AXISBANK, HCLTECH, KOTAKBANK).
-40. `table_eval.py --all` reports "1 PDFs unread" without naming it: now named (2026-11-28): `results/TATAMOTORS-2023-06-30.pdf` has no cached Docling reading.
-41. `line_rows`' re-rowing is dead once the cross-check reads `tables`; remove it and its tests.
-42. aigent's untracked `evals/reports/retrieval.jsonl+retrieval-tables-20261127-1455.md`: keep or
+41. `table_eval.py --all` reports "1 PDFs unread" without naming it: now named (2026-11-28): `results/TATAMOTORS-2023-06-30.pdf` has no cached Docling reading.
+42. `line_rows`' re-rowing is dead once the cross-check reads `tables`; remove it and its tests.
+43. aigent's untracked `evals/reports/retrieval.jsonl+retrieval-tables-20261127-1455.md`: keep or
     delete.

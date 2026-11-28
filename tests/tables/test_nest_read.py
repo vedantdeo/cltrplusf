@@ -406,6 +406,11 @@ def _narrow(header: Sequence[tuple[float, float, str]], tmp_path: Path) -> Rows:
             ("", "Quarter ended", "Quarter ended", ""),
             id="a phrase over two columns prints whole in each",
         ),
+        pytest.param(
+            [(160.0, 712.0, "9"), (166.0, 712.0, "Months"), (150.0, 700.0, "30.9.26")],
+            ("", "9 Months", "9 Months", ""),
+            id="a number and the word after it are one phrase",
+        ),
     ],
 )
 def test_a_header_line_prints_each_phrase_in_its_columns(

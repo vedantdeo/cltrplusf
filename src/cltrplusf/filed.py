@@ -17,7 +17,7 @@ from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import corpus, line_rows, printed
+from cltrplusf import config, corpus, line_rows, printed
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -227,9 +227,16 @@ def words_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     return cache_dir / f"{doc_id}-words-{_digest(path)}-{_WORDS_FINGERPRINT}.json.gz"
 
 
+def _reader() -> str:
+    """`FILED_READER`, checked: the stem its re-rowed files are kept under."""
+    if config.FILED_READER not in ("line_rows", "tables"):
+        raise ValueError(f"FILED_READER is {config.FILED_READER!r}, not line_rows or tables")
+    return "lines" if config.FILED_READER == "line_rows" else "tables"
+
+
 def lines_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
-    """Where a filed PDF re-rowed is kept, keyed by its bytes and the re-rowing fingerprint."""
-    return cache_dir / f"{doc_id}-lines-{_digest(path)}-{_LINES_FINGERPRINT}.json"
+    """Where a filed PDF re-rowed is kept, keyed by its bytes, the reader and its fingerprint."""
+    return cache_dir / f"{doc_id}-{_reader()}-{_digest(path)}-{lines_fingerprint()}.json"
 
 
 def load_words_cached(
@@ -270,10 +277,12 @@ def load_lines_cached(
     words: Callable[[Path, str, DoclingDocument, Path], dict[int, list[line_rows.Word]]] = (
         load_words_cached
     ),
+    glyphs: Callable[[Path, Sequence[int]], Mapping[int, Sequence[Glyph]]] | None = None,
 ) -> Document:
     """A filed PDF as the cross-check reads it: rendered from Docling's cached reading, its tables
-    re-rowed from its cached words (`with_line_rows`), memoised on disk; a file that does not
-    read back is rebuilt, superseded ones swept."""
+    re-rowed from its cached words by `FILED_READER` (`with_line_rows`, or `with_tables` with its
+    glyphs), memoised on disk; a file that does not read back is rebuilt, superseded ones of the
+    same reader swept."""
     kept = lines_file(path, doc_id, cache_dir)
     if kept.exists():
         try:
@@ -282,13 +291,26 @@ def load_lines_cached(
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
     document = assembled(doc_id, elements_of(reading), source=str(path))
-    rebuilt = with_line_rows(document, reading, words(path, doc_id, reading, cache_dir))
-    for stale in cache_dir.glob(f"{doc_id}-lines-*.json"):
+    found = words(path, doc_id, reading, cache_dir)
+    if _reader() == "lines":
+        rebuilt = with_line_rows(document, reading, found)
+    else:
+        if glyphs is None:
+            from cltrplusf.tables.lines import read_glyphs as glyphs
+        pages = sorted({item.prov[0].page_no for item in _docling_tables(reading)})
+        rebuilt = with_tables(document, reading, found, glyphs(path, pages))
+    for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):
         stale.unlink(missing_ok=True)
     write_cached(kept, rebuilt)
     return rebuilt
 
 
 def lines_fingerprint() -> str:
-    """The hash of everything that decides how a filed PDF's tables are re-rowed."""
-    return _LINES_FINGERPRINT
+    """The hash of everything that decides how a filed PDF's tables are re-rowed by
+    `FILED_READER`: for `tables`, its reading fingerprint and `with_tables` too."""
+    if _reader() == "lines":
+        return _LINES_FINGERPRINT
+    from cltrplusf.tables.read import reading_fingerprint  # tables imports this module
+
+    mine = inspect.getsource(with_tables) + reading_fingerprint()
+    return hashlib.sha256(f"{_LINES_FINGERPRINT}|{mine}".encode()).hexdigest()[:12]

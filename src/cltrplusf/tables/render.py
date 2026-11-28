@@ -18,7 +18,7 @@ _DIGIT = re.compile(r"\d")
 
 def _phrases(line: Sequence[Piece], homes: Sequence[int]) -> list[tuple[list[Piece], set[int]]]:
     """A header line's words joined into phrases, with the columns their words sit in: neighbours
-    join across a gap under `TABLE_PHRASE_GAP` line heights, unless either holds a digit."""
+    join across a gap under `TABLE_PHRASE_GAP` line heights, unless both hold a digit."""
     height = max((p.box[3] - p.box[1] for p in line), default=1.0) or 1.0
     out: list[tuple[list[Piece], set[int]]] = []
     for piece, home in sorted(zip(line, homes, strict=True), key=lambda pair: pair[0].box[0]):
@@ -26,7 +26,7 @@ def _phrases(line: Sequence[Piece], homes: Sequence[int]) -> list[tuple[list[Pie
             words, at = out[-1]
             last = words[-1]
             near = piece.box[0] - last.box[2] <= TABLE_PHRASE_GAP * height
-            if near and not _DIGIT.search(last.text) and not _DIGIT.search(piece.text):
+            if near and not (_DIGIT.search(last.text) and _DIGIT.search(piece.text)):
                 words.append(piece)
                 at.add(home)
                 continue
