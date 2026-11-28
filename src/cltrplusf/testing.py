@@ -24,6 +24,7 @@ from pypdf.generic import (
     DecodedStreamObject,
     DictionaryObject,
     NameObject,
+    NumberObject,
     RectangleObject,
 )
 
@@ -390,13 +391,24 @@ class BagOfWordsEmbedder:
 
 
 def printed_pdf(
-    path: Path, lines: Sequence[tuple[float, float, str]], crop: tuple[float, float] = (0, 0)
+    path: Path,
+    lines: Sequence[tuple[float, float, str]],
+    crop: tuple[float, float] = (0, 0),
+    angle: int = 0,
+    rotate: int = 0,
+    turned: Sequence[tuple[float, float, str]] = (),
 ) -> Path:
     """A one-page PDF printing each text at its left edge and baseline, its crop box starting
-    `crop` from the media box's corner."""
+    `crop` from the media box's corner; `lines` drawn turned `angle` degrees anticlockwise and
+    `turned` a quarter turn anticlockwise, the page's `/Rotate` set to `rotate`."""
     writer = PdfWriter()
     page = writer.add_blank_page(612, 792)
     page.cropbox = RectangleObject((crop[0], crop[1], 612, 792))
+    if rotate:
+        page[NameObject("/Rotate")] = NumberObject(rotate)
+    matrix = {0: "1 0 0 1", 90: "0 1 -1 0", 180: "-1 0 0 -1", 270: "0 -1 1 0"}
+    drawn = [(matrix[angle], x, y, t) for x, y, t in lines]
+    drawn += [(matrix[90], x, y, t) for x, y, t in turned]
     font = DictionaryObject(
         {
             NameObject("/Type"): NameObject("/Font"),
@@ -409,7 +421,7 @@ def printed_pdf(
     )
     stream = DecodedStreamObject()
     stream.set_data(
-        "\n".join(f"BT /F1 6 Tf {x} {y} Td ({text}) Tj ET" for x, y, text in lines).encode()
+        "\n".join(f"BT /F1 6 Tf {m} {x} {y} Tm ({text}) Tj ET" for m, x, y, text in drawn).encode()
     )
     page[NameObject("/Contents")] = ArrayObject([writer._add_object(stream)])
     with path.open("wb") as out:

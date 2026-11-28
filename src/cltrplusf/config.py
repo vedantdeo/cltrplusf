@@ -96,6 +96,8 @@ PAGE_SEPARATOR = "\n\n"
 # Docling, every chunker's parser: the reports carry a text layer, so OCR stays off; the device
 # is Docling's choice of what the machine has (MPS here, CPU in CI).
 DOCLING_OCR = False
+UPRIGHT_MIN_CHARS = 50  # a page printing fewer characters is never turned
+UPRIGHT_SHARE = 0.5  # a page is turned when more of its characters than this sit sideways
 
 DOCLING_DEVICE = "auto"
 

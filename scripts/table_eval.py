@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import re
 from collections import Counter
@@ -23,8 +24,8 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed
-from cltrplusf.tables import Cell, Row, Table, read_table
+from cltrplusf import corpus, filed, upright
+from cltrplusf.tables import Cell, Row, Table, lines, read_table
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
@@ -284,7 +285,7 @@ def full_run() -> None:
                 records.append(score(name, page, k, t, cells))
         print(name, flush=True)
     path = RUNS / f"tables-{SET}-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
-    write_run(path, reading_fingerprint(), records)
+    write_run(path, run_fingerprint(), records)
     report(records, unread)
     print(f"records: {path}")
 
@@ -293,7 +294,8 @@ def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
     """A sample's inputs, read from its PDFs once and kept under the hash of the sample and the
     Docling parse; a key whose table index is -1 takes every table on its page."""
     body = (SAMPLES / f"{sample}.json").read_bytes()
-    stamp = hashlib.sha256(body + corpus.parse_fingerprint().encode()).hexdigest()[:12]
+    reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
+    stamp = hashlib.sha256(body + reading.encode()).hexdigest()[:12]
     kept = RUNS / f"inputs-{sample}-{stamp}.json.gz"
     if kept.exists():
         return read_inputs(kept)
@@ -340,7 +342,7 @@ def fast_run(sample: str) -> None:
         mark = "better" if d.after < d.before else "WORSE "
         name, page, k = d.key
         print(f"  {mark} {d.metric:8} {d.before:4} -> {d.after:<4} {name} p{page} #{k}")
-    stale = "" if fingerprint == reading_fingerprint() else " (the reading has changed since)"
+    stale = "" if fingerprint == run_fingerprint() else " (the reading has changed since)"
     print(f"{sample}: {len(keys)} tables against {latest.name}{stale}")
     print(f"{better} better, {len(worse)} worse, {len(keys)} tables")
     report(list(after.values()), 0)
@@ -359,9 +361,16 @@ def make_sample(sample: str, metric: str, n: int) -> None:
     print(f"{sample}: {len(keys)} tables failing {metric} most, from {latest.name}")
 
 
+def run_fingerprint() -> str:
+    """What a full run scores: the tables reading, and the pre-parse, parse and words beneath."""
+    parts = (reading_fingerprint(), upright.fingerprint(), corpus.parse_fingerprint())
+    joined = "|".join((*parts, filed.words_fingerprint()))
+    return hashlib.sha256(joined.encode()).hexdigest()[:12]
+
+
 def check_stamp() -> None:
     """Refuses (exit 1) when a set's latest full run scored another reading than the code's."""
-    now = reading_fingerprint()
+    now = run_fingerprint()
     behind = stale(RUNS, SETS, now)
     if behind:
         raise SystemExit(f"no full run of this reading ({now}) for {', '.join(behind)}")

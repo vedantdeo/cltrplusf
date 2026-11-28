@@ -10,7 +10,8 @@ before reading the tree.
 | `config` | every setting: chunk budgets, models, ranking depths, Docling options, re-rowing gaps | nothing |
 | `printed` | a printed cell as a number (`number`, `is_figure`, `figure_row`) | nothing |
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
-| `corpus` | Docling conversion and its cache (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
+| `upright` | the pre-parse: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy Docling reads (`turns_of`, `preparse`, `upright`); `key` marks a turned PDF's cache key; not cached, held per process | `config` |
+| `corpus` | Docling conversion and its cache, keyed by `upright.key` (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
 | `line_rows` | a PDF page's words as displayed; Docling's tables re-rowed by printed line | `config`, `printed` |
 | `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
 | `hits` | `Hit`, `rank_ids` | nothing |
@@ -39,6 +40,11 @@ before reading the tree.
 - The Docling cache is keyed by the source of the functions that decide a reading; editing one
   forces a ~92-minute re-parse.
 - Every setting lives in `config`.
+- A cache is kept only where it saves about 5 minutes a document and its step changes rarely
+  (the Docling parse); a frequently changed step gets a cache only after asking Vedant.
+- Docling reads a PDF through `upright.upright`: a PDF with no sideways page keeps its plain key
+  and cached parse; one with sideways pages gets a turned key and is parsed again
+  (`scripts/reparse.py`).
 - A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
   reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
   (`--sample`, seconds) against the latest full run.

@@ -48,6 +48,7 @@ from pypdf.generic import (
     StreamObject,
 )
 
+from cltrplusf import upright
 from cltrplusf.chunk import Document, Heading, Table
 from cltrplusf.config import (
     DOCLING_DEVICE,
@@ -614,13 +615,10 @@ def ingest_fingerprint() -> str:
     return _INGEST_FINGERPRINT
 
 
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
-
-
 def parse_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
-    """Where Docling's own reading of this PDF is kept, keyed by its bytes and the parse alone."""
-    return cache_dir / f"{doc_id}.{_digest(path)}-{_PARSE_FINGERPRINT}.docling"
+    """Where Docling's own reading of this PDF is kept, keyed by its bytes, the pages turned
+    upright (`upright.key`) and the parse alone."""
+    return cache_dir / f"{doc_id}.{upright.key(path)}-{_PARSE_FINGERPRINT}.docling"
 
 
 def _queue_capped() -> None:
@@ -641,7 +639,7 @@ def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Doclin
         except ValueError:
             kept.unlink(missing_ok=True)
     _queue_capped()
-    document = convert(path)
+    document = convert(upright.upright(path))
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{doc_id}.*.docling"):
         stale.unlink(missing_ok=True)
@@ -658,7 +656,7 @@ def cache_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     changes the fingerprint. Either one makes this a different filename, so stale text is never
     read back — the cost of being wrong here is silent, and the cost of a spare re-parse is 30s.
     """
-    return cache_dir / f"{doc_id}-{_digest(path)}-{_INGEST_FINGERPRINT}.json"
+    return cache_dir / f"{doc_id}-{upright.key(path)}-{_INGEST_FINGERPRINT}.json"
 
 
 class StoredTable(TypedDict):

@@ -75,9 +75,10 @@ is its ranked list).
 
 ## Geometry
 
-16. **Sideways tables**: char angle (`FPDFText_GetCharAngle`) snapped to 90° plus page `/Rotate`,
-    per word cluster, de-rotated, then the usual rows/columns; measure first whether pdfium boxes
-    already include `/Rotate` (report #7). About 13 in the FY25 fault scan.
+16. **Sideways tables**: built 2026-11-28 as a pre-parse (`upright.py`): a page whose characters
+    mostly sit at 90/270 (its own `/Rotate` counted) is turned upright before Docling reads it.
+    43 PDFs, 494 pages; 35 of the 50 worst-fused tables were sideways. Mock on HDFC FY25: fused
+    7.6% to 3.0% on its turned pages, 260/260 other pages unchanged. Re-parse: `reparse.py`.
 17. **Tables continued across pages**: gate on page furniture only between, column x-overlap (not
     count), header matched not dropped, carried-forward = brought-forward, joined table sums better
     (report #8). `crosscheck.sheets` already carries columns across a page break; generalise.

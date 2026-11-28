@@ -17,7 +17,7 @@ from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import config, corpus, line_rows, printed
+from cltrplusf import config, corpus, line_rows, printed, upright
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -160,8 +160,9 @@ def with_tables(
 
 
 def _opened(path: Path) -> pdfium.PdfDocument:
-    """A PDF opened with its rupee fonts read as ₹, as Docling read it."""
-    decoded = rupees_decoded(path)
+    """A PDF opened with its sideways pages turned upright and its rupee fonts read as ₹, as
+    Docling read it."""
+    decoded = rupees_decoded(upright.upright(path))
     return pdfium.PdfDocument(decoded if isinstance(decoded, Path) else decoded.stream.getvalue())
 
 
@@ -184,10 +185,6 @@ def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[line_rows.Wor
         return out
     finally:
         pdf.close()
-
-
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
 # Everything that decides a filed PDF's words: rarely changed, so kept below the re-rowing.
@@ -224,7 +221,7 @@ _LINES_FINGERPRINT = hashlib.sha256(
 
 def words_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where a filed PDF's words are kept, keyed by its bytes and the words fingerprint."""
-    return cache_dir / f"{doc_id}-words-{_digest(path)}-{_WORDS_FINGERPRINT}.json.gz"
+    return cache_dir / f"{doc_id}-words-{upright.key(path)}-{_WORDS_FINGERPRINT}.json.gz"
 
 
 def _reader() -> str:
@@ -236,7 +233,8 @@ def _reader() -> str:
 
 def lines_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where a filed PDF re-rowed is kept, keyed by its bytes, the reader and its fingerprint."""
-    return cache_dir / f"{doc_id}-{_reader()}-{_digest(path)}-{lines_fingerprint()}.json"
+    reader, digest = _reader(), upright.key(path)
+    return cache_dir / f"{doc_id}-{reader}-{digest}-{lines_fingerprint()}.json"
 
 
 def load_words_cached(
@@ -303,6 +301,11 @@ def load_lines_cached(
         stale.unlink(missing_ok=True)
     write_cached(kept, rebuilt)
     return rebuilt
+
+
+def words_fingerprint() -> str:
+    """The hash of everything that decides a filed PDF's words."""
+    return _WORDS_FINGERPRINT
 
 
 def lines_fingerprint() -> str:
