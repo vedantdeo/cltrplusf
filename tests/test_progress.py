@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from progress import Done, append, finish, line, pages_a_minute, read
+from progress import Done, append, finish, line, pages_a_minute, plan, read, read_plan
 
 _START = 1_000_000.0
 
@@ -54,3 +54,17 @@ def test_a_line_names_the_pace_and_the_finish() -> None:
     printed = line(_done("a", 100, 2.0), 3, 43, 51.4, datetime(2026, 11, 29, 0, 43))
     assert printed == "[3/43] a: ok, 100 pages, 120s, 51 pages/min, done ~00:43"
     assert "FAILED" in line(_done("b", 1, 1.0, ok=False), 1, 2, None, None)
+
+
+def test_a_runs_plan_is_its_first_line_and_not_a_finished_pdf(tmp_path: Path) -> None:
+    path = tmp_path / "reparse-1.jsonl"
+    plan(path, [("a", 10), ("b", 20)])
+    append(path, _done("a", 10, 1.0))
+    assert read_plan(path) == [("a", 10), ("b", 20)]
+    assert [d.doc_id for d in read(path)] == ["a"]
+
+
+def test_a_run_without_a_plan_reads_none(tmp_path: Path) -> None:
+    path = tmp_path / "reparse-0.jsonl"
+    append(path, _done("a", 10, 1.0))
+    assert read_plan(path) == []

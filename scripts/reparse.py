@@ -59,10 +59,12 @@ def run(todo: list[tuple[Path, str]]) -> None:
     """Each PDF parsed in a child process, its line added to this run's progress file."""
     started = time.time()
     kept = RUNS / f"reparse-{datetime.fromtimestamp(started):%Y%m%d-%H%M%S}.jsonl"
-    left = sum(pages(p) for p, _ in todo)
+    sizes = [(doc_id, pages(path)) for path, doc_id in todo]
+    progress.plan(kept, sizes)
+    left = sum(n for _, n in sizes)
     print(f"progress: {kept}", flush=True)
-    for k, (path, doc_id) in enumerate(todo, start=1):
-        begun, n = time.time(), pages(path)
+    for k, ((path, doc_id), (_, n)) in enumerate(zip(todo, sizes, strict=True), start=1):
+        begun = time.time()
         child = subprocess.run([sys.executable, __file__, "--one", str(path), doc_id], check=False)
         done = progress.Done(doc_id, n, time.time() - begun, child.returncode == 0, time.time())
         progress.append(kept, done)
@@ -73,38 +75,34 @@ def run(todo: list[tuple[Path, str]]) -> None:
 
 
 def status(since: datetime | None) -> None:
-    """The latest run's progress, or, for a run kept no progress file, the parses written since
-    `since`: what is done, what is left, pages a minute and when it should be done."""
+    """The latest run's progress from its file alone (its plan and the PDFs logged done), opening
+    no PDF; with `since`, for a run that kept no file, every PDF's key is worked out instead (slow:
+    each PDF's sideways pages are found again)."""
     files = sorted(RUNS.glob("reparse-*.jsonl"))
-    if since is None and not files:
-        raise SystemExit("no progress file: give --since, the time the run started")
-    logged = progress.read(files[-1]) if since is None else []
-    started = (
-        since.timestamp()
-        if since is not None
-        else datetime.strptime(files[-1].stem, "reparse-%Y%m%d-%H%M%S").timestamp()
-    )
-    by_id = {d.doc_id: d for d in logged}
-    done: list[progress.Done] = []
-    left: list[tuple[Path, str]] = []
-    for path, doc_id in pdfs():  # each PDF classified once, so one finishing now counts once
-        kept = corpus.parse_file(path, doc_id)
-        if doc_id in by_id:
-            done.append(by_id[doc_id])
-        elif since is not None and kept.exists() and kept.stat().st_mtime >= started:
-            done.append(progress.Done(doc_id, pages(path), 0.0, True, kept.stat().st_mtime))
-        elif stale(path, doc_id):
-            left.append((path, doc_id))
+    if since is None and files and progress.read_plan(files[-1]):
+        planned = progress.read_plan(files[-1])
+        done = progress.read(files[-1])
+        started = datetime.strptime(files[-1].stem, "reparse-%Y%m%d-%H%M%S").timestamp()
+        finished = {d.doc_id for d in done}
+        left_pages = [n for d, n in planned if d not in finished]
+    elif since is not None:
+        started = since.timestamp()
+        done = []
+        left_pages = []
+        for path, doc_id in pdfs():  # each PDF classified once, so one finishing now counts once
+            kept = corpus.parse_file(path, doc_id)
+            if kept.exists() and kept.stat().st_mtime >= started:
+                done.append(progress.Done(doc_id, pages(path), 0.0, True, kept.stat().st_mtime))
+            elif stale(path, doc_id):
+                left_pages.append(pages(path))
+    else:
+        raise SystemExit("no run with a plan: give --since, the time the run started")
     rate = progress.pages_a_minute(done, started)
-    pages_left = sum(pages(p) for p, _ in left)
-    eta = progress.finish(rate, pages_left, datetime.now())
+    eta = progress.finish(rate, sum(left_pages), datetime.now())
     pace = f"{rate:.0f} pages/min" if rate else "no PDF finished yet"
     print(f"done {len(done)} PDFs, {sum(d.pages for d in done)} pages; {pace}")
-    print(
-        f"left {len(left)} PDFs, {pages_left} pages; done ~{eta:%H:%M}"
-        if eta
-        else f"left {len(left)} PDFs"
-    )
+    left = f"left {len(left_pages)} PDFs, {sum(left_pages)} pages"
+    print(f"{left}; done ~{eta:%H:%M}" if eta else left)
     failed = [d.doc_id for d in done if not d.ok]
     if failed:
         print(f"FAILED: {', '.join(failed)}")

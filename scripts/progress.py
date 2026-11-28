@@ -1,5 +1,5 @@
-"""A long run's progress by pages: one line per finished document, the pages a minute so far, and
-when the pages left would be done at that rate."""
+"""A long run's progress by pages: its plan as the first line, one line per finished document, the
+pages a minute so far, and when the pages left would be done at that rate."""
 
 from __future__ import annotations
 
@@ -20,6 +20,23 @@ class Done:
     seconds: float
     ok: bool
     finished: float
+
+
+def plan(path: Path, planned: Iterable[tuple[str, int]]) -> None:
+    """A run's documents and their pages, in the order it will take them, as its first line."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [{"doc_id": d, "pages": n} for d, n in planned]
+    path.write_text(json.dumps({"planned": rows}) + "\n", encoding="utf-8")
+
+
+def read_plan(path: Path) -> list[tuple[str, int]]:
+    """A run's planned documents and pages; none when it kept no plan."""
+    first = path.read_text(encoding="utf-8").partition("\n")[0]
+    try:
+        rows = json.loads(first)["planned"]
+        return [(str(r["doc_id"]), int(r["pages"])) for r in rows]
+    except (ValueError, KeyError, TypeError):
+        return []
 
 
 def append(path: Path, done: Done) -> None:
