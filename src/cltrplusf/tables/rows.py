@@ -16,8 +16,8 @@ from cltrplusf.tables.model import Piece, Row
 Wrap = Literal["up", "down", "none"]
 
 CONNECTIVE = re.compile(
-    r"(?:\b(?:of|and|or|to|for|in|on|at|by|from|with|the|a|an|than|other|under|including|towards"
-    r"|between|less|net)|[,(&/–-])$",
+    r"(?:\b(?:of|and|or|to|for|in|on|at|by|from|with|the|than|other|under|including|towards"
+    r"|between|less|net|(?-i:a|an))|[,(&/–-])$",  # "Class A" is not the article
     re.I,
 )
 _OPENER = re.compile(r"^[a-z(]")  # a line opening lowercase or with "(" carries a phrase on

@@ -138,6 +138,24 @@ def _line(
             id="the line above ends on a connective",
         ),
         pytest.param(
+            [_line("Total for a", values=True), _line("Year")],
+            1,
+            "up",
+            id="the line above ends on the article a",
+        ),
+        pytest.param(
+            [_line("Preference shares Series A", values=True), _line("Debentures")],
+            1,
+            "none",
+            id="a label ending in capital A is not the article",
+        ),
+        pytest.param(
+            [_line("Equity shares Class A"), _line("Debentures")],
+            0,
+            "none",
+            id="a label ending in capital A does not wrap down",
+        ),
+        pytest.param(
             [_line("Bonds (cumulative", values=True), _line("Redeemable)")],
             1,
             "up",
