@@ -25,8 +25,9 @@ RULE = (
     "each table as printed: a cell per printed cell, its text as printed (a wrapped label "
     "joined by one space), its rows and columns spanned; header rows first; previous years in "
     "brackets on their own row as printed; figures set apart under one heading only to show "
-    "items and their subtotal (offset columns) one column; a unit note printed with the table, in "
-    "its box or just above it, a header cell over the column it is printed over"
+    "items and their subtotal (offset columns) one column; the unit governing the table's "
+    "figures, printed in its box, just above it or in its page's heading, the table's unit, not "
+    "a cell"
 )
 
 Key = tuple[str, int, int]
@@ -49,8 +50,9 @@ class GoldCell:
 
 @dataclass(frozen=True)
 class Gold:
-    """A labelled table: where it is, its split, how many header rows, and its cells; a table
-    with no cells is selected but not yet labelled."""
+    """A labelled table: where it is, its split, how many header rows, its cells, and the unit its
+    figures are stated in, as printed ("" when none is); a table with no cells is selected but not
+    yet labelled."""
 
     name: str
     page: int
@@ -58,6 +60,7 @@ class Gold:
     split: str
     header: int
     cells: tuple[GoldCell, ...]
+    unit: str = ""
 
     @property
     def key(self) -> Key:
@@ -66,11 +69,13 @@ class Gold:
 
 @dataclass(frozen=True)
 class Score:
-    """GriTS as published (topology, content) and our adjusted content score."""
+    """GriTS as published (topology, content), our adjusted content score, and whether the unit
+    was read (None when the table states none)."""
 
     top: float
     con: float
     adjusted: float
+    unit: float | None = None
 
 
 def read_gold(path: Path = GOLD) -> list[Gold]:
@@ -85,6 +90,7 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
             tuple(
                 GoldCell(c["row"], c["col"], c["text"], c["rows"], c["cols"]) for c in t["cells"]
             ),
+            t.get("unit", ""),
         )
         for t in body["tables"]
     ]
@@ -100,6 +106,7 @@ def write_gold(golds: Iterable[Gold], path: Path = GOLD) -> None:
             "table": g.table,
             "split": g.split,
             "header": g.header,
+            "unit": g.unit,
             "cells": [
                 {"row": c.row, "col": c.col, "rows": c.rows, "cols": c.cols, "text": c.text}
                 for c in sorted(g.cells, key=lambda c: (c.row, c.col))
@@ -221,12 +228,22 @@ def adjusted(
     return factored_2dmss(t, p, reward_function=adjusted_reward)[0]
 
 
-def score(gold: Gold, table: Table) -> Score:
-    """A reading against its gold grid."""
+def unit_score(true: str, read: str) -> float | None:
+    """1 when a reading states the table's unit as printed, 0 when it does not; None when the
+    table states none."""
+    if not true:
+        return None
+    return 1.0 if _norm(true) == _norm(read) else 0.0
+
+
+def score(gold: Gold, table: Table, unit: str = "") -> Score:
+    """A reading against its gold grid; `unit` the unit the reading found ("" for none)."""
     true = gold_cells(gold)
     pred, header = reading_cells(table)
     top = grits_top(np.array(cells_to_relspan_grid(true)), np.array(cells_to_relspan_grid(pred)))
     con = grits_con(
         np.array(cells_to_grid(true), dtype=object), np.array(cells_to_grid(pred), dtype=object)
     )
-    return Score(top[0], con[0], adjusted(true, gold.header, pred, header))
+    return Score(
+        top[0], con[0], adjusted(true, gold.header, pred, header), unit_score(gold.unit, unit)
+    )

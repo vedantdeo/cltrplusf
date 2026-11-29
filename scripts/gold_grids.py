@@ -40,7 +40,9 @@ BODY_ROWS = (3, 40)  # a candidate's body rows, at least and at most
 KINDS = ("totals", "spanning header", "figures", "text")  # taken in turn within a company
 SEED = 7
 SCALE = 2
-ABOVE = 40.0  # points above a table's box whose lines a draft shows: unit notes print there
+
+
+Box = tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
@@ -131,12 +133,12 @@ def select() -> None:
     print(f"written: {GOLD}")
 
 
-def _page_png(name: str, page: int, box: tuple[float, float, float, float]) -> bytes:
+def _page_png(name: str, page: int, box: Box, top: float) -> bytes:
+    """The page from `top` down to the table's foot, its full width."""
     pdf = pdfium.PdfDocument(te.VERIFY / name)
     try:
         image = pdf[page - 1].render(scale=SCALE).to_pil()
-        x0, y0, x1, y1 = box
-        crop = image.crop(tuple(int(v * SCALE) for v in (x0 - 6, y0 - ABOVE, x1 + 6, y1 + 6)))
+        crop = image.crop((0, int(top * SCALE), image.width, int((box[3] + 6) * SCALE)))
         out = io.BytesIO()
         crop.save(out, format="PNG")
         return out.getvalue()
@@ -148,14 +150,35 @@ def _set_of(gold: Gold) -> str:
     return next(s for s, split in SPLIT.items() if split == gold.split)
 
 
-def _box(name: str, page: int, k: int) -> tuple[float, float, float, float]:
-    return next(i.box for i in te.inputs_on(name, {page}) if i.key[2] == k)
+def _box(name: str, page: int, k: int) -> tuple[Box, float]:
+    """A table's box, and the top of what prints above it: the foot of the table above it on the
+    page, else the page top."""
+    boxes = {i.key[2]: i.box for i in te.inputs_on(name, {page})}
+    box = boxes[k]
+    return box, max((b[3] for j, b in boxes.items() if j != k and b[3] <= box[1] + 2), default=0.0)
 
 
-def printed_lines(words: Sequence[tuple[str, tuple[float, float, float, float]]]) -> list[str]:
+def above_lines(words: Sequence[tuple[str, Box]], box: Box, top: float) -> list[str]:
+    """The lines printed between `top` and the table's box, at any width: a page's heading and a
+    table's unit note print there."""
+    return printed_lines([(t, b) for t, b in words if top - 2 <= (b[1] + b[3]) / 2 < box[1]])
+
+
+def box_lines(words: Sequence[tuple[str, Box]], box: Box) -> list[str]:
+    """The lines printed across the table's box, at any width: a word outside its sides marked
+    with a dagger, so nothing printed beside the table drops out of a draft."""
+    rows = [
+        (t if box[0] - 2 <= b[0] and b[2] <= box[2] + 2 else f"{t}†", b)
+        for t, b in words
+        if box[1] <= (b[1] + b[3]) / 2 <= box[3]
+    ]
+    return printed_lines(rows)
+
+
+def printed_lines(words: Sequence[tuple[str, Box]]) -> list[str]:
     """The PDF's own words in printed lines, top to bottom, each word with its left x."""
     ordered = sorted(words, key=lambda w: ((w[1][1] + w[1][3]) / 2, w[1][0]))
-    lines: list[list[tuple[str, tuple[float, float, float, float]]]] = []
+    lines: list[list[tuple[str, Box]]] = []
     for w in ordered:
         middle = (w[1][1] + w[1][3]) / 2
         if lines and abs(middle - (lines[-1][0][1][1] + lines[-1][0][1][3]) / 2) <= 2.0:
@@ -173,16 +196,13 @@ def draft(spec: str) -> None:
     page, k = int(page_s), int(k_s)
     gold = next((g for g in read_gold() if g.key == (name, page, k)), None)
     te.use(_set_of(gold) if gold else "verify")
-    box = _box(name, page, k)
+    box, top = _box(name, page, k)
     DRAFTS.mkdir(parents=True, exist_ok=True)
     stem = f"{name.split('/')[-1][:-4]}-p{page}-t{k}"
-    (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, page, box))
-    words = filed.read_words(te.VERIFY / name, [page])[page]
-    across = [(t, b) for t, b, _ in words if b[0] >= box[0] - 2 and b[2] <= box[2] + 2]
-    above = [(t, b) for t, b in across if box[1] - ABOVE <= b[1] and b[3] <= box[1] + 2]
-    inside = [(t, b) for t, b in across if b[1] >= box[1] - 2 and b[3] <= box[3] + 2]
-    lines = [f"ABOVE  {line}" for line in printed_lines(above) if line not in printed_lines(inside)]
-    (DRAFTS / f"{stem}.txt").write_text("\n".join([*lines, *printed_lines(inside)]) + "\n")
+    (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, page, box, top))
+    words = [(t, b) for t, b, _ in filed.read_words(te.VERIFY / name, [page])[page]]
+    lines = [f"ABOVE  {line}" for line in above_lines(words, box, top)]
+    (DRAFTS / f"{stem}.txt").write_text("\n".join([*lines, *box_lines(words, box)]) + "\n")
     print(DRAFTS / f"{stem}.png")
     print(DRAFTS / f"{stem}.txt")
 
@@ -199,7 +219,7 @@ def gold_html(gold: Gold) -> str:
     }
     rows = 1 + max((c.row + c.rows - 1 for c in gold.cells), default=-1)
     cols = 1 + max((c.col + c.cols - 1 for c in gold.cells), default=-1)
-    out = ["<table>"]
+    out = [f"<p>Unit: {html.escape(gold.unit)}</p>" if gold.unit else "", "<table>"]
     for r in range(rows):
         out.append("<tr>")
         for c in range(cols):
@@ -228,7 +248,7 @@ def review() -> None:
         if not gold.cells:
             continue
         te.use(_set_of(gold))
-        png = _page_png(gold.name, gold.page, _box(*gold.key))
+        png = _page_png(gold.name, gold.page, *_box(*gold.key))
         src = "data:image/png;base64," + base64.b64encode(png).decode()
         parts.append(
             f"<h3>{html.escape(gold.name)} p{gold.page} t{gold.table} ({gold.split}, "
@@ -260,7 +280,9 @@ def report(found: dict[str, list[Score]]) -> None:
         top = sum(s.top for s in got) / n
         con = sum(s.con for s in got) / n
         adj = sum(s.adjusted for s in got) / n
-        print(f"grits {split:12} top {top:.3f}  con {con:.3f}  adjusted {adj:.3f}  ({n} tables)")
+        units = [s.unit for s in got if s.unit is not None]
+        read = f"; unit read {sum(units):.0f}/{len(units)}" if units else ""
+        print(f"grits {split:12} top {top:.3f}  con {con:.3f}  adjusted {adj:.3f}  ({n}){read}")
 
 
 def main() -> None:

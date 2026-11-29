@@ -7,7 +7,16 @@ from collections import Counter
 
 import pytest
 from gold import Gold, GoldCell
-from gold_grids import Candidate, choose, gold_html, merged, pick, printed_lines
+from gold_grids import (
+    Candidate,
+    above_lines,
+    box_lines,
+    choose,
+    gold_html,
+    merged,
+    pick,
+    printed_lines,
+)
 
 
 def _pool() -> list[Candidate]:
@@ -92,3 +101,27 @@ def test_pick_takes_the_results_share_from_results_first() -> None:
     picked = pick(pool, 6, 2)
     assert sum(name.startswith("results/") for name, _, _ in picked) == 2, picked
     assert len(picked) == 6 and picked == sorted(picked)
+
+
+def test_above_lines_take_every_line_up_to_the_table_above_at_any_width() -> None:
+    box = (65.0, 92.0, 550.0, 196.0)
+    words = [
+        ("Earlier", (46.0, 10.0, 80.0, 18.0)),  # above the table above: out
+        ("(All", (46.0, 56.0, 60.0, 64.0)),  # left of the table's box: in
+        ("amounts", (62.0, 56.0, 100.0, 64.0)),
+        ("The", (65.0, 81.0, 80.0, 89.0)),
+        ("Year", (456.0, 100.0, 476.0, 108.0)),  # inside the box: out
+    ]
+    assert above_lines(words, box, top=40.0) == ["(All@46  amounts@62", "The@65"]
+
+
+def test_a_word_straddling_the_box_top_is_above_and_one_beside_the_box_is_marked() -> None:
+    box = (65.0, 92.0, 520.0, 196.0)
+    words = [
+        ("(₹", (519.0, 84.0, 530.0, 93.0)),  # middle above the top, right of the box
+        ("crore)", (532.0, 84.0, 545.0, 93.0)),
+        ("Total", (70.0, 150.0, 90.0, 158.0)),
+        ("5", (540.0, 150.0, 545.0, 158.0)),  # beside the box
+    ]
+    assert above_lines(words, box, top=40.0) == ["(₹@519  crore)@532"]
+    assert box_lines(words, box) == ["Total@70  5†@540"]
