@@ -1,0 +1,117 @@
+"""The lines a page draws, placed on it as displayed: straight rules, and the edges of the
+rectangles it fills or strokes (shaded cells, column bands, boxes), each run along one line joined
+where its pieces touch, apart where they break; curves (artwork) and white fills left out."""
+
+from __future__ import annotations
+
+import ctypes
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+
+import pypdfium2 as pdfium
+import pypdfium2.raw as pdfium_c
+
+from cltrplusf import line_rows
+from cltrplusf.config import TABLE_RULE_JOIN, TABLE_RULE_MIN, TABLE_RULE_THICK
+from cltrplusf.filed import _opened
+from cltrplusf.tables.model import Box, Rule
+
+
+def _straight(obj: pdfium.PdfObject) -> bool:
+    """Whether a path is drawn of straight segments only: a rule or a rectangle, not artwork."""
+    count = pdfium_c.FPDFPath_CountSegments(obj.raw)
+    for i in range(count):
+        segment = pdfium_c.FPDFPath_GetPathSegment(obj.raw, i)
+        if pdfium_c.FPDFPathSegment_GetType(segment) == pdfium_c.FPDF_SEGMENT_BEZIERTO:
+            return False
+    return count > 0
+
+
+def _white(obj: pdfium.PdfObject) -> bool:
+    """Whether a path only fills white: a background, drawing nothing a reader sees."""
+    fill, stroke = ctypes.c_int(), ctypes.c_int()
+    pdfium_c.FPDFPath_GetDrawMode(obj.raw, fill, stroke)
+    if stroke.value or not fill.value:
+        return False
+    r, g, b, a = (ctypes.c_uint() for _ in range(4))
+    pdfium_c.FPDFPageObj_GetFillColor(obj.raw, r, g, b, a)
+    return min(r.value, g.value, b.value) >= 250
+
+
+def edges(box: Box) -> list[Rule]:
+    """The rules a drawn shape makes: a thin one is a rule along its length; a thicker one, an
+    area, gives its four edges; one shorter than `TABLE_RULE_MIN` none."""
+    left, top, right, bottom = box
+    width, height = right - left, bottom - top
+    if height <= TABLE_RULE_THICK and width >= TABLE_RULE_MIN:
+        return [Rule(True, (top + bottom) / 2, left, right)]
+    if width <= TABLE_RULE_THICK and height >= TABLE_RULE_MIN:
+        return [Rule(False, (left + right) / 2, top, bottom)]
+    if width > TABLE_RULE_THICK and height > TABLE_RULE_THICK:
+        return [
+            Rule(True, top, left, right),
+            Rule(True, bottom, left, right),
+            Rule(False, left, top, bottom),
+            Rule(False, right, top, bottom),
+        ]
+    return []
+
+
+def joined(rules: Iterable[Rule]) -> tuple[Rule, ...]:
+    """Rules along one line (within `TABLE_RULE_JOIN` of each other) whose pieces touch or overlap
+    joined into one, apart where they break; sorted by direction, position and start."""
+    out: list[Rule] = []
+    for r in sorted(rules, key=lambda r: (not r.horizontal, r.at, r.start)):
+        last = next(
+            (
+                o
+                for o in reversed(out)
+                if o.horizontal == r.horizontal and abs(o.at - r.at) <= TABLE_RULE_JOIN
+            ),
+            None,
+        )
+        if last is not None and r.start <= last.end + TABLE_RULE_JOIN:
+            out[out.index(last)] = Rule(last.horizontal, last.at, last.start, max(last.end, r.end))
+        else:
+            out.append(r)
+    return tuple(sorted(out, key=lambda r: (not r.horizontal, r.at, r.start)))
+
+
+def read_rules(path: Path, pages: Sequence[int]) -> dict[int, tuple[Rule, ...]]:
+    """Every rule drawn on these 1-based pages, as displayed (`filed._opened`: sideways pages
+    upright, as Docling read them)."""
+    pdf = _opened(path)
+    out: dict[int, tuple[Rule, ...]] = {}
+    try:
+        for p in pages:
+            page = pdf[p - 1]
+            left, bottom, right, top = line_rows.crop_box(page)
+            found: list[Rule] = []
+            for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_PATH], max_depth=15):
+                if not _straight(obj) or _white(obj):
+                    continue
+                x1, y1, x2, y2 = obj.get_bounds()
+                a, b, c, d = line_rows.displayed(
+                    (x1 - left, y1 - bottom, x2 - left, y2 - bottom),
+                    page.get_rotation(),
+                    right - left,
+                    top - bottom,
+                )
+                found.extend(edges((min(a, c), min(b, d), max(a, c), max(b, d))))
+            out[p] = joined(found)
+    finally:
+        pdf.close()
+    return out
+
+
+def within(rules: Iterable[Rule], box: Box, margin: float = 2.0) -> tuple[Rule, ...]:
+    """The rules crossing a table's box, clipped to it: a horizontal rule whose height lies in the
+    box, a vertical one whose x does."""
+    left, top, right, bottom = box
+    out: list[Rule] = []
+    for r in rules:
+        lo, hi = (left, right) if r.horizontal else (top, bottom)
+        span = (top, bottom) if r.horizontal else (left, right)
+        if span[0] - margin <= r.at <= span[1] + margin and r.end > lo and r.start < hi:
+            out.append(Rule(r.horizontal, r.at, max(r.start, lo), min(r.end, hi)))
+    return tuple(out)

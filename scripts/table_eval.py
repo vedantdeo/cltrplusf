@@ -28,7 +28,7 @@ from typing import cast
 from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed, upright
-from cltrplusf.tables import Cell, Row, Table, lines, read_table
+from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
 from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
@@ -36,6 +36,7 @@ from cltrplusf.tables.prior import states_prior_in_brackets
 from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
+from cltrplusf.tables.rules import read_rules
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -101,6 +102,7 @@ def inputs_on(name: str, pages: set[int] | None = None) -> Iterator[Inputs]:
     prior = states_prior_in_brackets(parsed)
     words = filed.read_words(VERIFY / name, wanted)
     glyphs = read_glyphs(VERIFY / name, wanted)
+    drawn = read_rules(VERIFY / name, wanted)
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
@@ -115,11 +117,12 @@ def inputs_on(name: str, pages: set[int] | None = None) -> Iterator[Inputs]:
             tuple(words.get(page, [])),
             tuple(glyphs.get(page, [])),
             prior,
+            drawn.get(page, ()),
         )
 
 
 def read(i: Inputs) -> Table | None:
-    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior)
+    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules)
 
 
 def tables_on(
@@ -342,6 +345,7 @@ def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
     Docling parse; a key whose table index is -1 takes every table on its page."""
     body = (SAMPLES / f"{sample}.json").read_bytes()
     reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
+    reading += inspect.getsource(rules)
     stamp = hashlib.sha256(body + reading.encode()).hexdigest()[:12]
     kept = RUNS / f"inputs-{sample}-{stamp}.json.gz"
     if kept.exists():

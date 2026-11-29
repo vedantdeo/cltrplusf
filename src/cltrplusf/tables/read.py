@@ -16,10 +16,11 @@ from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, header_rows, label_right, one_phrase
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
-from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Table
+from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import rows_of
+from cltrplusf.tables.rules import read_rules, within
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
@@ -33,13 +34,29 @@ def read_table(
     words: Sequence[line_rows.Word],
     glyphs: Sequence[Glyph] = (),
     prior_in_brackets: bool = False,
+    rules: Sequence[Rule] = (),
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header
     lines apart. A table of figures has its body as rows nested into sections, a block at a time
     where header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE`
     of its labelled rows, and no total adding up) is read flat by Docling's rows. With
     `prior_in_brackets`, a line of bracketed figures under a row is that row's previous year
-    (`prior.fold`). None when no word lies in the box."""
+    (`prior.fold`); `rules` the page's drawn lines, kept as those across the box. None when no
+    word lies in the box."""
+    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets)
+    if found is not None:
+        found.rules = within(rules, box)
+    return found
+
+
+def _read_table(
+    page: int,
+    box: Box,
+    cells: Sequence[Cell],
+    words: Sequence[line_rows.Word],
+    glyphs: Sequence[Glyph] = (),
+    prior_in_brackets: bool = False,
+) -> Table | None:
     lines = lines_in(box, words, glyphs)
     if not lines:
         return None
@@ -153,10 +170,11 @@ def reading_fingerprint() -> str:
         prior,
         render,
         rows,
+        rules,
         text,
     )
 
-    modules = (bands, columns, header, lines, model, nest, prior, render, rows, text)
+    modules = (bands, columns, header, lines, model, nest, prior, render, rows, rules, text)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
     return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]
@@ -187,13 +205,16 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     pages = sorted({item.prov[0].page_no for item in items})
     words = filed.read_words(path, pages)
     glyphs = read_glyphs(path, pages)
+    drawn = read_rules(path, pages)
     out: list[Table | None] = []
     for item in items:
         page = item.prov[0].page_no
         height = parsed.pages[page].size.height
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         cells = cells_of(item, height)
-        found = read_table(page, box, cells, words.get(page, []), glyphs.get(page, []), prior)
+        found = read_table(
+            page, box, cells, words.get(page, []), glyphs.get(page, []), prior, drawn.get(page, ())
+        )
         out.append(found)
     return out
 

@@ -14,6 +14,17 @@ Extent = tuple[float, float]  # left and right on the page
 
 
 @dataclass(frozen=True)
+class Rule:
+    """A drawn line: horizontal at `at` (its y) from `start` to `end` along x, or vertical at `at`
+    (its x) from `start` to `end` along y; page points as displayed, y down."""
+
+    horizontal: bool
+    at: float
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
 class Piece:
     """A run of words printed together on one line, its box, and whether most of it is bold."""
 
@@ -69,7 +80,8 @@ class Table:
     `kind` is "text" for a table printing a value on fewer than `TABLE_TEXT_SHARE` of its rows,
     read flat by Docling's rows. `blocks` holds the header lines of each block: the first is the
     table's header, the rest header lines printed mid-table, each opening a block of rows; `columns`
-    each column's left and right, the label column first (`columns.detect`)."""
+    each column's left and right, the label column first (`columns.detect`); `rules` the lines
+    drawn across its box (`rules.within`)."""
 
     page: int
     box: Box
@@ -81,6 +93,7 @@ class Table:
     kind: Kind = "figures"
     blocks: list[Span] = field(default_factory=list[Span])
     columns: list[Extent] = field(default_factory=list[Extent])
+    rules: tuple[Rule, ...] = ()
 
     @property
     def header(self) -> list[list[Piece]]:

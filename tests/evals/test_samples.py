@@ -143,7 +143,7 @@ def test_the_first_run_compares_every_metric() -> None:
 def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
     from samples import Inputs, read_inputs, write_inputs
 
-    from cltrplusf.tables.model import Cell
+    from cltrplusf.tables.model import Cell, Rule
 
     later = Inputs(("b.pdf", 2, 0), (1.0, 2.0, 3.0, 4.0), (), (), (), False)
     first = Inputs(
@@ -153,6 +153,7 @@ def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
         (("Revenue", (10.0, 20.0, 50.0, 30.0), True),),
         ((12.5, 25.0, True),),
         True,
+        (Rule(True, 30.5, 10.0, 300.0), Rule(False, 120.0, 20.0, 400.0)),
     )
     path = tmp_path / "inputs.json.gz"
     write_inputs(path, [later, first])

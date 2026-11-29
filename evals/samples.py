@@ -13,7 +13,7 @@ from typing import cast
 
 from cltrplusf.line_rows import Word
 from cltrplusf.tables.lines import Glyph
-from cltrplusf.tables.model import Box, Cell
+from cltrplusf.tables.model import Box, Cell, Rule
 
 Record = dict[str, object]  # name, page, table, kind, then each metric's count
 Key = tuple[str, int, int]  # a filed PDF's name, its page, the table's index on the page
@@ -198,8 +198,8 @@ def run_deltas(before: Mapping[Key, Record], after: Mapping[Key, Record]) -> Run
 @dataclass(frozen=True)
 class Inputs:
     """What `read_table` reads one table from, none of it decided by `tables`: its key, box,
-    Docling's cells, its page's words and glyphs, and whether its document states the brackets
-    note."""
+    Docling's cells, its page's words and glyphs, whether its document states the brackets note,
+    and its page's drawn lines."""
 
     key: Key
     box: Box
@@ -207,6 +207,7 @@ class Inputs:
     words: tuple[Word, ...]
     glyphs: tuple[Glyph, ...]
     prior: bool
+    rules: tuple[Rule, ...] = ()
 
 
 def write_inputs(path: Path, inputs: Iterable[Inputs]) -> None:
@@ -233,9 +234,19 @@ def read_inputs(path: Path) -> list[Inputs]:
                     for g in cast(list[list[float]], r["glyphs"])
                 ),
                 bool(r["prior"]),
+                tuple(_rule(cast(dict[str, object], d)) for d in r.get("rules", [])),
             )
         )
     return out
+
+
+def _rule(d: dict[str, object]) -> Rule:
+    return Rule(
+        bool(d["horizontal"]),
+        float(cast(float, d["at"])),
+        float(cast(float, d["start"])),
+        float(cast(float, d["end"])),
+    )
 
 
 def _box(values: object) -> Box:

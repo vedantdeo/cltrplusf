@@ -34,6 +34,7 @@ from cltrplusf.corpus import (
 
 if TYPE_CHECKING:
     from cltrplusf.tables.lines import Glyph
+    from cltrplusf.tables.model import Rule
 
 Rows = tuple[tuple[str, ...], ...]
 
@@ -111,8 +112,9 @@ def with_tables(
     parsed: DoclingDocument,
     words: Mapping[int, Sequence[line_rows.Word]],
     glyphs: Mapping[int, Sequence[Glyph]],
+    rules: Mapping[int, Sequence[Rule]] | None = None,
 ) -> Document:
-    """A rendered PDF with each table re-rowed from the words and glyphs of its page by
+    """A rendered PDF with each table re-rowed from the words, glyphs and drawn lines of its page by
     `tables.read_table`, previous years in brackets where the document says so: its header lines,
     then its body rows in print order; its captions and
     footnotes kept, and a table split across pages or holding no word left as Docling read it.
@@ -141,7 +143,13 @@ def with_tables(
         cells = read.cells_of(item, height)
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         found = read.read_table(
-            page_no, box, cells, words.get(page_no, ()), glyphs.get(page_no, ()), prior
+            page_no,
+            box,
+            cells,
+            words.get(page_no, ()),
+            glyphs.get(page_no, ()),
+            prior,
+            (rules or {}).get(page_no, ()),
         )
         if found is None:
             tables.append(table)
@@ -295,8 +303,12 @@ def load_lines_cached(
     else:
         if glyphs is None:
             from cltrplusf.tables.lines import read_glyphs as glyphs
+        from cltrplusf.tables.rules import read_rules
+
         pages = sorted({item.prov[0].page_no for item in _docling_tables(reading)})
-        rebuilt = with_tables(document, reading, found, glyphs(path, pages))
+        rebuilt = with_tables(
+            document, reading, found, glyphs(path, pages), read_rules(path, pages)
+        )
     for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):
         stale.unlink(missing_ok=True)
     write_cached(kept, rebuilt)
