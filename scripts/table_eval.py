@@ -463,6 +463,9 @@ def main() -> None:
             extra = ", ".join(f"{k} {v}" for k, v in c.items() if k not in ("n", "ok"))
             share = c["ok"] / max(c["n"], 1)
             print(f"{what:18} {c['ok']}/{c['n']} ({share:.1%})" + (f"  {extra}" if extra else ""))
+        import gold_grids  # here, not at the top: it imports this script
+
+        gold_grids.report(gold_grids.scores())
     if args.all:
         full_run()
 

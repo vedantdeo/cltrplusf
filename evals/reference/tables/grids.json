@@ -1,0 +1,405 @@
+{
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed",
+ "tables": [
+  {
+   "name": "annual/AXISBANK-FY26.pdf",
+   "page": 428,
+   "table": 2,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/AXISBANK-FY26.pdf",
+   "page": 453,
+   "table": 2,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/AXISBANK-FY26.pdf",
+   "page": 470,
+   "table": 2,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 91,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 299,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY25.pdf",
+   "page": 269,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/HCLTECH-FY26.pdf",
+   "page": 359,
+   "table": 0,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/HCLTECH-FY26.pdf",
+   "page": 435,
+   "table": 1,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/HCLTECH-FY26.pdf",
+   "page": 467,
+   "table": 0,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 320,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 502,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/HDFCBANK-FY26.pdf",
+   "page": 643,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/ICICIBANK-FY24.pdf",
+   "page": 25,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/ICICIBANK-FY24.pdf",
+   "page": 204,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/ICICIBANK-FY24.pdf",
+   "page": 299,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/INFY-FY26.pdf",
+   "page": 244,
+   "table": 3,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/INFY-FY26.pdf",
+   "page": 293,
+   "table": 0,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/INFY-FY26.pdf",
+   "page": 325,
+   "table": 0,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 340,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
+   "page": 259,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
+   "page": 292,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/KOTAKBANK-FY26.pdf",
+   "page": 95,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/KOTAKBANK-FY26.pdf",
+   "page": 193,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/KOTAKBANK-FY26.pdf",
+   "page": 302,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/POWERGRID-FY24.pdf",
+   "page": 270,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 310,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 321,
+   "table": 3,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 128,
+   "table": 5,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 70,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 75,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/SBIN-FY26.pdf",
+   "page": 243,
+   "table": 1,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/SBIN-FY26.pdf",
+   "page": 378,
+   "table": 1,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/SBIN-FY26.pdf",
+   "page": 566,
+   "table": 1,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 249,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 121,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 179,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 213,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 254,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 412,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/TCS-FY26.pdf",
+   "page": 209,
+   "table": 0,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/TCS-FY26.pdf",
+   "page": 296,
+   "table": 2,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/TCS-FY26.pdf",
+   "page": 301,
+   "table": 1,
+   "split": "holdout",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/WIPRO-FY24.pdf",
+   "page": 489,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/WIPRO-FY25.pdf",
+   "page": 362,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "annual/WIPRO-FY26.pdf",
+   "page": 218,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "results/ITC-2024-12-31.pdf",
+   "page": 5,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "results/ITC-2025-03-31.pdf",
+   "page": 25,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "results/ITC-2025-06-30.pdf",
+   "page": 8,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "results/ITC-2025-12-31.pdf",
+   "page": 4,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  },
+  {
+   "name": "results/TATAMOTORS-2026-03-31.pdf",
+   "page": 2,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "cells": []
+  }
+ ]
+}
