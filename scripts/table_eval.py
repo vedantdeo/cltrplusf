@@ -32,7 +32,7 @@ from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.quality import header_columns, kept_signs, kept_words, mixed_cells
+from cltrplusf.tables.quality import grid_lost, header_columns, kept_signs, kept_words, mixed_cells
 from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
@@ -246,6 +246,7 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
         "lost": lost,
         "words": words,
         "words lost": words_lost,
+        "grid lost": grid_lost(t, (*head, *body)),
         "signs": signs,
         "signs lost": signs_lost,
         "tested": tested,
@@ -271,6 +272,7 @@ def report(records: list[Record], unread: int) -> None:
     print(f"totals that add up: {tally['ok']}/{tally['tested']} ({share:.1%})")
     values, columns = max(tally["values"], 1), max(tally["columns"], 1)
     print(f"words lost: {tally['words lost']} of {tally['words']}")
+    print(f"words lost from the printed grid: {tally['grid lost']} of {tally['words']}")
     print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
     for what in ("mixed figures", "mixed words"):
         print(f"value cells {what}: {tally[what]}/{tally['values']} ({tally[what] / values:.2%})")
@@ -386,7 +388,7 @@ def fast_run(sample: str) -> None:
     print(f"{sample}: {len(keys)} tables against {latest.name}{stale}")
     print(f"{better} better, {len(worse)} worse, {len(keys)} tables")
     report(list(after.values()), 0)
-    if any(d.metric in ("numbers", "words", "signs") for d in worse):
+    if any(d.metric in ("numbers", "words", "signs", "grid") for d in worse):
         raise SystemExit("a sampled table lost words, numbers or signs")
 
 

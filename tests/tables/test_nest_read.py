@@ -472,3 +472,16 @@ def test_a_table_of_values_with_no_label_column_is_one_of_figures(tmp_path: Path
     table = read_table(1, (370.0, 80.0, 570.0, 140.0), [], words)
     assert table is not None
     assert (table.kind, table.header_lines) == ("figures", 2), table.lines
+
+
+def test_a_row_of_words_in_its_columns_prints_them_all(tmp_path: Path) -> None:
+    printed = [
+        *_PRINTED[:10],
+        (55.0, 630.0, "Notice period"),
+        (200.0, 630.0, "NA"),
+        (260.0, 630.0, "NA"),
+        *_PRINTED[10:],
+    ]
+    _, body = _grid(tmp_path, printed, _CELLS)
+    assert ("Notice period", "NA", "NA") in body, body
+    assert ("Secured:", "", "") in body, "a title still prints whole in its label"

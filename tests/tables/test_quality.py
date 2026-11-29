@@ -8,6 +8,7 @@ from cltrplusf.tables.model import Kind, Piece, Row, Table
 from cltrplusf.tables.quality import (
     CURRENCIES,
     Mixed,
+    grid_lost,
     header_columns,
     kept_signs,
     kept_words,
@@ -200,3 +201,27 @@ def test_a_word_printed_twice_must_be_kept_twice() -> None:
     table = _table(printed, [{0: "Others", 1: "5"}])
     assert kept_words(table) == (6, 2)
     assert kept_signs(table) == (3, 1)
+
+
+@pytest.mark.parametrize(
+    ("grid", "lost"),
+    [
+        pytest.param(
+            [("Particulars", "2025"), ("Other income", "(1,324)"), ("Total", "5")],
+            0,
+            id="every word printed",
+        ),
+        pytest.param(
+            [("Particulars", "2025"), ("Other income", ""), ("Total", "5")],
+            1,
+            id="a figure left out",
+        ),
+        pytest.param(
+            [("Particulars", "2025 (previous year)"), ("Other income", "(1,324)"), ("Total", "5")],
+            0,
+            id="words the grid adds are no loss",
+        ),
+    ],
+)
+def test_grid_lost(grid: list[tuple[str, ...]], lost: int) -> None:
+    assert grid_lost(_table(_PRINTED, []), grid) == lost, grid
