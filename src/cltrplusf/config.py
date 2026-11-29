@@ -126,6 +126,11 @@ TABLE_BAND_MIN_LINES = 2  # a figure column prints on at least this many lines
 TABLE_RULE_THICK = 2.5  # points: a drawn shape thinner than this is a rule, thicker an area
 TABLE_RULE_MIN = 6.0  # points: a rule shorter than this is a mark, not a line
 TABLE_RULE_JOIN = 1.0  # points: rules along one line this close joined into one
+TABLE_ROW_RULE_SHARE = 0.8  # of ruled groups printing values, printing one value line: row-ruled
+TABLE_ROW_RULE_REACH = (
+    4.0  # points: a rule splitting rows starts at most this far right of their text
+)
+TABLE_ROW_RULE_MIN = 3  # ruled groups printing values a table needs to be read as row-ruled
 TABLE_GUTTER_SHARE = (
     0.1  # a column gutter: an x-range at most this share of body lines print across
 )

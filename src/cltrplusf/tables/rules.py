@@ -38,6 +38,30 @@ def _white(obj: pdfium.PdfObject) -> bool:
     return min(r.value, g.value, b.value) >= 250
 
 
+def subpaths(obj: pdfium.PdfObject) -> list[Box]:
+    """The bounds of each shape a path draws (a move starts the next), in the space of its
+    bounds: one path can fill several rectangles apart."""
+    matrix = obj.get_matrix()
+    out: list[Box] = []
+    points: list[tuple[float, float]] = []
+    x, y = ctypes.c_float(), ctypes.c_float()
+    for i in range(pdfium_c.FPDFPath_CountSegments(obj.raw)):
+        segment = pdfium_c.FPDFPath_GetPathSegment(obj.raw, i)
+        pdfium_c.FPDFPathSegment_GetPoint(segment, x, y)
+        if pdfium_c.FPDFPathSegment_GetType(segment) == pdfium_c.FPDF_SEGMENT_MOVETO and points:
+            out.append(_bounds(points))
+            points = []
+        points.append(matrix.on_point(x.value, y.value))
+    if points:
+        out.append(_bounds(points))
+    return out
+
+
+def _bounds(points: Sequence[tuple[float, float]]) -> Box:
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
 def edges(box: Box) -> list[Rule]:
     """The rules a drawn shape makes: a thin one is a rule along its length; a thicker one, an
     area, gives its four edges; one shorter than `TABLE_RULE_MIN` none."""
@@ -90,14 +114,14 @@ def read_rules(path: Path, pages: Sequence[int]) -> dict[int, tuple[Rule, ...]]:
             for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_PATH], max_depth=15):
                 if not _straight(obj) or _white(obj):
                     continue
-                x1, y1, x2, y2 = obj.get_bounds()
-                a, b, c, d = line_rows.displayed(
-                    (x1 - left, y1 - bottom, x2 - left, y2 - bottom),
-                    page.get_rotation(),
-                    right - left,
-                    top - bottom,
-                )
-                found.extend(edges((min(a, c), min(b, d), max(a, c), max(b, d))))
+                for x1, y1, x2, y2 in subpaths(obj):
+                    a, b, c, d = line_rows.displayed(
+                        (x1 - left, y1 - bottom, x2 - left, y2 - bottom),
+                        page.get_rotation(),
+                        right - left,
+                        top - bottom,
+                    )
+                    found.extend(edges((min(a, c), min(b, d), max(a, c), max(b, d))))
             out[p] = joined(found)
     finally:
         pdf.close()

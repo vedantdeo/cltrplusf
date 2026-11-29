@@ -19,7 +19,7 @@ from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
-from cltrplusf.tables.rows import rows_of
+from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
 from cltrplusf.tables.rules import read_rules, within
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
@@ -43,9 +43,10 @@ def read_table(
     `prior_in_brackets`, a line of bracketed figures under a row is that row's previous year
     (`prior.fold`); `rules` the page's drawn lines, kept as those across the box. None when no
     word lies in the box."""
-    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets)
+    kept = within(rules, box)
+    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept)
     if found is not None:
-        found.rules = within(rules, box)
+        found.rules = kept
     return found
 
 
@@ -56,10 +57,12 @@ def _read_table(
     words: Sequence[line_rows.Word],
     glyphs: Sequence[Glyph] = (),
     prior_in_brackets: bool = False,
+    rules: Sequence[Rule] = (),
 ) -> Table | None:
     lines = lines_in(box, words, glyphs)
     if not lines:
         return None
+    gaps = ruled_gaps(lines, rules)
     found = label_right(lines)
     edge = label_edge(lines, box) if found is None else found
     n = header_rows(lines, edge)
@@ -70,13 +73,13 @@ def _read_table(
     if n is None:
         return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
     labelled = place(lines, detect(lines, m, box, edge))  # the label column to `edge`
-    below = [r for r in rows_of(lines[m:], labelled[m:], edge) if 0 in r.cells]
-    if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge)):
+    below = [r for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:]) if 0 in r.cells]
+    if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:])):
         below = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
     spans = detect(lines, n, box, edge, skip)
-    table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets)
+    table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps)
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
     return table
@@ -101,6 +104,7 @@ def _figures_table(
     heads: list[tuple[int, int]],
     edge: float,
     prior: bool = False,
+    gaps: Sequence[Gap] = (),
 ) -> Table:
     columns = place(lines, spans)
     prior_width = _width(columns, prior)
@@ -115,7 +119,8 @@ def _figures_table(
         for row in titles:  # a figure in a block's title is part of its words ("more than 5%")
             row.values = {}
             row.label = " ".join(row.cells[c] for c in sorted(row.cells))
-        body = rows_of(lines[start:end], columns[start:end], edge, first=start)
+        ruled = gaps[start : end - 1]
+        body = rows_of(lines[start:end], columns[start:end], edge, first=start, ruled=ruled)
         if prior_width:
             body = fold(body, prior_width)
         for row in titles + body:

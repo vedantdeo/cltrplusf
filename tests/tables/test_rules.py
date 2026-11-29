@@ -81,6 +81,7 @@ def test_read_rules_finds_rules_and_area_edges_but_not_art_or_white(tmp_path: Pa
         "0.8 0.8 0.9 rg 100 600 50 40 re f",  # a shaded area
         "1 1 1 rg 200 600 50 40 re f",  # white: nothing seen
         "1 1 1 rg 0 0 0 RG 300 500 40 20 re B",  # white inside a drawn box: its edges seen
+        "0.8 0.9 1 rg 400 600 50 10 re 400 570 50 10 re f",  # two bands in one path, apart
         "50 400 m 100 450 150 450 200 400 c S",  # a curve: art
     ]
     path = printed_pdf(tmp_path / "r.pdf", [(50.0, 710.0, "Particulars")], drawn=drawn)
@@ -92,11 +93,24 @@ def test_read_rules_finds_rules_and_area_edges_but_not_art_or_white(tmp_path: Pa
     assert horizontal == [
         (92, 50, 300),
         (152, 100, 150),
+        (182, 400, 450),
         (192, 100, 150),
-        (271, 299, 341),  # a stroked box's bounds include its line's width
-        (293, 299, 341),
+        (192, 400, 450),
+        (212, 400, 450),
+        (222, 400, 450),
+        (272, 300, 340),  # a stroked box at its drawn edges
+        (292, 300, 340),
     ], found
-    assert vertical == [(100, 152, 192), (150, 152, 192), (299, 271, 293), (341, 271, 293)], found
+    assert vertical == [
+        (100, 152, 192),
+        (150, 152, 192),
+        (300, 272, 292),
+        (340, 272, 292),
+        (400, 182, 192),
+        (400, 212, 222),
+        (450, 182, 192),
+        (450, 212, 222),
+    ], found
 
 
 def test_a_table_keeps_the_rules_drawn_across_its_box(tmp_path: Path) -> None:
