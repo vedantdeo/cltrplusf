@@ -21,6 +21,7 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from typing import cast
@@ -28,6 +29,7 @@ from typing import cast
 from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed, upright
+from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
 from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
@@ -89,10 +91,12 @@ def reading(name: str) -> DoclingDocument | None:
     return DoclingDocument.load_from_json(kept) if kept.exists() else None
 
 
-def inputs_on(name: str, pages: set[int] | None = None) -> Iterator[Inputs]:
+def inputs_on(
+    name: str, pages: set[int] | None = None, parsed: DoclingDocument | None = None
+) -> Iterator[Inputs]:
     """What each Docling table of a PDF (on `pages`, when given) is read from, its index counted
-    among its page's tables."""
-    parsed = reading(name)
+    among its page's tables; `parsed` its Docling reading, when already loaded."""
+    parsed = parsed or reading(name)
     if parsed is None:
         raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
     items = [
@@ -197,18 +201,20 @@ def labelled() -> dict[str, Counter[str]]:
     pages: dict[str, set[int]] = {}
     for r in [*headers, *wraps, *nesting]:
         pages.setdefault(r["name"], set()).add(r["page"])
-    read: dict[tuple[str, int, int], Table | None] = {}
+    tables: dict[tuple[str, int, int], Table | None] = {}
     for name, ps in sorted(pages.items()):
-        for page, k, table, _ in tables_on(name, ps):
-            read[(name, page, k)] = table
+        found = doc_inputs(name)  # kept per document, shared with the full run
+        if found is None:
+            raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
+        tables.update((i.key, read(i)) for i in found if i.key[1] in ps)
     score: dict[str, Counter[str]] = {}
     for r in headers:
-        t = read.get((r["name"], r["page"], r["table"]))
+        t = tables.get((r["name"], r["page"], r["table"]))
         c = score.setdefault(f"header {r['split']}", Counter())
         c["n"] += 1
         c["ok"] += t is not None and len(t.header) == r["header"]
     for r in wraps:
-        t = read.get((r["name"], r["page"], r["table"]))
+        t = tables.get((r["name"], r["page"], r["table"]))
         c = score.setdefault(f"wrap {r['split']}", Counter())
         if t is None or r["line"] < len(t.header):
             c["unreachable"] += 1
@@ -221,7 +227,7 @@ def labelled() -> dict[str, Counter[str]]:
         c["n"] += 1
         c["ok"] += wrap(body, i) == r["wrap"]
     for r in nesting:
-        t = read.get((r["name"], r["page"], r["table"]))
+        t = tables.get((r["name"], r["page"], r["table"]))
         c = score.setdefault(f"nesting {r['split']}", Counter())
         if t is None or [x.label for x in t.rows[: len(r["rows"])]] != r["rows"]:
             c["rows differ"] += 1
@@ -291,22 +297,61 @@ def report(records: list[Record], unread: int) -> None:
         )
 
 
-def full_run() -> None:
-    """Every born-digital table of the set, its records written as the set's latest full run."""
+def doc_inputs(name: str) -> list[Inputs] | None:
+    """Every table's inputs in one PDF of the set in use, read from it once and kept per document
+    under the hash of the code reading them; None when it has no cached Docling reading."""
+    stamp = hashlib.sha256(inputs_fingerprint().encode()).hexdigest()[:12]
+    folder = RUNS / f"inputs-full-{SET}"
+    doc = doc_id_of(name)
+    kept = folder / f"{doc}-{stamp}.json.gz"
+    if kept.exists():
+        return read_inputs(kept)
+    parsed = reading(name)
+    if parsed is None:
+        return None
+    found = list(inputs_on(name, parsed=parsed))
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob(f"{doc}-*.json.gz"):
+        old.unlink()
+    write_inputs(kept, found)
+    return found
+
+
+def doc_records(job: tuple[str, str]) -> list[Record] | None:
+    """One PDF's records in set `job[0]`, for a worker process; None when it has no reading."""
+    use(job[0])
+    found = doc_inputs(job[1])
+    if found is None:
+        return None
+    out: list[Record] = []
+    for i in found:
+        t = read(i)
+        if t is not None:
+            out.append(score(i.key[0], i.key[1], i.key[2], t, list(i.cells)))
+    return out
+
+
+def full_run(workers: int = EVAL_WORKERS) -> None:
+    """Every born-digital table of the set, its PDFs read in `workers` processes (one: in this
+    one) and its records, in document order, written as the set's latest full run."""
     manifest = json.loads((VERIFY / "manifest.json").read_text())
+    names = [
+        name
+        for name, entry in sorted(manifest.items())
+        if entry.get("format") == "pdf" and not entry.get("ocr_pages")
+    ]
+    jobs = [(SET, name) for name in names]
     records: list[Record] = []
     unread = 0
-    for name, entry in sorted(manifest.items()):
-        if entry.get("format") != "pdf" or entry.get("ocr_pages"):
-            continue
-        if reading(name) is None:
-            unread += 1
-            print(f"{name}: no cached Docling reading", flush=True)
-            continue
-        for page, k, t, cells in tables_on(name):
-            if t is not None:
-                records.append(score(name, page, k, t, cells))
-        print(name, flush=True)
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        done = pool.map(doc_records, jobs) if workers > 1 else map(doc_records, jobs)
+        for name, found in zip(names, done, strict=True):
+            if found is None:
+                unread += 1
+                print(f"{name}: no cached Docling reading", flush=True)
+                continue
+            records.extend(found)
+            print(name, flush=True)
     path = RUNS / f"tables-{SET}-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
     write_run(path, run_fingerprint(), records)
     report(records, unread)
@@ -345,13 +390,17 @@ def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
     return kept_inputs(sample, (SAMPLES / f"{sample}.json").read_bytes(), keys)
 
 
+def inputs_fingerprint() -> str:
+    """The code deciding a table's inputs: Docling's parse, the words, the lines and the rules."""
+    reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
+    return reading + inspect.getsource(rules)
+
+
 def kept_inputs(sample: str, body: bytes, keys: list[Key]) -> list[Inputs]:
     """The inputs of these tables of the set in use, read from their PDFs once and kept under the
     hash of `body` (what names the tables) and of the code reading them; a key whose table index
     is -1 takes every table on its page."""
-    reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
-    reading += inspect.getsource(rules)
-    stamp = hashlib.sha256(body + reading.encode()).hexdigest()[:12]
+    stamp = hashlib.sha256(body + inputs_fingerprint().encode()).hexdigest()[:12]
     kept = RUNS / f"inputs-{sample}-{stamp}.json.gz"
     if kept.exists():
         return read_inputs(kept)

@@ -1,0 +1,132 @@
+"""`scripts/table_eval.py`: a full run's inputs kept per document, and its documents read in
+worker processes into one run."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import cast
+
+import pytest
+import table_eval as te
+from samples import COUNTS, Inputs, Record, read_run
+
+
+def _inputs(name: str, pages: tuple[int, ...]) -> list[Inputs]:
+    return [Inputs((name, p, 0), (0.0, 0.0, 1.0, 1.0), (), (), (), False) for p in pages]
+
+
+@pytest.fixture
+def kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Inputs kept under `tmp_path`, read from a fake PDF of two tables; the names read listed."""
+    read: list[str] = []
+
+    def inputs_on(name: str, pages: object = None, parsed: object = None) -> Iterator[Inputs]:
+        read.append(name)
+        assert parsed == "parsed", parsed  # the reading loaded once, passed on
+        yield from _inputs(name, (1, 2))
+
+    monkeypatch.setattr(te, "RUNS", tmp_path)
+    monkeypatch.setattr(te, "reading", lambda name: None if "none" in name else "parsed")
+    monkeypatch.setattr(te, "inputs_on", inputs_on)
+    monkeypatch.setattr(te, "inputs_fingerprint", lambda: "one")
+    return read
+
+
+def test_doc_inputs_read_a_pdf_once_and_again_when_the_input_code_changes(
+    kept: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = te.doc_inputs("annual/A-FY25.pdf")
+    again = te.doc_inputs("annual/A-FY25.pdf")
+    assert first == again == _inputs("annual/A-FY25.pdf", (1, 2))
+    assert kept == ["annual/A-FY25.pdf"], kept
+    monkeypatch.setattr(te, "inputs_fingerprint", lambda: "two")
+    te.doc_inputs("annual/A-FY25.pdf")
+    assert len(kept) == 2, kept
+    assert len(list((tmp_path / "inputs-full-verify").glob("*.json.gz"))) == 1  # old swept
+
+
+def test_doc_inputs_of_a_pdf_with_no_reading_are_none(kept: list[str], tmp_path: Path) -> None:
+    assert te.doc_inputs("annual/none-FY25.pdf") is None
+    assert kept == [] and not (tmp_path / "inputs-full-verify").exists()
+
+
+def _record(name: str, page: int) -> Record:
+    return cast(
+        Record, {"name": name, "page": page, "table": 0, "kind": "text"} | dict.fromkeys(COUNTS, 0)
+    )
+
+
+def test_a_full_run_writes_every_read_pdfs_records_and_counts_the_unread(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = {
+        "annual/B-FY25.pdf": {"format": "pdf"},
+        "annual/A-FY25.pdf": {"format": "pdf"},
+        "annual/C-FY25.pdf": {"format": "pdf"},  # no Docling reading
+        "annual/S-FY25.pdf": {"format": "pdf", "ocr_pages": [1]},  # scanned: left out
+        "annual/H-FY25.htm": {"format": "html"},  # not a PDF: left out
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    jobs: list[tuple[str, str]] = []
+
+    def doc_records(job: tuple[str, str]) -> list[Record] | None:
+        jobs.append(job)
+        return None if job[1].startswith("annual/C") else [_record(job[1], 2), _record(job[1], 1)]
+
+    unread: list[int] = []
+    monkeypatch.setattr(te, "VERIFY", tmp_path)
+    monkeypatch.setattr(te, "RUNS", tmp_path)
+    monkeypatch.setattr(te, "doc_records", doc_records)
+    monkeypatch.setattr(te, "run_fingerprint", lambda: "abc")
+    monkeypatch.setattr(te, "report", lambda records, n: unread.append(n))
+    monkeypatch.setattr(te, "compare_runs", lambda: None)
+    te.full_run(workers=1)
+    assert [name for _, name in jobs] == [
+        "annual/A-FY25.pdf",
+        "annual/B-FY25.pdf",
+        "annual/C-FY25.pdf",
+    ]
+    [path] = tmp_path.glob("tables-verify-*.jsonl")
+    fingerprint, records = read_run(path)
+    assert fingerprint == "abc" and unread == [1]
+    assert sorted(records) == [
+        (n, p, 0) for n in ("annual/A-FY25.pdf", "annual/B-FY25.pdf") for p in (1, 2)
+    ]
+
+
+def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cltrplusf.tables.model import Row, Table
+
+    headers = [
+        {"name": "a.pdf", "page": 2, "table": 0, "split": "tune", "header": 1},
+        {"name": "a.pdf", "page": 3, "table": 0, "split": "tune", "header": 1},
+    ]
+    for file, field, rows in (
+        ("headers.json", "tables", headers),
+        ("wraps.json", "lines", []),
+        ("nesting.json", "tables", []),
+    ):
+        (tmp_path / file).write_text(json.dumps({field: rows}))
+    asked: list[str] = []
+
+    def doc_inputs(name: str) -> list[Inputs] | None:
+        asked.append(name)
+        return _inputs(name, (1, 2, 3))
+
+    def read(i: Inputs) -> Table:
+        lines = [[]] * (1 if i.key[1] == 2 else 2)  # page 2 reads one header line, page 3 two
+        return Table(i.key[1], i.box, lines, len(lines), 0.0, [], Row("", {}, {}, 0.0, False, []))
+
+    monkeypatch.setattr(te, "REFERENCE", tmp_path)
+    monkeypatch.setattr(te, "doc_inputs", doc_inputs)
+    monkeypatch.setattr(te, "read", read)
+    found = te.labelled()
+    assert asked == ["a.pdf"], asked  # one kept read per document
+    assert (found["header tune"]["n"], found["header tune"]["ok"]) == (2, 1), found
+    monkeypatch.setattr(te, "doc_inputs", lambda name: None)
+    with pytest.raises(LookupError):
+        te.labelled()
