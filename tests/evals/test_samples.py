@@ -7,8 +7,7 @@ import json
 from pathlib import Path
 
 import pytest
-
-from cltrplusf.tables.samples import (
+from samples import (
     COUNTS,
     Delta,
     Record,
@@ -142,8 +141,9 @@ def test_the_first_run_compares_every_metric() -> None:
 
 
 def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
+    from samples import Inputs, read_inputs, write_inputs
+
     from cltrplusf.tables.model import Cell
-    from cltrplusf.tables.samples import Inputs, read_inputs, write_inputs
 
     later = Inputs(("b.pdf", 2, 0), (1.0, 2.0, 3.0, 4.0), (), (), (), False)
     first = Inputs(

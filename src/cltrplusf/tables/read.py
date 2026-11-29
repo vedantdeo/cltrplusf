@@ -141,7 +141,7 @@ def _text_table(
 
 def reading_fingerprint() -> str:
     """The hash of everything that decides a reading and how it is printed and scored: every
-    `tables` module, the currencies `quality` reads and every `TABLE_` setting."""
+    `tables` module and every `TABLE_` setting."""
     from cltrplusf import config
     from cltrplusf.tables import (
         columns,
@@ -151,15 +151,13 @@ def reading_fingerprint() -> str:
         model,
         nest,
         prior,
-        quality,
         render,
         rows,
         text,
     )
 
-    modules = (columns, grid, header, lines, model, nest, prior, quality, render, rows, text)
+    modules = (columns, grid, header, lines, model, nest, prior, render, rows, text)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
-    source += quality.CURRENCIES.read_text()
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
     return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]
 

@@ -10,6 +10,7 @@ import pytest
 from cltrplusf.testing import BagOfWordsEmbedder, fake_docling
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # scripts/progress.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # evals/quality.py
 
 __all__ = ["fake_docling"]
 

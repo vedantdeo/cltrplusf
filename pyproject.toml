@@ -38,7 +38,7 @@ pythonVersion = "3.12"
 typeCheckingMode = "standard"
 venvPath = "."
 venv = ".venv"
-extraPaths = ["scripts"]  # scripts' importable helpers, as tests import them
+extraPaths = ["scripts", "evals"]  # scripts' and evals' importable helpers, as tests import them
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

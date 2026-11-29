@@ -18,6 +18,7 @@ import hashlib
 import inspect
 import json
 import re
+import sys
 from collections import Counter
 from collections.abc import Iterator
 from datetime import datetime
@@ -32,11 +33,15 @@ from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.quality import grid_lost, header_columns, kept_signs, kept_words, mixed_cells
 from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
-from cltrplusf.tables.samples import (
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
+
+from quality import fingerprint as eval_fingerprint  # noqa: E402
+from quality import grid_lost, header_columns, kept_signs, kept_words, mixed_cells  # noqa: E402
+from samples import (  # noqa: E402
     COUNTS,
     FAILURES,
     Inputs,
@@ -404,8 +409,14 @@ def make_sample(sample: str, metric: str, n: int) -> None:
 
 
 def run_fingerprint() -> str:
-    """What a full run scores: the tables reading, and the pre-parse, parse and words beneath."""
-    parts = (reading_fingerprint(), upright.fingerprint(), corpus.parse_fingerprint())
+    """What a full run scores: the tables reading, the pre-parse, parse and words beneath, and the
+    eval code that scores it."""
+    parts = (
+        reading_fingerprint(),
+        upright.fingerprint(),
+        corpus.parse_fingerprint(),
+        eval_fingerprint(),
+    )
     joined = "|".join((*parts, filed.words_fingerprint()))
     return hashlib.sha256(joined.encode()).hexdigest()[:12]
 

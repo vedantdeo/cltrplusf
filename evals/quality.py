@@ -4,7 +4,10 @@ one date."""
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import re
+import sys
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -136,3 +139,12 @@ def _signed(texts: Iterable[str]) -> Iterable[str]:
 def kept_signs(table: Table) -> tuple[int, int]:
     """Figures the table prints, and how many its reading lost or kept with the other sign."""
     return _lost(_signed(p.text for line in table.lines for p in line), _signed(_held(table)))
+
+
+def fingerprint() -> str:
+    """The hash of the eval code a full run's records depend on: these checks, the currencies they
+    excuse, and the records' shape (`samples`)."""
+    import samples
+
+    source = inspect.getsource(sys.modules[__name__]) + inspect.getsource(samples)
+    return hashlib.sha256(f"{source}|{CURRENCIES.read_text()}".encode()).hexdigest()[:12]

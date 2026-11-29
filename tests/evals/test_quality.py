@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
-from cltrplusf.tables.model import Kind, Piece, Row, Table
-from cltrplusf.tables.quality import (
+import pytest
+from quality import (
     CURRENCIES,
     Mixed,
     grid_lost,
@@ -15,6 +15,8 @@ from cltrplusf.tables.quality import (
     mixed,
     mixed_cells,
 )
+
+from cltrplusf.tables.model import Kind, Piece, Row, Table
 
 
 @pytest.mark.parametrize(
@@ -225,3 +227,25 @@ def test_a_word_printed_twice_must_be_kept_twice() -> None:
 )
 def test_grid_lost(grid: list[tuple[str, ...]], lost: int) -> None:
     assert grid_lost(_table(_PRINTED, []), grid) == lost, grid
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param("currencies", id="the currency list"),
+        pytest.param("source", id="the checks themselves"),
+    ],
+)
+def test_the_eval_fingerprint_follows_what_scores_a_run(
+    change: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import quality
+
+    before = quality.fingerprint()
+    if change == "currencies":
+        fewer = tmp_path / "currencies.txt"
+        fewer.write_text("INR\n")
+        monkeypatch.setattr(quality, "CURRENCIES", fewer)
+    else:
+        monkeypatch.setattr(quality.inspect, "getsource", lambda m: f"changed {m.__name__}")
+    assert quality.fingerprint() != before, f"a change to {change} leaves runs current"
