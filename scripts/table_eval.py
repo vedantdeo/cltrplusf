@@ -341,9 +341,14 @@ def compare_runs(shown: int = 10) -> None:
 
 
 def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
-    """A sample's inputs, read from its PDFs once and kept under the hash of the sample and the
-    Docling parse; a key whose table index is -1 takes every table on its page."""
-    body = (SAMPLES / f"{sample}.json").read_bytes()
+    """A sample's inputs, kept (`kept_inputs`) under the hash of its sample file."""
+    return kept_inputs(sample, (SAMPLES / f"{sample}.json").read_bytes(), keys)
+
+
+def kept_inputs(sample: str, body: bytes, keys: list[Key]) -> list[Inputs]:
+    """The inputs of these tables of the set in use, read from their PDFs once and kept under the
+    hash of `body` (what names the tables) and of the code reading them; a key whose table index
+    is -1 takes every table on its page."""
     reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
     reading += inspect.getsource(rules)
     stamp = hashlib.sha256(body + reading.encode()).hexdigest()[:12]

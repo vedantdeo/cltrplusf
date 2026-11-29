@@ -30,7 +30,8 @@ from cltrplusf.tables.model import Grid, GridCell
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
-from gold import GOLD, Gold, Score, read_gold, score, write_gold  # noqa: E402
+from gold import GOLD, Gold, Key, Score, read_gold, score, write_gold  # noqa: E402
+from samples import Inputs  # noqa: E402
 
 REVIEW = te.RUNS / "gold-review.html"
 DRAFTS = te.RUNS / "gold"
@@ -263,14 +264,18 @@ def review() -> None:
 
 
 def scores() -> dict[str, list[Score]]:
-    """Each labelled table's score, by split."""
+    """Each labelled table's score, by split, read from inputs kept per set (`kept_inputs`): PDFs
+    are reread only when the labelled tables or the reading code change."""
     out: dict[str, list[Score]] = defaultdict(list)
-    for gold in read_gold():
-        if not gold.grid.cells:
-            continue
-        te.use(_set_of(gold))
-        found = next((i for i in te.inputs_on(gold.name, {gold.page}) if i.key == gold.key), None)
-        table = te.read(found) if found else None
+    golds = [g for g in read_gold() if g.grid.cells]
+    found: dict[Key, Inputs] = {}
+    for name in sorted({_set_of(g) for g in golds}):
+        te.use(name)
+        keys = sorted(g.key for g in golds if _set_of(g) == name)
+        body = json.dumps(keys).encode()
+        found.update((i.key, i) for i in te.kept_inputs(f"gold-{name}", body, keys))
+    for gold in golds:
+        table = te.read(found[gold.key]) if gold.key in found else None
         out[gold.split].append(
             score(gold.grid, render.grid(table)) if table else Score(0.0, 0.0, 0.0)
         )

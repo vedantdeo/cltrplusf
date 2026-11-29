@@ -1,9 +1,13 @@
 """`scripts/gold_grids.py`: which tables are picked to label, how picks join the gold file, the
-PDF's words in printed lines for a draft, and a gold grid as HTML for review."""
+PDF's words in printed lines for a draft, a gold grid as HTML for review, and scores read from
+inputs kept per set."""
 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterator
+from pathlib import Path
+from typing import cast
 
 import pytest
 from gold import Gold
@@ -134,3 +138,55 @@ def test_a_word_straddling_the_box_top_is_above_and_one_beside_the_box_is_marked
 def test_gold_html_states_the_unit_above_the_grid() -> None:
     gold = Gold("a.pdf", 1, 0, "tune", Grid((GridCell(0, 0, "Cash"),), 0, "(₹ in crore)"))
     assert gold_html(gold).startswith("<p>Unit: (₹ in crore)</p><table>")
+
+
+def test_kept_inputs_read_pdfs_once_and_again_only_when_the_tables_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import table_eval as te
+    from samples import Inputs
+
+    read: list[tuple[str, set[int] | None]] = []
+
+    def inputs_on(name: str, pages: set[int] | None = None) -> Iterator[Inputs]:
+        read.append((name, pages))
+        for page in sorted(pages or ()):
+            yield Inputs((name, page, 0), (0.0, 0.0, 1.0, 1.0), (), (), (), False)
+
+    monkeypatch.setattr(te, "RUNS", tmp_path)
+    monkeypatch.setattr(te, "inputs_on", inputs_on)
+    keys = [("a.pdf", 1, 0), ("a.pdf", 2, 0), ("b.pdf", 5, 0)]
+    first = te.kept_inputs("gold-verify", b"one", keys)
+    again = te.kept_inputs("gold-verify", b"one", keys)
+    assert [i.key for i in first] == keys and again == first
+    assert read == [("a.pdf", {1, 2}), ("b.pdf", {5})], read  # once per PDF, then kept
+    te.kept_inputs("gold-verify", b"two", keys[:1])
+    assert read[-1] == ("a.pdf", {1}), read
+    assert len(list(tmp_path.glob("inputs-gold-verify-*"))) == 1  # the old one swept
+
+
+def test_scores_read_each_set_from_its_kept_inputs(monkeypatch: pytest.MonkeyPatch) -> None:
+    import gold_grids
+    import table_eval as te
+
+    from cltrplusf.tables.model import Table
+
+    golds = [
+        Gold("a.pdf", 1, 0, "tune", Grid((GridCell(0, 0, "Revenue"),), 0)),
+        Gold("b.pdf", 3, 0, "holdout", Grid((GridCell(0, 0, "Revenue"),), 0)),
+        Gold("c.pdf", 4, 0, "tune", Grid((), 0)),  # not yet labelled
+    ]
+    asked: list[tuple[str, list[tuple[str, int, int]]]] = []
+
+    def kept_inputs(sample: str, body: bytes, keys: list[tuple[str, int, int]]) -> list[object]:
+        asked.append((sample, keys))
+        return [type("I", (), {"key": k})() for k in keys if k[0] == "a.pdf"]
+
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: golds)
+    monkeypatch.setattr(te, "kept_inputs", kept_inputs)
+    monkeypatch.setattr(te, "read", lambda i: cast(Table, "read"))
+    monkeypatch.setattr(gold_grids.render, "grid", lambda t: Grid((GridCell(0, 0, "Revenue"),), 0))
+    found = gold_grids.scores()
+    assert asked == [("gold-holdout", [("b.pdf", 3, 0)]), ("gold-verify", [("a.pdf", 1, 0)])]
+    assert [s.adjusted for s in found["tune"]] == [1.0]
+    assert [s.adjusted for s in found["holdout"]] == [0.0]  # no inputs kept: scored as unread
