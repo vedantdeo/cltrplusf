@@ -96,6 +96,8 @@ PAGE_SEPARATOR = "\n\n"
 # Docling, every chunker's parser: the reports carry a text layer, so OCR stays off; the device
 # is Docling's choice of what the machine has (MPS here, CPU in CI).
 DOCLING_OCR = False
+UPRIGHT_MIN_CHARS = 50  # a page printing fewer characters is never turned
+UPRIGHT_SHARE = 0.5  # a page is turned when more of its characters than this sit sideways
 
 DOCLING_DEVICE = "auto"
 
@@ -114,13 +116,35 @@ VERIFY_LINE_GAP = 0.5  # a word this many line heights below a line's middle sta
 VERIFY_BAND_MIN_SHARE = 0.15  # a figure column prints on at least this share of figure lines
 
 VERIFY_WRAP_GAP = 2.6  # a label wraps onto a line at most this many line heights below
+FILED_READER = "line_rows"  # how a filed PDF's tables are re-rowed: "line_rows" or "tables"
 
 # Reading a table from its printed words (`tables`): the gaps that decide lines, columns, wraps and
 # nesting, in line heights or points.
 TABLE_LINE_GAP = 0.5  # a word this many line heights below a line's middle starts the next line
 TABLE_BAND_GAP = 4.0  # figures whose right edges sit this close in points print in one column
 TABLE_BAND_MIN_LINES = 2  # a figure column prints on at least this many lines
+TABLE_RULE_THICK = 2.5  # points: a drawn shape thinner than this is a rule, thicker an area
+TABLE_RULE_MIN = 6.0  # points: a rule shorter than this is a mark, not a line
+TABLE_RULE_JOIN = 1.0  # points: rules along one line this close joined into one
+EVAL_WORKERS = 6  # processes a full table eval reads its PDFs in
+TABLE_ROW_RULE_SHARE = 0.8  # of ruled groups printing values, printing one value line: row-ruled
+TABLE_ROW_RULE_REACH = (
+    4.0  # points: a rule splitting rows starts at most this far right of their text
+)
+TABLE_ROW_RULE_MIN = 3  # ruled groups printing values a table needs to be read as row-ruled
+TABLE_GUTTER_SHARE = (
+    0.1  # a column gutter: an x-range at most this share of body lines print across
+)
+TABLE_GUTTER_MIN = (
+    0.5  # in line heights: a narrower gutter splits columns only where the header gaps too
+)
 TABLE_PHRASE_GAP = 1.5  # in line heights: a wider gap inside a line separates columns
 TABLE_INDENT_STEP = 6.0  # points of indent that put one row under another
 TABLE_SAME_INDENT = 1.5  # points within which two lines start at one indent
 TABLE_RANK_GRID = 3.0  # indents are compared on a grid this many points wide
+TABLE_TEXT_SHARE = 0.5  # a table printing a value on fewer of its labelled rows is read as text
+
+# Section search (`sections`): how many chunks the keyed search hands on, and how many of the rows
+# they print come back once the reranker has read each.
+SECTION_CHUNKS = 5
+SECTION_ROWS = 5

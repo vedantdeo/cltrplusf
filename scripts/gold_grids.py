@@ -1,0 +1,317 @@
+"""The gold grids: pick the tables to label, draft one from its page and the PDF's own words, review
+the labels beside their pages, and score the reading against them. Free: no model, no API.
+
+    uv run python scripts/gold_grids.py --select            # pick tables, add them unlabelled
+    uv run python scripts/gold_grids.py --draft NAME:PAGE:K  # its page image and printed words
+    uv run python scripts/gold_grids.py --review            # labels beside their pages, as HTML
+    uv run python scripts/gold_grids.py --score             # GriTS per split
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import html
+import io
+import json
+import random
+import sys
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import pypdfium2 as pdfium
+import table_eval as te
+
+from cltrplusf import filed
+from cltrplusf.tables import Table, render
+from cltrplusf.tables.model import Grid, GridCell
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
+
+from gold import GOLD, Gold, Key, Score, read_gold, score, write_gold  # noqa: E402
+from samples import Inputs  # noqa: E402
+
+REVIEW = te.RUNS / "gold-review.html"
+DRAFTS = te.RUNS / "gold"
+QUOTA = {"verify": 35, "holdout": 15}  # tables per set; verify's are the tune split
+RESULTS = {"verify": 8, "holdout": 0}  # of each set's quota, tables from quarterly results
+SPLIT = {"verify": "tune", "holdout": "holdout"}
+BODY_ROWS = (3, 40)  # a candidate's body rows, at least and at most
+KINDS = ("totals", "spanning header", "figures", "text")  # taken in turn within a company
+SEED = 7
+SCALE = 2
+
+
+Box = tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A table that may be labelled: where it is, its company and its kind."""
+
+    key: te.Key
+    company: str
+    kind: str
+
+
+def kind_of(table: Table) -> str:
+    """Which of `KINDS` a table is: a header of three lines or more, a total that adds up, a table
+    of text, else plain figures."""
+    if table.kind == "text":
+        return "text"
+    if table.header_lines >= 3:
+        return "spanning header"
+    return "totals" if te.totals(table)[1] else "figures"
+
+
+def choose(candidates: Iterable[Candidate], quota: int, seed: int = SEED) -> list[te.Key]:
+    """`quota` tables spread over companies (each its share, the first ones one more), each
+    company's taken one kind at a time in `KINDS` order, at random within a kind; sorted."""
+    by_company: dict[str, dict[str, list[te.Key]]] = defaultdict(lambda: defaultdict(list))
+    for c in sorted(candidates, key=lambda c: c.key):
+        by_company[c.company][c.kind].append(c.key)
+    companies = sorted(by_company)
+    if not companies:
+        return []
+    rng = random.Random(seed)
+    share, extra = divmod(quota, len(companies))
+    picked: list[te.Key] = []
+    for n, company in enumerate(companies):
+        pools = {k: rng.sample(v, len(v)) for k, v in by_company[company].items()}
+        want = share + (n < extra)
+        taken: list[te.Key] = []
+        while len(taken) < want and any(pools.values()):
+            for kind in KINDS:
+                if pools.get(kind) and len(taken) < want:
+                    taken.append(pools[kind].pop())
+        picked.extend(taken)
+    return sorted(picked)
+
+
+def pick(found: Sequence[Candidate], quota: int, results: int) -> list[te.Key]:
+    """`results` tables from quarterly results, the rest of `quota` from the other documents."""
+    is_results = [c for c in found if c.key[0].startswith("results/")]
+    others = [c for c in found if not c.key[0].startswith("results/")]
+    taken = choose(is_results, results)
+    return sorted([*taken, *choose(others, quota - len(taken))])
+
+
+def merged(existing: Sequence[Gold], keys: Iterable[te.Key], split: str) -> list[Gold]:
+    """The gold tables with `keys` added unlabelled; a table already there is left as it is."""
+    have = {g.key for g in existing}
+    new = [Gold(n, p, t, split, Grid((), 0)) for n, p, t in keys if (n, p, t) not in have]
+    return [*existing, *new]
+
+
+def candidates(filed_set: str) -> list[Candidate]:
+    """Every born-digital table of a set within `BODY_ROWS` body rows and two columns or more."""
+    te.use(filed_set)
+    manifest = json.loads((te.VERIFY / "manifest.json").read_text())
+    out: list[Candidate] = []
+    for name, entry in sorted(manifest.items()):
+        if entry.get("format") != "pdf" or entry.get("ocr_pages") or te.reading(name) is None:
+            continue
+        company = name.split("/")[-1].split("-")[0]
+        for page, k, table, _ in te.tables_on(name):
+            if table is None or len(table.columns) < 3:
+                continue
+            if BODY_ROWS[0] <= len(table.rows) <= BODY_ROWS[1]:
+                out.append(Candidate((name, page, k), company, kind_of(table)))
+        print(name, flush=True)
+    return out
+
+
+def select() -> None:
+    golds = (
+        [g for g in read_gold() if g.grid.cells] if GOLD.exists() else []
+    )  # unlabelled picks redone
+    for filed_set, quota in QUOTA.items():
+        found = candidates(filed_set)
+        keys = pick(found, quota, RESULTS[filed_set])
+        golds = merged(golds, keys, SPLIT[filed_set])
+        kinds = Counter(c.kind for c in found if c.key in set(keys))
+        print(f"{filed_set}: {len(keys)} picked of {len(found)} candidates; {dict(kinds)}")
+    write_gold(golds)
+    print(f"written: {GOLD}")
+
+
+def _page_png(name: str, page: int, box: Box, top: float) -> bytes:
+    """The page from `top` down to the table's foot, its full width."""
+    pdf = pdfium.PdfDocument(te.VERIFY / name)
+    try:
+        image = pdf[page - 1].render(scale=SCALE).to_pil()
+        crop = image.crop((0, int(top * SCALE), image.width, int((box[3] + 6) * SCALE)))
+        out = io.BytesIO()
+        crop.save(out, format="PNG")
+        return out.getvalue()
+    finally:
+        pdf.close()
+
+
+def _set_of(gold: Gold) -> str:
+    return next(s for s, split in SPLIT.items() if split == gold.split)
+
+
+def _box(name: str, page: int, k: int) -> tuple[Box, float]:
+    """A table's box, and the top of what prints above it: the foot of the table above it on the
+    page, else the page top."""
+    boxes = {i.key[2]: i.box for i in te.inputs_on(name, {page})}
+    box = boxes[k]
+    return box, max((b[3] for j, b in boxes.items() if j != k and b[3] <= box[1] + 2), default=0.0)
+
+
+def above_lines(words: Sequence[tuple[str, Box]], box: Box, top: float) -> list[str]:
+    """The lines printed between `top` and the table's box, at any width: a page's heading and a
+    table's unit note print there."""
+    return printed_lines([(t, b) for t, b in words if top - 2 <= (b[1] + b[3]) / 2 < box[1]])
+
+
+def box_lines(words: Sequence[tuple[str, Box]], box: Box) -> list[str]:
+    """The lines printed across the table's box, at any width: a word outside its sides marked
+    with a dagger, so nothing printed beside the table drops out of a draft."""
+    rows = [
+        (t if box[0] - 2 <= b[0] and b[2] <= box[2] + 2 else f"{t}†", b)
+        for t, b in words
+        if box[1] <= (b[1] + b[3]) / 2 <= box[3]
+    ]
+    return printed_lines(rows)
+
+
+def printed_lines(words: Sequence[tuple[str, Box]]) -> list[str]:
+    """The PDF's own words in printed lines, top to bottom, each word with its left x."""
+    ordered = sorted(words, key=lambda w: ((w[1][1] + w[1][3]) / 2, w[1][0]))
+    lines: list[list[tuple[str, Box]]] = []
+    for w in ordered:
+        middle = (w[1][1] + w[1][3]) / 2
+        if lines and abs(middle - (lines[-1][0][1][1] + lines[-1][0][1][3]) / 2) <= 2.0:
+            lines[-1].append(w)
+        else:
+            lines.append([w])
+    return [
+        "  ".join(f"{t}@{b[0]:.0f}" for t, b in sorted(line, key=lambda w: w[1][0]))
+        for line in lines
+    ]
+
+
+def draft(spec: str) -> None:
+    name, page_s, k_s = spec.rsplit(":", 2)
+    page, k = int(page_s), int(k_s)
+    gold = next((g for g in read_gold() if g.key == (name, page, k)), None)
+    te.use(_set_of(gold) if gold else "verify")
+    box, top = _box(name, page, k)
+    DRAFTS.mkdir(parents=True, exist_ok=True)
+    stem = f"{name.split('/')[-1][:-4]}-p{page}-t{k}"
+    (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, page, box, top))
+    words = [(t, b) for t, b, _ in filed.read_words(te.VERIFY / name, [page])[page]]
+    lines = [f"ABOVE  {line}" for line in above_lines(words, box, top)]
+    (DRAFTS / f"{stem}.txt").write_text("\n".join([*lines, *box_lines(words, box)]) + "\n")
+    print(DRAFTS / f"{stem}.png")
+    print(DRAFTS / f"{stem}.txt")
+
+
+def gold_html(gold: Gold) -> str:
+    """A gold grid as an HTML table, spanning cells merged, header rows as headings."""
+    at = {(c.row, c.col): c for c in gold.grid.cells}
+    covered = {
+        (r, c)
+        for cell in gold.grid.cells
+        for r in range(cell.row, cell.row + cell.rows)
+        for c in range(cell.col, cell.col + cell.cols)
+        if (r, c) != (cell.row, cell.col)
+    }
+    rows = 1 + max((c.row + c.rows - 1 for c in gold.grid.cells), default=-1)
+    cols = 1 + max((c.col + c.cols - 1 for c in gold.grid.cells), default=-1)
+    out = [f"<p>Unit: {html.escape(gold.grid.unit)}</p>" if gold.grid.unit else "", "<table>"]
+    for r in range(rows):
+        out.append("<tr>")
+        for c in range(cols):
+            if (r, c) in covered:
+                continue
+            cell = at.get((r, c), GridCell(r, c, ""))
+            tag = "th" if r < gold.grid.header else "td"
+            span = f' rowspan="{cell.rows}"' * (cell.rows > 1) + f' colspan="{cell.cols}"' * (
+                cell.cols > 1
+            )
+            out.append(f"<{tag}{span}>{html.escape(cell.text)}</{tag}>")
+        out.append("</tr>")
+    out.append("</table>")
+    return "".join(out)
+
+
+def review() -> None:
+    parts = [
+        "<!doctype html><meta charset='utf-8'><title>Gold grids</title><style>"
+        "body{font:13px system-ui;margin:16px} section{display:flex;gap:16px;margin:24px 0;"
+        "align-items:flex-start} img{max-width:48vw;border:1px solid #ccc}"
+        "table{border-collapse:collapse} td,th{border:1px solid #999;padding:2px 5px;"
+        "vertical-align:top} th{background:#eef}</style>"
+    ]
+    for gold in read_gold():
+        if not gold.grid.cells:
+            continue
+        te.use(_set_of(gold))
+        png = _page_png(gold.name, gold.page, *_box(*gold.key))
+        src = "data:image/png;base64," + base64.b64encode(png).decode()
+        parts.append(
+            f"<h3>{html.escape(gold.name)} p{gold.page} t{gold.table} ({gold.split}, "
+            f"{gold.grid.header} header rows)</h3>"
+            f"<section><img src='{src}'>{gold_html(gold)}</section>"
+        )
+    REVIEW.write_text("".join(parts))
+    print(REVIEW)
+
+
+def scores() -> dict[str, list[Score]]:
+    """Each labelled table's score, by split, read from inputs kept per set (`kept_inputs`): PDFs
+    are reread only when the labelled tables or the reading code change."""
+    out: dict[str, list[Score]] = defaultdict(list)
+    golds = [g for g in read_gold() if g.grid.cells]
+    found: dict[Key, Inputs] = {}
+    for name in sorted({_set_of(g) for g in golds}):
+        te.use(name)
+        keys = sorted(g.key for g in golds if _set_of(g) == name)
+        body = json.dumps(keys).encode()
+        found.update((i.key, i) for i in te.kept_inputs(f"gold-{name}", body, keys))
+    for gold in golds:
+        table = te.read(found[gold.key]) if gold.key in found else None
+        out[gold.split].append(
+            score(gold.grid, render.grid(table)) if table else Score(0.0, 0.0, 0.0)
+        )
+    return out
+
+
+def report(found: dict[str, list[Score]]) -> None:
+    for split in ("tune", "holdout"):
+        got = found.get(split, [])
+        if not got:
+            continue
+        n = len(got)
+        top = sum(s.top for s in got) / n
+        con = sum(s.con for s in got) / n
+        adj = sum(s.adjusted for s in got) / n
+        units = [s.unit for s in got if s.unit is not None]
+        read = f"; unit read {sum(units):.0f}/{len(units)}" if units else ""
+        print(f"grits {split:12} top {top:.3f}  con {con:.3f}  adjusted {adj:.3f}  ({n}){read}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="The gold grids. Free.")
+    parser.add_argument("--select", action="store_true", help="pick tables, add them unlabelled")
+    parser.add_argument("--draft", metavar="NAME:PAGE:TABLE", help="a table's page and words")
+    parser.add_argument("--review", action="store_true", help="labels beside their pages")
+    parser.add_argument("--score", action="store_true", help="GriTS per split")
+    args = parser.parse_args()
+    if args.select:
+        select()
+    if args.draft:
+        draft(args.draft)
+    if args.review:
+        review()
+    if args.score:
+        report(scores())
+
+
+if __name__ == "__main__":
+    main()

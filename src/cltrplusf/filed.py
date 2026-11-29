@@ -10,14 +10,14 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pypdfium2 as pdfium
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import corpus, line_rows, printed
+from cltrplusf import config, corpus, line_rows, printed, upright
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -31,6 +31,10 @@ from cltrplusf.corpus import (
     table_rows,
     write_cached,
 )
+
+if TYPE_CHECKING:
+    from cltrplusf.tables.lines import Glyph
+    from cltrplusf.tables.model import Rule
 
 Rows = tuple[tuple[str, ...], ...]
 
@@ -103,9 +107,70 @@ def with_line_rows(
     return replace(document, tables=tuple(tables))
 
 
+def with_tables(
+    document: Document,
+    parsed: DoclingDocument,
+    words: Mapping[int, Sequence[line_rows.Word]],
+    glyphs: Mapping[int, Sequence[Glyph]],
+    rules: Mapping[int, Sequence[Rule]] | None = None,
+) -> Document:
+    """A rendered PDF with each table re-rowed from the words, glyphs and drawn lines of its page by
+    `tables.read_table`, previous years in brackets where the document says so: its header lines,
+    then its body rows in print order; its captions and
+    footnotes kept, and a table split across pages or holding no word left as Docling read it.
+    ValueError when a rendered table matches none of Docling's. Not yet what `load_lines_cached`
+    reads by."""
+    from cltrplusf.tables import read, render  # tables reads its words through this module
+    from cltrplusf.tables.prior import states_prior_in_brackets
+
+    prior = states_prior_in_brackets(parsed)
+    items = _docling_tables(parsed)
+    tables: list[Table] = []
+    k = 0
+    for table in document.tables:
+        while k < len(items) and _slice_of(table.rows, table_rows(items[k].data)) is None:
+            k += 1
+        if k == len(items):
+            raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
+        item, k = items[k], k + 1
+        if len(item.prov) != 1:
+            tables.append(table)
+            continue
+        body = table_rows(item.data)
+        start = _slice_of(table.rows, body) or 0
+        page_no = item.prov[0].page_no
+        height = parsed.pages[page_no].size.height
+        cells = read.cells_of(item, height)
+        box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
+        found = read.read_table(
+            page_no,
+            box,
+            cells,
+            words.get(page_no, ()),
+            glyphs.get(page_no, ()),
+            prior,
+            (rules or {}).get(page_no, ()),
+        )
+        if found is None:
+            tables.append(table)
+            continue
+        head, rebuilt = render.grid_rows(found)
+        kept = start + len(head)
+        tables.append(
+            replace(
+                table,
+                rows=table.rows[:start] + head + rebuilt + table.rows[start + len(body) :],
+                header_rows=kept,
+                sections=tuple(s for s in table.sections if s < kept),
+            )
+        )
+    return replace(document, tables=tuple(tables))
+
+
 def _opened(path: Path) -> pdfium.PdfDocument:
-    """A PDF opened with its rupee fonts read as ₹, as Docling read it."""
-    decoded = rupees_decoded(path)
+    """A PDF opened with its sideways pages turned upright and its rupee fonts read as ₹, as
+    Docling read it."""
+    decoded = rupees_decoded(upright.upright(path))
     return pdfium.PdfDocument(decoded if isinstance(decoded, Path) else decoded.stream.getvalue())
 
 
@@ -128,10 +193,6 @@ def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[line_rows.Wor
         return out
     finally:
         pdf.close()
-
-
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
 # Everything that decides a filed PDF's words: rarely changed, so kept below the re-rowing.
@@ -168,12 +229,20 @@ _LINES_FINGERPRINT = hashlib.sha256(
 
 def words_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where a filed PDF's words are kept, keyed by its bytes and the words fingerprint."""
-    return cache_dir / f"{doc_id}-words-{_digest(path)}-{_WORDS_FINGERPRINT}.json.gz"
+    return cache_dir / f"{doc_id}-words-{upright.key(path)}-{_WORDS_FINGERPRINT}.json.gz"
+
+
+def _reader() -> str:
+    """`FILED_READER`, checked: the stem its re-rowed files are kept under."""
+    if config.FILED_READER not in ("line_rows", "tables"):
+        raise ValueError(f"FILED_READER is {config.FILED_READER!r}, not line_rows or tables")
+    return "lines" if config.FILED_READER == "line_rows" else "tables"
 
 
 def lines_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
-    """Where a filed PDF re-rowed is kept, keyed by its bytes and the re-rowing fingerprint."""
-    return cache_dir / f"{doc_id}-lines-{_digest(path)}-{_LINES_FINGERPRINT}.json"
+    """Where a filed PDF re-rowed is kept, keyed by its bytes, the reader and its fingerprint."""
+    reader, digest = _reader(), upright.key(path)
+    return cache_dir / f"{doc_id}-{reader}-{digest}-{lines_fingerprint()}.json"
 
 
 def load_words_cached(
@@ -214,10 +283,12 @@ def load_lines_cached(
     words: Callable[[Path, str, DoclingDocument, Path], dict[int, list[line_rows.Word]]] = (
         load_words_cached
     ),
+    glyphs: Callable[[Path, Sequence[int]], Mapping[int, Sequence[Glyph]]] | None = None,
 ) -> Document:
     """A filed PDF as the cross-check reads it: rendered from Docling's cached reading, its tables
-    re-rowed from its cached words (`with_line_rows`), memoised on disk; a file that does not
-    read back is rebuilt, superseded ones swept."""
+    re-rowed from its cached words by `FILED_READER` (`with_line_rows`, or `with_tables` with its
+    glyphs), memoised on disk; a file that does not read back is rebuilt, superseded ones of the
+    same reader swept."""
     kept = lines_file(path, doc_id, cache_dir)
     if kept.exists():
         try:
@@ -226,13 +297,35 @@ def load_lines_cached(
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
     document = assembled(doc_id, elements_of(reading), source=str(path))
-    rebuilt = with_line_rows(document, reading, words(path, doc_id, reading, cache_dir))
-    for stale in cache_dir.glob(f"{doc_id}-lines-*.json"):
+    found = words(path, doc_id, reading, cache_dir)
+    if _reader() == "lines":
+        rebuilt = with_line_rows(document, reading, found)
+    else:
+        if glyphs is None:
+            from cltrplusf.tables.lines import read_glyphs as glyphs
+        from cltrplusf.tables.rules import read_rules
+
+        pages = sorted({item.prov[0].page_no for item in _docling_tables(reading)})
+        rebuilt = with_tables(
+            document, reading, found, glyphs(path, pages), read_rules(path, pages)
+        )
+    for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):
         stale.unlink(missing_ok=True)
     write_cached(kept, rebuilt)
     return rebuilt
 
 
+def words_fingerprint() -> str:
+    """The hash of everything that decides a filed PDF's words."""
+    return _WORDS_FINGERPRINT
+
+
 def lines_fingerprint() -> str:
-    """The hash of everything that decides how a filed PDF's tables are re-rowed."""
-    return _LINES_FINGERPRINT
+    """The hash of everything that decides how a filed PDF's tables are re-rowed by
+    `FILED_READER`: for `tables`, its reading fingerprint and `with_tables` too."""
+    if _reader() == "lines":
+        return _LINES_FINGERPRINT
+    from cltrplusf.tables.read import reading_fingerprint  # tables imports this module
+
+    mine = inspect.getsource(with_tables) + reading_fingerprint()
+    return hashlib.sha256(f"{_LINES_FINGERPRINT}|{mine}".encode()).hexdigest()[:12]

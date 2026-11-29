@@ -10,21 +10,32 @@ before reading the tree.
 | `config` | every setting: chunk budgets, models, ranking depths, Docling options, re-rowing gaps | nothing |
 | `printed` | a printed cell as a number (`number`, `is_figure`, `figure_row`) | nothing |
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
-| `corpus` | Docling conversion and its cache (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
+| `upright` | the pre-parse: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy Docling reads (`turns_of`, `preparse`, `upright`); `key` marks a turned PDF's cache key; not cached, held per process | `config` |
+| `corpus` | Docling conversion and its cache, keyed by `upright.key` (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
 | `line_rows` | a PDF page's words as displayed; Docling's tables re-rowed by printed line | `config`, `printed` |
-| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) | `corpus`, `chunk`, `line_rows`, `printed`, `config` |
+| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
 | `hits` | `Hit`, `rank_ids` | nothing |
 | `embed` | `Embedder`, `LocalEmbedder` | `config` |
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
 | `rank` | `build_ranker`: the methods combined | the rankers |
 | `keys` | keyed search over table rows | `rank`, `chunk`, `embed`, `rerank` |
-| `tables.model` | `Piece`, `Cell`, `Row` (label, cells, values, children, total, `checked`), `Table` | nothing |
+| `sections` | section search: the keyed search's best chunks, then the table rows they print reranked, each with its innermost section (`section_search`, `SectionIndex`, `RowHit`) | `tables`, `keys`, `rerank`, `filed`, `corpus` |
+| `tables.model` | `Rule` (a drawn line, as displayed), `Grid` and `GridCell` (a table as printed: cells with their spans, header rows, unit), `Piece`, `Cell` (with Docling's `header` flag), `Row` (label, cells, values, children, total, `checked`, `block`), `Table` (`kind`, `blocks`, `block_header`) | nothing |
 | `tables.lines` | words into lines of pieces inside a box; dates made whole; bold from the glyphs | `line_rows`, `filed`, `config` |
-| `tables.grid` | Docling's columns by its cells' boxes, split where two printed figure columns sit in one; every piece placed | `printed`, `config` |
-| `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`) | `printed`, `config` |
-| `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`) | `header`, `printed`, `config` |
+| `tables.bands` | printed figure columns by their right edges (`bands`), a piece printing a figure (`figure`), Docling's columns by its cells' boxes, for the check only (`docling_columns`) | `printed`, `config` |
+| `tables.columns` | a table's own columns (`detect`): body gutters few lines print across (`TABLE_GUTTER_SHARE`, `TABLE_GUTTER_MIN` line heights, narrower where the header's last line gaps too), a region of two printed figure columns split where they do not overlap, the label column to the last gutter before the first value (a text table's to the first gutter); every piece placed (`place`: a value by its right edge, anything else by overlap); `label_edge` for a table printing no value; Docling only checked (`docling_disagrees`) | `grid`, `header`, `config` |
+| `tables.rules` | the lines a page draws (`read_rules`, through `filed._opened` so sideways pages read upright): straight rules and the edges of filled or stroked rectangles (`edges`), curves and white fills left out, pieces along one line joined where they touch and apart where they break (`joined`, `TABLE_RULE_*`); a table's own (`within`), kept on `Table.rules` by `read_table` | `model`, `filed`, `config` |
+| `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`: the leftmost column of figures lined up on two lines or more, in phrases of values alone; no Docling); header lines printed mid-table (`block_heads`) | `printed`, `config` |
+| `tables.text` | a table of text read flat by Docling's rows (`docling_rows`, `header_lines`, `text_rows`) | `rows` |
+| `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`), never across a drawn rule (`ruled_gaps`); in a table ruled row by row (`TABLE_ROW_RULE_SHARE`, `TABLE_ROW_RULE_MIN`) a ruled group's label lines joined into its one value row at its weight and indent, a label hanging allowed (`_ruled_row`) | `header`, `model`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
-| `tables.read` | `read_table`, `read_tables`, `keys` | the above, `filed` |
+| `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `reading_fingerprint` (every `tables` module and `TABLE_` setting), `cells_of`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `read_tables`, `keys`, `sections` | the above, `filed` |
+| `tables.prior` | previous-year figures in brackets on the line under each row, where the document says so (`states_prior_in_brackets`): folded into the row above as columns `width + j`, positive (`fold`); headers a year back (`year_back`) | `model` |
+| `evals/quality.py` (outside the package) | a table checked without labels: value cells holding another figure (`figures`) or a word run in beside their figure (`words`), dates, ISO 4217 currencies (`evals/currencies.txt`), ₹, Rs. and scale words excused (`mixed`, `mixed_cells`: in a figures table the cells its rows hold values in, in a text table the cells printing figures only); value columns under a header piled (two dates or more over one, a range with from/to excused) or headless (no header words over it) (`header_columns`); scored by `scripts/table_eval.py --all`; `fingerprint` hashes it with `samples` and the currencies, so a change to the eval code makes earlier runs stale | `printed` |
+| `evals/samples.py` (outside the package) | per-table eval records of a full run, each table's kind among them (`write_run`, `read_run`, `runs_of`, `latest_run`, `stale`), a full run against the one before (`run_deltas`: totals, tables worse, kind changes, tables gone or new), samples of the tables failing a metric most (`worst`, `write_sample`, `read_sample`), a fast run's deltas (`compare`); a sample's `Inputs` (box, Docling's cells, the page's words and glyphs) kept gzipped so a fast run reads no PDF (`write_inputs`, `read_inputs`) | `line_rows`, `tables.lines`, `tables.model` |
+| `evals/grits.py` (outside the package) | GriTS (grid table similarity) copied from microsoft/table-transformer under its MIT notice: topology and content F-scores over the best alignment of rows and columns (`grits_top`, `grits_con`); free of internal imports | — |
+| `evals/gold.py` (outside the package) | the gold grids (`evals/reference/tables/grids.json`, one canonical order): each a `Grid` with its key and split (`read_gold`, `write_gold`); a reading's `Grid` scored against it (`score`): GriTS as published, adjusted for financial tables (`adjusted`: headers flattened, empty rows and columns dropped, figures by value), and the unit (`unit_score`); picked, drafted and reviewed by `scripts/gold_grids.py` | `grits`, `tables.model` |
+| `tables.render` | a read table printed back as a grid of strings (`grid_rows`) and as a `Grid` laid out as printed (`grid`: previous years unfolded onto their own rows, header text repeated over columns one spanning cell): header lines with each phrase in its words' columns, body rows and block header lines in print order, previous-year columns headed a year back | `grid`, `model`, `prior`, `config` |
 | `testing` | fakes for tests here and in aigent | `corpus`, `embed`, `tables.model` |
 
 ## Invariants
@@ -33,6 +44,15 @@ before reading the tree.
 - The Docling cache is keyed by the source of the functions that decide a reading; editing one
   forces a ~92-minute re-parse.
 - Every setting lives in `config`.
+- A cache is kept only where it saves about 5 minutes a document and its step changes rarely
+  (the Docling parse); a frequently changed step gets a cache only after asking Vedant.
+- Docling reads a PDF through `upright.upright`: a PDF with no sideways page keeps its plain key
+  and cached parse; one with sideways pages gets a turned key and is parsed again
+  (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from the run's
+  progress file, `scripts/progress.py`).
+- A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
+  reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
+  (`--sample`, seconds) against the latest full run.
 
 ## How `tables` decides
 
@@ -44,7 +64,21 @@ before reading the tree.
   2.1% on the 8 pages it finished at ~4 minutes a page.
 - **Header rows:** the lines above the first value line, less one-phrase section labels; a small
   number is a value only under a row label; a column-number line ("234567") counts only when its
-  digits rise by one each, no separator (a test found "1,234" read as column numbers).
+  digits rise by one each, no separator (a test found "1,234" read as column numbers). A year is
+  read from the text as printed, so a grouped figure such as "1,900" is a value (a section-search
+  test found every figure from 1,900 to 2,099 dropped from its row's values).
+- **Text tables** (2026-11-27): a table printing a value on fewer than half its labelled rows
+  (`TABLE_TEXT_SHARE`; rows printing nothing in the label column, such as headings over the value
+  columns, are not counted), and with no total adding up, is read flat: each line put in the
+  Docling row whose cells hold it, a row's words joined per column, the label its first cell with
+  words. Its header is Docling's heading rows. Before, such tables (policy grids, CSR lists,
+  "trend / response" tables) nested every line under the one above, about two-thirds of the
+  section paths deeper than five or longer than 120 characters on the FY25 reports.
+- **Blocks** (2026-11-27): a line of column headings inside the body naming at least two periods
+  ("As at / 31st March, 2025 …"), no prose ("April 2025 to May 2029."), with the heading lines
+  above and below it, opens a block; the one-phrase labels above it are the block's title, holding
+  every row of the block, a figure in it part of its words. Each block nests on its own, and a
+  section's years are its block's.
 - **Wraps:** a lowercase opener, a connective or an open bracket joins lines; a plain label over a
   row at its own indent is that row's first line; a label may wrap around its values.
 - **Nesting** (Vedant: index the innermost level; a parent's own rows are a section of their own;
@@ -53,8 +87,12 @@ before reading the tree.
   parent; a total closes the open section whose rows add up to it, marked `checked="sum"`.
 - **Scores** (`scripts/table_eval.py`, labels blind, held-out apart): header rows 45/49 tuned,
   29/33 held out; wraps 38/40, 32/36; nesting rows 93.4%, 91.5% (two tables a side unscored, their
-  rows now split otherwise than when labelled). Over every born-digital filed PDF: 12,074 tables,
-  0 of 580,382 printed numbers lost; 4,073 of 6,814 testable totals add up (59.8%); the rest are
+  rows now split otherwise than when labelled; after the year fix 93.1% and 91.3%, three a side
+  unscored). Over every born-digital filed PDF: 12,074 tables, 0 of 580,382 printed numbers lost;
+  4,191 of 6,830 testable totals add up (61.4%; 4,073 of 6,814 before the year fix). With text
+  tables and blocks: header rows 46/49, 29/33; wraps 38/40, 31/35 (one line now in a block's
+  header); nesting 93.3%, 91.3%; 0 numbers lost; 4,204 of 6,857 totals add up (61.3%); FY25
+  section paths deeper than five or longer than 120 characters 334 to 104; the rest are
   mostly formula rows (net = gross - depreciation), figures labelled "Total", and lists continued
   from another page.
 
@@ -130,6 +168,11 @@ Copied as they stood in aigent's `docs/knowledge-graph.md`, ids renamed to this 
 - **Contract:** `keyed_search(name, documents, cache=)` builds the chunks, the keys and their `Indexes`, ranks keys by `SEARCH_METHOD`'s base read to `KEY_DEPTH`, returns each chunk once at its best key (`ParentRanker`), and has the reranker read whole chunks. Every production search uses it, under its own index name.
 - **History:** 2026-10-21, Vedant: created; no figures in keys (Vedant: "the numbers dont have a place there"). **Measured 2026-10-21 on the 88 questions, `bge-large` + `bge-reranker-v2-m3`, each in its own report:** chunks only hit@5 0.909 (tables 0.82); with row and table keys 0.909 (0.85); with sentence keys too 0.920 (0.85), MRR 0.743 → 0.764; before reranking 0.761 → 0.841, tables 0.59 → 0.74. The stronger the reranker, the less the keys add (MiniLM on the full index 0.818, `bge-reranker-base` 0.886).
 - **Decided in:** LOG.md 10-21
+
+#### `sections`
+- **Is:** module. **Section search:** the keyed search finds a report's best `SECTION_CHUNKS` chunks; the table rows those chunks print are reranked by their key ("table › section › row label · years", no figures) and the best `SECTION_ROWS` come back as `RowHit`s, each with its row's cells, its innermost `Section` (path, years, page, `checked`) and the chunk printing it.
+- **Contract:** `section_search(name, documents, cache=)` builds `keyed_search` and reads each document's tables with `tables.read_items` from its PDF and Docling's cached reading (`cached_reading`, which never parses; a document never parsed is a ValueError). `paired` matches the document's tables to Docling's in order by their rows, counting those it cannot (`SectionIndex.skipped`); `row_home` puts a row in the piece of a split table printing all its cells, else its label, else the first piece. An unlabelled row is keyed as its section's "total".
+- **History:** 2026-11-27 (Vedant: search the in-table sections, then rows within them). **Measured on the 34 table questions, `bge-large` + `bge-reranker-v2-m3`, each in its own report:** sections found by their own keys first (a section at its best key, rows of the top 10 reranked) reached chunk hit@5 19/34 against the keyed search's 29/34, 21/34 with rotated tables' garbage sections dropped: section paths alone lose to the whole-chunk keys (Reliance's subsidiary lists take every "Reliance" question; statement-level questions name no path). Vedant chose the keyed search as the first stage: chunk hit@5 stays 29/34, and the exact row (one printing every figure of the quote) is first 17/34, in the top 5 25/34, in the top 10 27/34 (16/34 at 5 before).
 
 #### `config.EMBED_MODEL`
 - **Is:** constant. `BAAI/bge-large-en-v1.5` — 1024 dimensions, 512 tokens, 335M parameters, runs on MPS, free.

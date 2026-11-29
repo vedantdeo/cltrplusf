@@ -1,8 +1,10 @@
-"""`tables.nest` and `tables.read`: rows nested into sections, totals checked by their sums, a
-table read whole from a printed page, and its innermost sections as keys."""
+"""`tables.nest`, `tables.read` and `tables.render`: rows nested into sections, totals checked by
+their sums, a table read whole from a printed page and printed back as a grid, and its innermost
+sections as keys."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,7 @@ import pytest
 from cltrplusf.tables import Cell, Row, keys, read_table, read_tables
 from cltrplusf.tables.model import Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
+from cltrplusf.tables.render import Rows, grid_rows
 from cltrplusf.testing import Grid, docling, printed_pdf
 
 
@@ -270,3 +273,204 @@ def test_a_total_summing_the_top_level_closes_no_section() -> None:
 def test_a_plain_section_label_holds_at_least_the_row_after_it() -> None:
     rows = [_row("Revenue", 9), _row("Segment"), _row("Retail", 4)]
     assert _labels(nest(rows)) == ["Revenue", "Segment", "  Retail"]
+
+
+_BLOCKS = [  # a table whose second block prints its own header mid-table
+    (55, 700, "Particulars"),
+    (200, 700, "2025"),
+    (260, 700, "2024"),
+    (55, 680, "Revenue"),
+    (200, 680, "1,000"),
+    (260, 680, "900"),
+    (55, 665, "Cost"),
+    (200, 665, "600"),
+    (260, 665, "500"),
+    (55, 645, "B. Shareholders of the Company holding over 5,00,000 shares"),
+    (195, 630, "As at"),
+    (255, 630, "As at"),
+    (190, 618, "31.03.2025"),
+    (250, 618, "31.03.2024"),
+    (55, 600, "Promoter"),
+    (200, 600, "700"),
+    (260, 600, "650"),
+    (55, 585, "Public"),
+    (200, 585, "300"),
+    (260, 585, "350"),
+]
+
+
+def _block_cells() -> list[Cell]:
+    out: list[Cell] = []
+    for row, baseline in enumerate((700, 680, 665, 600, 585)):
+        top = 792 - baseline - 8
+        for col, (left, right) in enumerate([(55, 150), (190, 240), (250, 300)]):
+            out.append(_cell("x", row, col, (left, top, right, top + 10)))
+    return out
+
+
+def _blocked(tmp_path: Path) -> Table:
+    from cltrplusf import filed
+
+    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _BLOCKS), [1])[1]
+    table = read_table(1, (50, 85, 310, 215), _block_cells(), words)
+    assert table is not None
+    return table
+
+
+def test_a_header_printed_mid_table_opens_a_block_of_its_own(tmp_path: Path) -> None:
+    table = _blocked(tmp_path)
+    assert table.kind == "figures" and len(table.blocks) == 2
+    assert [(r.label, r.block) for r in table.rows] == [
+        ("Revenue", 0),
+        ("Cost", 0),
+        ("B. Shareholders of the Company holding over 5,00,000 shares", 1),
+        ("Promoter", 1),
+        ("Public", 1),
+    ]
+    texts = [[p.text for p in line] for line in table.block_header(1)]
+    assert texts == [["As", "at", "As", "at"], ["31.03.2025", "31.03.2024"]]
+    assert table.block_header(0) == table.header
+
+
+def test_a_blocks_title_holds_its_rows_its_figure_kept_as_words(tmp_path: Path) -> None:
+    table = _blocked(tmp_path)
+    title = table.rows[2]
+    assert (title.values, title.label) == (
+        {},
+        "B. Shareholders of the Company holding over 5,00,000 shares",
+    )
+    assert [(path, [r.label for r in rows]) for path, rows in keys(table, "T")] == [
+        (
+            ("T", "B. Shareholders of the Company holding over 5,00,000 shares"),
+            ["Promoter", "Public"],
+        ),
+        (("T",), ["Revenue", "Cost"]),
+    ]
+
+
+def test_read_table_keeps_every_number_across_blocks(tmp_path: Path) -> None:
+    table = _blocked(tmp_path)
+    printed = sorted(w for _, _, t in _BLOCKS for w in t.split() if w[0].isdigit())
+    held = [w for line in table.lines for p in line for w in p.text.split() if w[0].isdigit()]
+    assert sorted(held) == printed
+
+
+def _grid(
+    tmp_path: Path, printed: Sequence[tuple[float, float, str]], cells: list[Cell]
+) -> tuple[Rows, Rows]:
+    from cltrplusf import filed
+
+    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
+    table = read_table(1, (50, 70, 310, 215), cells, words)
+    assert table is not None
+    return grid_rows(table)
+
+
+def test_a_table_prints_its_header_then_a_row_per_body_row(tmp_path: Path) -> None:
+    head, body = _grid(tmp_path, _PRINTED, _CELLS)
+    assert head == (("Particulars", "2025", "2024"),), head
+    assert body == (
+        ("Secured:", "", ""),
+        ("Term loans", "1,000", "900"),
+        ("Debentures", "500", "400"),
+        ("Total", "1,500", "1,300"),
+    ), body
+
+
+def _narrow(header: Sequence[tuple[float, float, str]], tmp_path: Path) -> Rows:
+    """The header of a two-row table whose three value columns print close together."""
+    cols = [(150.0, 170.0), (173.0, 193.0), (196.0, 216.0)]
+    printed = [(55.0, 700.0, "Particulars"), *header]
+    cells = [_cell("Particulars", 0, 0, (55, 85, 90, 95))]
+    for r, (baseline, label) in enumerate([(680.0, "Revenue"), (660.0, "Cost")], start=1):
+        top = 792 - baseline - 8
+        printed.append((55.0, baseline, label))
+        cells.append(_cell(label, r, 0, (55, top, 90, top + 10)))
+        for c, (left, right) in enumerate(cols, start=1):
+            printed.append((left + 2, baseline, str(10 * r + c)))
+            cells.append(_cell(str(10 * r + c), r, c, (left, top, right, top + 10)))
+    head, _ = _grid(tmp_path, printed, cells)
+    return head
+
+
+@pytest.mark.parametrize(
+    ("header", "first"),
+    [
+        pytest.param(
+            [(150.0, 700.0, "30.9.26"), (173.0, 700.0, "30.6.26"), (196.0, 700.0, "30.9.25")],
+            ("Particulars", "30.9.26", "30.6.26", "30.9.25"),
+            id="dates printed close together keep a column each",
+        ),
+        pytest.param(
+            [(150.0, 712.0, "Quarter ended"), (150.0, 700.0, "30.9.26")],
+            ("", "Quarter ended", "Quarter ended", ""),
+            id="a phrase over two columns prints whole in each",
+        ),
+        pytest.param(
+            [(160.0, 712.0, "9"), (166.0, 712.0, "Months"), (150.0, 700.0, "30.9.26")],
+            ("", "9 Months", "9 Months", ""),
+            id="a number and the word after it are one phrase",
+        ),
+    ],
+)
+def test_a_header_line_prints_each_phrase_in_its_columns(
+    tmp_path: Path, header: list[tuple[float, float, str]], first: tuple[str, ...]
+) -> None:
+    head = _narrow(header, tmp_path)
+    assert head[0] == first, head
+
+
+def test_a_row_of_words_under_no_label_keeps_its_columns(tmp_path: Path) -> None:
+    table = _read(tmp_path)  # a body row of dates and no label, as an OCR'd header can leave
+    dates = Row("31.12.2024 31.12.2023", {1: "31.12.2024", 2: "31.12.2023"}, {}, 200.0, False, [1])
+    table.rows.insert(0, dates)
+    _, body = grid_rows(table)
+    assert body[0] == ("", "31.12.2024", "31.12.2023"), body
+
+
+def test_a_blocks_header_lines_print_where_they_sit_in_the_body(tmp_path: Path) -> None:
+    head, body = _grid(tmp_path, _BLOCKS, _block_cells())
+    assert head == (("Particulars", "2025", "2024"),), head
+    assert [row[0] for row in body] == [
+        "Revenue",
+        "Cost",
+        "B. Shareholders of the Company holding over 5,00,000 shares",
+        "",
+        "",
+        "Promoter",
+        "Public",
+    ], body
+    assert body[3:5] == (("", "As at", "As at"), ("", "31.03.2025", "31.03.2024")), body
+    assert body[2][1:] == ("", ""), "a block's title prints as words, its figure not a value"
+
+
+def test_a_table_of_values_with_no_label_column_is_one_of_figures(tmp_path: Path) -> None:
+    from cltrplusf import filed
+
+    printed = [
+        (427.0, 700.0, "As at"),
+        (533.0, 700.0, "As at"),
+        (379.0, 688.0, "31st March, 2025"),
+        (487.0, 688.0, "31st March, 2024"),
+        (423.0, 670.0, "178.24"),
+        (526.0, 670.0, "206.85"),
+        (418.0, 658.0, "4311.58"),
+        (522.0, 658.0, "4282.70"),
+    ]
+    words = filed.read_words(printed_pdf(tmp_path / "v.pdf", printed), [1])[1]
+    table = read_table(1, (370.0, 80.0, 570.0, 140.0), [], words)
+    assert table is not None
+    assert (table.kind, table.header_lines) == ("figures", 2), table.lines
+
+
+def test_a_row_of_words_in_its_columns_prints_them_all(tmp_path: Path) -> None:
+    printed = [
+        *_PRINTED[:10],
+        (55.0, 630.0, "Notice period"),
+        (200.0, 630.0, "NA"),
+        (260.0, 630.0, "NA"),
+        *_PRINTED[10:],
+    ]
+    _, body = _grid(tmp_path, printed, _CELLS)
+    assert ("Notice period", "NA", "NA") in body, body
+    assert ("Secured:", "", "") in body, "a title still prints whole in its label"

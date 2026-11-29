@@ -10,10 +10,11 @@ import pypdfium2 as pdfium
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import filed, line_rows
+from cltrplusf import config, filed, line_rows
 from cltrplusf.chunk import Document
 from cltrplusf.corpus import assembled, elements_of, table_rows
 from cltrplusf.line_rows import Box, Layout, PdfBox, Word
+from cltrplusf.tables.lines import Glyph, read_glyphs
 from cltrplusf.testing import Grid, build_pdf, docling, printed_pdf
 
 
@@ -791,3 +792,102 @@ def test_a_pdfs_words_are_kept_to_a_hundredth_of_a_point(tmp_path: Path) -> None
     [(page, words)] = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED[:3]), [1]).items()
     assert page == 1 and [w for w, _, _ in words] == ["Particulars", "Jun", "Mar"], words
     assert all(round(c, 2) == c for _, box, _ in words for c in box), words
+
+
+def _read(path: Path) -> tuple[dict[int, list[Word]], dict[int, list[Glyph]]]:
+    return filed.read_words(path, [1]), read_glyphs(path, [1])
+
+
+def test_with_tables_re_rows_a_table_docling_merged(tmp_path: Path) -> None:
+    document, parsed = _rendered(_MERGED)
+    words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
+    [table] = filed.with_tables(document, parsed, words, glyphs).tables
+    assert table.rows == (
+        ("Particulars", "Jun", "Mar"),
+        ("Revenue", "100", "90"),
+        ("Other income", "5", "4"),
+        ("Total", "105", "94"),
+    ), table.rows
+    assert table.header_rows == 1
+
+
+@pytest.mark.parametrize(
+    ("grid", "printed", "split"),
+    [
+        pytest.param(_MERGED, _PRINTED, True, id="a table split across two pages"),
+        pytest.param(_MERGED, [(400, 300, "Elsewhere 5")], False, id="no printed word in its box"),
+    ],
+)
+def test_with_tables_leaves_a_table_it_cannot_read_as_docling_read_it(
+    tmp_path: Path, grid: Grid, printed: list[tuple[float, float, str]], split: bool
+) -> None:
+    document, parsed = _rendered(grid)
+    if split:
+        item = parsed.tables[0]
+        item.prov.append(item.prov[0].model_copy())
+    words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", printed))
+    assert filed.with_tables(document, parsed, words, glyphs).tables == document.tables
+
+
+def test_with_tables_keeps_a_caption_and_doclings_marks_over_the_rows_kept(
+    tmp_path: Path,
+) -> None:
+    grid = Grid(rows=_MERGED.rows, header_rows=2, sections=(0, 2), box=_BOX, caption="Results")
+    document, parsed = _rendered(grid)
+    [before] = document.tables
+    assert (before.header_rows, before.sections) == (3, (1, 3))
+    words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
+    [table] = filed.with_tables(document, parsed, words, glyphs).tables
+    assert table.rows[:2] == (("Results",), ("Particulars", "Jun", "Mar")), table.rows
+    assert (table.header_rows, table.sections) == (2, (1,)), table
+
+
+def test_with_tables_refuses_a_rendered_table_matching_none_of_doclings(tmp_path: Path) -> None:
+    document, _ = _rendered(_MERGED)
+    _, parsed = _rendered(Grid(rows=(("Cash", "1", "2"),), box=(50, 600, 350, 700)))
+    words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
+    with pytest.raises(ValueError, match="matches none of Docling's"):
+        filed.with_tables(document, parsed, words, glyphs)
+
+
+def test_each_reader_keeps_its_own_cache_and_neither_sweeps_the_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = printed_pdf(tmp_path / "results.pdf", _PRINTED)
+    cache = tmp_path / "cache"
+    _, parsed = _rendered(_MERGED)
+    loads: list[str] = []
+
+    def parse(path: Path, doc_id: str, cache_dir: Path) -> DoclingDocument:
+        loads.append("parsed")
+        return parsed
+
+    by_lines = filed.load_lines_cached(path, "D", cache, parse)
+    monkeypatch.setattr(config, "FILED_READER", "tables")
+    by_tables = filed.load_lines_cached(path, "D", cache, parse)
+    monkeypatch.setattr(config, "FILED_READER", "line_rows")
+    again = filed.load_lines_cached(path, "D", cache, parse)
+    assert loads == ["parsed", "parsed"], "the line_rows reading survived the tables one"
+    assert again.tables == by_lines.tables
+    assert sorted(p.name.split("-")[1] for p in cache.glob("D-*-*.json")) == ["lines", "tables"]
+    assert by_tables.tables[0].rows[1:] == (
+        ("Revenue", "100", "90"),
+        ("Other income", "5", "4"),
+        ("Total", "105", "94"),
+    ), by_tables.tables[0].rows
+
+
+def test_the_tables_reader_has_its_own_fingerprint_moving_with_a_table_setting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lines = filed.lines_fingerprint()
+    monkeypatch.setattr(config, "FILED_READER", "tables")
+    tables = filed.lines_fingerprint()
+    monkeypatch.setattr(config, "TABLE_TEXT_SHARE", config.TABLE_TEXT_SHARE + 0.01)
+    assert len({lines, tables, filed.lines_fingerprint()}) == 3
+
+
+def test_an_unknown_reader_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "FILED_READER", "docling")
+    with pytest.raises(ValueError, match="not line_rows or tables"):
+        filed.lines_file(tmp_path / "a.pdf", "D", tmp_path)

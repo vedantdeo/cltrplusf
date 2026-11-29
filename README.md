@@ -18,6 +18,7 @@ which depends on it, asks the questions and grades the answers.
 | `chunk` | Documents into chunks: by sentence, heading or element |
 | `embed`, `dense`, `sparse`, `fuse`, `rerank`, `rank`, `hits` | The rankers and how they combine |
 | `keys` | Keyed search over table rows and sections |
+| `sections` | Section search: the keyed search finds the chunks, then the table rows they print are reranked; each row comes back with its table, innermost section and chunk |
 | `tables` | Financial tables read from their printed words: every number kept, header lines apart, wrapped labels joined, rows nested into sections checked by their totals, and `keys()` for each innermost section |
 | `testing` | Fakes for tests: Docling documents built in code, a printed PDF, an embedder and a reranker |
 

@@ -1,12 +1,12 @@
-"""`tables.lines` and `tables.grid`: pieces from words, dates made whole, bold read, and every
-piece placed in a column."""
+"""`tables.lines` and `tables.bands`: pieces from words, dates made whole, bold read, printed figure
+columns and Docling's."""
 
 from __future__ import annotations
 
 import pytest
 
 from cltrplusf.line_rows import Word
-from cltrplusf.tables.grid import bands, docling_columns, placed
+from cltrplusf.tables.bands import bands, docling_columns
 from cltrplusf.tables.lines import bold, dates_joined, lines_in
 from cltrplusf.tables.model import Box, Cell
 from cltrplusf.testing import piece
@@ -99,28 +99,3 @@ def test_bands_group_figure_edges_and_keep_those_printed_twice() -> None:
         [piece("Other", 0, 30), piece("7", 250, 255)],
     ]
     assert bands(lines) == [101.0, 170.5]
-
-
-def test_placed_puts_each_piece_in_the_column_it_overlaps_or_the_nearest() -> None:
-    cells = [_cell(0, 0, 60), _cell(1, 70, 110), _cell(2, 120, 160)]
-    lines = [[piece("Revenue", 0, 40), piece("100", 90, 108), piece("90", 140, 158)]]
-    lines += [[piece("Note", 0, 20), piece("5", 112, 117)]]  # between two columns: the nearer
-    assert placed(lines, cells) == [[0, 1, 2], [0, 1]]
-
-
-def test_placed_splits_a_column_holding_two_printed_figure_columns() -> None:
-    cells = [_cell(0, 0, 60), _cell(1, 70, 200)]  # Docling merged two figure columns into one
-    lines = [
-        [piece("Revenue", 0, 40), piece("100", 90, 110), piece("90", 170, 190)],
-        [piece("Cost", 0, 30), piece("40", 98, 110), piece("30", 180, 190)],
-    ]
-    assert placed(lines, cells) == [[0, 1, 2], [0, 1, 2]]
-
-
-def test_placed_with_no_docling_columns_puts_everything_in_one() -> None:
-    assert placed([[piece("A", 0, 5), piece("1", 20, 25)]], []) == [[0, 0]]
-
-
-def test_a_piece_overlapping_no_column_goes_to_the_nearest_by_middle() -> None:
-    cells = [_cell(0, 0, 100), _cell(1, 105, 115)]
-    assert placed([[piece("Label", 10, 40), piece("7", 101, 103)]], cells) == [[0, 1]]
