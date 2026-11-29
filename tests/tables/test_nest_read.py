@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf.tables import Cell, Row, keys, read_table, read_tables
+from cltrplusf.tables import Cell, Row, keys, quality, read_table, read_tables
 from cltrplusf.tables.model import Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
+from cltrplusf.tables.read import reading_fingerprint
 from cltrplusf.tables.render import Rows, grid_rows
 from cltrplusf.testing import Grid, docling, printed_pdf
 
@@ -442,3 +443,13 @@ def test_a_blocks_header_lines_print_where_they_sit_in_the_body(tmp_path: Path) 
     ], body
     assert body[3:5] == (("", "As at", "As at"), ("", "31.03.2025", "31.03.2024")), body
     assert body[2][1:] == ("", ""), "a block's title prints as words, its figure not a value"
+
+
+def test_the_reading_fingerprint_follows_the_currencies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = reading_fingerprint()
+    fewer = tmp_path / "currencies.txt"
+    fewer.write_text("INR\n")
+    monkeypatch.setattr(quality, "CURRENCIES", fewer)
+    assert reading_fingerprint() != before, "a currency list changed leaves runs current"

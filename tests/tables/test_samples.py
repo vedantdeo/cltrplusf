@@ -32,7 +32,7 @@ def _record(name: str, page: int, table: int, **counts: int) -> Record:
 @pytest.mark.parametrize(
     ("metric", "counts", "expected"),
     [
-        ("fused", {"values": 9, "fused": 3}, 3),
+        ("mixed", {"values": 9, "mixed": 3}, 3),
         ("totals", {"tested": 5, "ok": 2}, 3),
         ("dated", {"dated": 4, "one_date": 4}, 0),
         ("words", {"words": 10, "words_lost": 1}, 1),
@@ -46,23 +46,23 @@ def test_failures(metric: str, counts: dict[str, int], expected: int) -> None:
 
 def test_worst_takes_the_most_failing_ties_in_key_order_and_sorts_by_key() -> None:
     records = [
-        _record("b.pdf", 1, 0, fused=2),
-        _record("a.pdf", 9, 0, fused=5),
-        _record("a.pdf", 2, 1, fused=2),
-        _record("c.pdf", 1, 0, fused=0),
+        _record("b.pdf", 1, 0, mixed=2),
+        _record("a.pdf", 9, 0, mixed=5),
+        _record("a.pdf", 2, 1, mixed=2),
+        _record("c.pdf", 1, 0, mixed=0),
     ]
-    assert worst(records, "fused", 2) == [("a.pdf", 2, 1), ("a.pdf", 9, 0)]
-    assert ("c.pdf", 1, 0) not in worst(records, "fused", 10), "a table failing nothing is out"
+    assert worst(records, "mixed", 2) == [("a.pdf", 2, 1), ("a.pdf", 9, 0)]
+    assert ("c.pdf", 1, 0) not in worst(records, "mixed", 10), "a table failing nothing is out"
 
 
 def test_a_full_run_is_kept_in_key_order_under_its_fingerprint(tmp_path: Path) -> None:
     path = tmp_path / "tables-verify-1.jsonl"
-    write_run(path, "abc", [_record("b.pdf", 1, 0, fused=1), _record("a.pdf", 3, 0)])
+    write_run(path, "abc", [_record("b.pdf", 1, 0, mixed=1), _record("a.pdf", 3, 0)])
     lines = path.read_text().splitlines()
     assert json.loads(lines[0]) == {"fingerprint": "abc"}
     assert [json.loads(line)["name"] for line in lines[1:]] == ["a.pdf", "b.pdf"]
     fingerprint, records = read_run(path)
-    assert fingerprint == "abc" and records[("b.pdf", 1, 0)]["fused"] == 1
+    assert fingerprint == "abc" and records[("b.pdf", 1, 0)]["mixed"] == 1
 
 
 def test_the_latest_run_and_a_stale_one_are_found_per_set(tmp_path: Path) -> None:
@@ -76,21 +76,21 @@ def test_the_latest_run_and_a_stale_one_are_found_per_set(tmp_path: Path) -> Non
 
 def test_a_sample_is_written_sorted_once_each(tmp_path: Path) -> None:
     path = tmp_path / "s.json"
-    write_sample(path, "verify", "run.jsonl", "fused", [("b.pdf", 2, 0), ("a.pdf", 1, -1)] * 2)
+    write_sample(path, "verify", "run.jsonl", "mixed", [("b.pdf", 2, 0), ("a.pdf", 1, -1)] * 2)
     body = json.loads(path.read_text())
-    assert (body["set"], body["source"], body["metric"]) == ("verify", "run.jsonl", "fused")
+    assert (body["set"], body["source"], body["metric"]) == ("verify", "run.jsonl", "mixed")
     assert read_sample(path) == [("a.pdf", 1, -1), ("b.pdf", 2, 0)]
 
 
 def test_compare_reports_each_moved_metric_of_each_sampled_table() -> None:
     key, new = ("a.pdf", 1, 0), ("n.pdf", 1, 0)
-    before = {key: _record(*key, fused=3, tested=2, ok=2)}
+    before = {key: _record(*key, mixed=3, tested=2, ok=2)}
     after = {
-        key: _record(*key, fused=1, tested=2, ok=1),
+        key: _record(*key, mixed=1, tested=2, ok=1),
         new: _record(*new, words=4, words_lost=1),
     }
     assert compare(before, after, [key, new]) == [
-        Delta(key, "fused", 3, 1),
+        Delta(key, "mixed", 3, 1),
         Delta(key, "totals", 0, 1),
         Delta(new, "words", 0, 1),
     ]

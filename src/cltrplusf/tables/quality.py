@@ -1,16 +1,19 @@
 """A table checked without labels: every word and every figure's sign it prints kept in its reading,
-each value cell of its grid holding one figure, and each value column's header naming one date."""
+each value cell holding one figure, and each value column's header naming one date."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 
 from cltrplusf.printed import is_figure, number
 from cltrplusf.tables.model import Table
 
 Rows = Sequence[Sequence[str]]
+
+CURRENCIES = Path(__file__).with_name("currencies.txt")  # ISO 4217 codes, one a line, sorted
 
 _MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
 _DATE = re.compile(
@@ -19,24 +22,46 @@ _DATE = re.compile(
     rf"|\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}}\b",
     re.I,
 )
+_MONTH_YEAR = re.compile(rf"\b{_MONTH},?\s+(?:19|20)\d{{2}}\b", re.I)
 _YEAR = re.compile(r"\b(?:FY\s?)?(?:19|20)\d{2}(?:[-–/]\d{2,4})?\b", re.I)
 _WORD = re.compile(r"[A-Za-z]{2,}")
+_CURRENCY = re.compile(
+    r"(?<!\w)(?:" + "|".join(CURRENCIES.read_text().split()) + r"|Rs\.?)(?!\w)|₹"
+)
+_SCALE = re.compile(r"\b(?:crores?|lakhs?|thousands?|millions?|billions?)\b", re.I)
 
 
 def _figures(cell: str) -> list[str]:
     return [t for t in _DATE.sub(" ", cell).split() if is_figure(t)]
 
 
-def fused(cell: str) -> bool:
-    """Whether a cell holds two figures, or a figure among words: columns or a label run in."""
-    found = _figures(cell)
-    return len(found) >= 2 or (bool(found) and bool(_WORD.search(_DATE.sub(" ", cell))))
+def _bare(cell: str) -> str:
+    """A cell less what prints beside its figure as part of it: dates, currencies, scale words."""
+    for pattern in (_DATE, _MONTH_YEAR, _CURRENCY, _SCALE):
+        cell = pattern.sub(" ", cell)
+    return cell
 
 
-def fused_cells(body: Rows) -> tuple[int, int]:
-    """Value cells (past the label column, printing a figure) and how many of them are `fused`."""
-    cells = [c for row in body for c in row[1:] if _figures(c)]
-    return len(cells), sum(map(fused, cells))
+def mixed(cell: str) -> bool:
+    """Whether a value cell holds more than its figure: another figure, or a word run in."""
+    bare = _bare(cell)
+    found = [t for t in bare.split() if is_figure(t)]
+    return len(found) >= 2 or (bool(found) and bool(_WORD.search(bare)))
+
+
+def _figures_only(cell: str) -> bool:
+    found = _DATE.sub(" ", cell).split()
+    return bool(found) and all(is_figure(t) for t in found)
+
+
+def mixed_cells(table: Table) -> tuple[int, int]:
+    """Value cells and how many are `mixed`. A value cell is past the label column: in a table of
+    figures, where its row holds a value; in a table of text, where it prints figures only."""
+    if table.kind == "figures":
+        cells = [r.cells.get(c, "") for r in table.rows for c in r.values if c != 0]
+    else:
+        cells = [t for r in table.rows for c, t in r.cells.items() if c != 0 and _figures_only(t)]
+    return len(cells), sum(map(mixed, cells))
 
 
 def _dates(texts: Sequence[str], pattern: re.Pattern[str]) -> set[str]:

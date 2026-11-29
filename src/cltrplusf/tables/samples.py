@@ -28,7 +28,7 @@ COUNTS = (
     "tested",
     "ok",
     "values",
-    "fused",
+    "mixed",
     "dated",
     "one date",
 )
@@ -36,7 +36,7 @@ FAILURES: dict[
     str, tuple[str, str | None]
 ] = {  # a metric's failures: a count, or a total less passes
     "dated": ("dated", "one date"),
-    "fused": ("fused", None),
+    "mixed": ("mixed", None),
     "numbers": ("lost", None),
     "signs": ("signs lost", None),
     "totals": ("tested", "ok"),

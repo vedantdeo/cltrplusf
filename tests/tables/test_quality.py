@@ -1,11 +1,18 @@
-"""`tables.quality`: a printed grid checked without labels."""
+"""`tables.quality`: a table checked without labels."""
 
 from __future__ import annotations
 
 import pytest
 
-from cltrplusf.tables.model import Piece, Row, Table
-from cltrplusf.tables.quality import fused, fused_cells, header_dates, kept_signs, kept_words
+from cltrplusf.tables.model import Kind, Piece, Row, Table
+from cltrplusf.tables.quality import (
+    CURRENCIES,
+    header_dates,
+    kept_signs,
+    kept_words,
+    mixed,
+    mixed_cells,
+)
 
 
 @pytest.mark.parametrize(
@@ -17,18 +24,81 @@ from cltrplusf.tables.quality import fused, fused_cells, header_dates, kept_sign
         ("-", False),
         ("(Unaudited)", False),
         ("31.12.2024", False),
-        ("33,380 22,963", True),
-        ("products for sale 3,744", True),
         ("31.12.2024 1,234", False),
+        pytest.param("April 2026", False, id="a month and year is a date"),
+        pytest.param("INR 12.57", False, id="an ISO currency code before its figure"),
+        pytest.param("₹ 1,500", False, id="the rupee sign"),
+        pytest.param("Rs. 1,500", False, id="Rs. for the rupee"),
+        pytest.param("USD = ₹ 83.405", False, id="an exchange rate"),
+        pytest.param("₹ 43.19 crore", False, id="a scale word after its figure"),
+        pytest.param("12 Lakhs", False, id="a scale word plural and capitalised"),
+        pytest.param("33,380 22,963", True, id="two figures: columns run together"),
+        pytest.param("products for sale 3,744", True, id="a label run in"),
+        pytest.param("Carried forward (2,461.84)", True, id="a label run in, however long"),
+        pytest.param("269,216 GJ", True, id="a physical unit is not excused"),
+        pytest.param("TOTAL 5", True, id="capitals not a currency code"),
+        pytest.param("USDT 5", True, id="a code only as a word of its own, not a prefix"),
+        pytest.param("GUSD 5", True, id="a code only as a word of its own, not a suffix"),
     ],
 )
-def test_fused(cell: str, expected: bool) -> None:
-    assert fused(cell) is expected, cell
+def test_mixed(cell: str, expected: bool) -> None:
+    assert mixed(cell) is expected, cell
 
 
-def test_fused_cells_count_value_cells_past_the_label_column() -> None:
-    body = [("Revenue 2", "100", "33,380 22,963"), ("Cost", "-", "sale 3,744")]
-    assert fused_cells(body) == (3, 2)
+def _rows_table(kind: Kind, rows: list[tuple[dict[int, str], tuple[int, ...]]]) -> Table:
+    built = [
+        Row(cells.get(0, ""), cells, {c: (1.0, 0) for c in held}, 0.0, False, [k + 1])
+        for k, (cells, held) in enumerate(rows)
+    ]
+    root = Row("", {}, {}, 0.0, False, [], children=list(built))
+    return Table(1, _BOX, [], 1, 0.0, built, root, kind, [(0, 1)])
+
+
+@pytest.mark.parametrize(
+    ("kind", "rows", "found"),
+    [
+        pytest.param(
+            "figures",
+            [({0: "Revenue 2", 1: "100", 2: "33,380 22,963"}, (1, 2))],
+            (2, 1),
+            id="a figures table counts the cells its rows hold values in",
+        ),
+        pytest.param(
+            "figures",
+            [({0: "Revenue 3,744", 1: "100"}, (0, 1))],
+            (1, 0),
+            id="the label column is not a value cell",
+        ),
+        pytest.param(
+            "figures",
+            [({0: "Revenue", 1: "100", 2: "Note 4"}, (1,))],
+            (1, 0),
+            id="a cell its row holds no value in is not counted",
+        ),
+        pytest.param(
+            "figures",
+            [({0: "Assets", 1: "As at 2025"}, ())],
+            (0, 0),
+            id="a row holding no value counts nothing",
+        ),
+        pytest.param(
+            "text",
+            [({0: "Name", 1: "19.30 (23.97)", 2: "5", 3: "Vest 2 months"}, ())],
+            (2, 1),
+            id="a text table counts cells printing figures only",
+        ),
+    ],
+)
+def test_mixed_cells(
+    kind: Kind, rows: list[tuple[dict[int, str], tuple[int, ...]]], found: tuple[int, int]
+) -> None:
+    assert mixed_cells(_rows_table(kind, rows)) == found, rows
+
+
+def test_currencies_are_sorted_iso_codes_once_each() -> None:
+    codes = CURRENCIES.read_text().split()
+    assert codes == sorted(set(codes)), "currencies.txt: sorted, each code once"
+    assert all(len(c) == 3 and c.isalpha() and c.isupper() for c in codes), codes
 
 
 @pytest.mark.parametrize(
@@ -101,7 +171,7 @@ _PRINTED = [["Particulars", "2025"], ["Other", "income", "(1,324)"], ["Total", "
             [{0: "Other income", 1: "(1,324) 5"}, {0: "Total"}],
             (7, 0),
             (3, 0),
-            id="figures fused in one cell are still kept",
+            id="figures run together in one cell are still kept",
         ),
     ],
 )

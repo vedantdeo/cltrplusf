@@ -1,6 +1,6 @@
 """Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for header rows,
 wrapped labels and nesting, tuned and held out apart; with `--all`, every table of every
-born-digital PDF for numbers, words and signs kept, totals that add up, value cells fused, and
+born-digital PDF for numbers, words and signs kept, totals that add up, value cells mixed, and
 value columns dated once. Free: no model, no API.
 
     uv run python scripts/table_eval.py            # the labelled tables
@@ -29,7 +29,7 @@ from cltrplusf.tables import Cell, Row, Table, lines, read_table
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.quality import fused_cells, header_dates, kept_signs, kept_words
+from cltrplusf.tables.quality import header_dates, kept_signs, kept_words, mixed_cells
 from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
@@ -228,7 +228,7 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
     printed, lost = kept(t)
     tested, ok = totals(t)
     head, body = grid_rows(t, cells)
-    values, run = fused_cells(body)
+    values, run = mixed_cells(t)
     dated, one = header_dates(head, body)
     words, words_lost = kept_words(t)
     signs, signs_lost = kept_signs(t)
@@ -245,7 +245,7 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
         "tested": tested,
         "ok": ok,
         "values": values,
-        "fused": run,
+        "mixed": run,
         "dated": dated,
         "one date": one,
     }
@@ -260,11 +260,11 @@ def report(records: list[Record], unread: int) -> None:
     lost = f"{tally['lost']} of {tally['printed']} numbers lost"
     print(f"born-digital: {len(records)} tables; {lost}; {unread} PDFs unread")
     print(f"totals that add up: {tally['ok']}/{tally['tested']} ({share:.1%})")
-    fused = tally["fused"] / max(tally["values"], 1)
+    mixed = tally["mixed"] / max(tally["values"], 1)
     one = tally["one date"] / max(tally["dated"], 1)
     print(f"words lost: {tally['words lost']} of {tally['words']}")
     print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
-    print(f"value cells fused: {tally['fused']}/{tally['values']} ({fused:.2%})")
+    print(f"value cells mixed: {tally['mixed']}/{tally['values']} ({mixed:.2%})")
     print(f"value columns dated once: {tally['one date']}/{tally['dated']} ({one:.1%})")
 
 

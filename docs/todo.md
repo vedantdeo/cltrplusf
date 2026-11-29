@@ -40,6 +40,11 @@ is its ranked list).
    words, signs, fused value cells, value columns dated once. Verify set: 0 of 1,556,994 words and
    0 of 345,702 signed figures lost; 5.47% of value cells fused. Left: sharpen the dated-columns
    measure (about 35% fail even on `line_rows`; columns that print no date legitimately).
+   2026-11-29, Vedant: "fused" became **mixed**, value cells stricter: only cells a figures
+   table's rows hold values in (no header, title or label words), figures-only cells of text
+   tables, dates, currencies and scale words excused; no prose exemption (on verify it hid ~3,300
+   labels run into value cells of 5,544 prose cells). Old rule 4.76%; new in the baseline below.
+   Left: ~2,200 prose cells of text-like tables read as figures (directories, CSR lists).
 5. **Three outcomes from the XBRL diff**: pass, our extraction error, the filer's own inconsistency
    (report #1, DQC 0126).
 6. **Time split**: freeze rules, score only on quarters filed after the freeze.
