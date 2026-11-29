@@ -25,11 +25,12 @@ import pypdfium2 as pdfium
 import table_eval as te
 
 from cltrplusf import filed
-from cltrplusf.tables import Table
+from cltrplusf.tables import Table, render
+from cltrplusf.tables.model import Grid, GridCell
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
-from gold import GOLD, Gold, GoldCell, Score, read_gold, score, write_gold  # noqa: E402
+from gold import GOLD, Gold, Score, read_gold, score, write_gold  # noqa: E402
 
 REVIEW = te.RUNS / "gold-review.html"
 DRAFTS = te.RUNS / "gold"
@@ -99,7 +100,7 @@ def pick(found: Sequence[Candidate], quota: int, results: int) -> list[te.Key]:
 def merged(existing: Sequence[Gold], keys: Iterable[te.Key], split: str) -> list[Gold]:
     """The gold tables with `keys` added unlabelled; a table already there is left as it is."""
     have = {g.key for g in existing}
-    new = [Gold(n, p, t, split, 0, ()) for n, p, t in keys if (n, p, t) not in have]
+    new = [Gold(n, p, t, split, Grid((), 0)) for n, p, t in keys if (n, p, t) not in have]
     return [*existing, *new]
 
 
@@ -122,7 +123,9 @@ def candidates(filed_set: str) -> list[Candidate]:
 
 
 def select() -> None:
-    golds = [g for g in read_gold() if g.cells] if GOLD.exists() else []  # unlabelled picks redone
+    golds = (
+        [g for g in read_gold() if g.grid.cells] if GOLD.exists() else []
+    )  # unlabelled picks redone
     for filed_set, quota in QUOTA.items():
         found = candidates(filed_set)
         keys = pick(found, quota, RESULTS[filed_set])
@@ -209,24 +212,24 @@ def draft(spec: str) -> None:
 
 def gold_html(gold: Gold) -> str:
     """A gold grid as an HTML table, spanning cells merged, header rows as headings."""
-    at = {(c.row, c.col): c for c in gold.cells}
+    at = {(c.row, c.col): c for c in gold.grid.cells}
     covered = {
         (r, c)
-        for cell in gold.cells
+        for cell in gold.grid.cells
         for r in range(cell.row, cell.row + cell.rows)
         for c in range(cell.col, cell.col + cell.cols)
         if (r, c) != (cell.row, cell.col)
     }
-    rows = 1 + max((c.row + c.rows - 1 for c in gold.cells), default=-1)
-    cols = 1 + max((c.col + c.cols - 1 for c in gold.cells), default=-1)
-    out = [f"<p>Unit: {html.escape(gold.unit)}</p>" if gold.unit else "", "<table>"]
+    rows = 1 + max((c.row + c.rows - 1 for c in gold.grid.cells), default=-1)
+    cols = 1 + max((c.col + c.cols - 1 for c in gold.grid.cells), default=-1)
+    out = [f"<p>Unit: {html.escape(gold.grid.unit)}</p>" if gold.grid.unit else "", "<table>"]
     for r in range(rows):
         out.append("<tr>")
         for c in range(cols):
             if (r, c) in covered:
                 continue
-            cell = at.get((r, c), GoldCell(r, c, ""))
-            tag = "th" if r < gold.header else "td"
+            cell = at.get((r, c), GridCell(r, c, ""))
+            tag = "th" if r < gold.grid.header else "td"
             span = f' rowspan="{cell.rows}"' * (cell.rows > 1) + f' colspan="{cell.cols}"' * (
                 cell.cols > 1
             )
@@ -245,14 +248,15 @@ def review() -> None:
         "vertical-align:top} th{background:#eef}</style>"
     ]
     for gold in read_gold():
-        if not gold.cells:
+        if not gold.grid.cells:
             continue
         te.use(_set_of(gold))
         png = _page_png(gold.name, gold.page, *_box(*gold.key))
         src = "data:image/png;base64," + base64.b64encode(png).decode()
         parts.append(
             f"<h3>{html.escape(gold.name)} p{gold.page} t{gold.table} ({gold.split}, "
-            f"{gold.header} header rows)</h3><section><img src='{src}'>{gold_html(gold)}</section>"
+            f"{gold.grid.header} header rows)</h3>"
+            f"<section><img src='{src}'>{gold_html(gold)}</section>"
         )
     REVIEW.write_text("".join(parts))
     print(REVIEW)
@@ -262,12 +266,14 @@ def scores() -> dict[str, list[Score]]:
     """Each labelled table's score, by split."""
     out: dict[str, list[Score]] = defaultdict(list)
     for gold in read_gold():
-        if not gold.cells:
+        if not gold.grid.cells:
             continue
         te.use(_set_of(gold))
         found = next((i for i in te.inputs_on(gold.name, {gold.page}) if i.key == gold.key), None)
         table = te.read(found) if found else None
-        out[gold.split].append(score(gold, table) if table else Score(0.0, 0.0, 0.0))
+        out[gold.split].append(
+            score(gold.grid, render.grid(table)) if table else Score(0.0, 0.0, 0.0)
+        )
     return out
 
 

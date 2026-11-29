@@ -92,3 +92,25 @@ class Table:
             return self.header
         start, end = self.blocks[block]
         return self.lines[start:end]
+
+
+@dataclass(frozen=True)
+class GridCell:
+    """A cell of a table's grid: its first row and column, its text, and how many rows and columns
+    it spans."""
+
+    row: int
+    col: int
+    text: str
+    rows: int = 1
+    cols: int = 1
+
+
+@dataclass(frozen=True)
+class Grid:
+    """A table as printed: its cells, how many leading rows are its header, and the unit its
+    figures are stated in ("" when none is)."""
+
+    cells: tuple[GridCell, ...]
+    header: int
+    unit: str = ""

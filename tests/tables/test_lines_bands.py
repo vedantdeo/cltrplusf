@@ -1,4 +1,4 @@
-"""`tables.lines` and `tables.grid`: pieces from words, dates made whole, bold read, printed figure
+"""`tables.lines` and `tables.bands`: pieces from words, dates made whole, bold read, printed figure
 columns and Docling's."""
 
 from __future__ import annotations
@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from cltrplusf.line_rows import Word
-from cltrplusf.tables.grid import bands, docling_columns
+from cltrplusf.tables.bands import bands, docling_columns
 from cltrplusf.tables.lines import bold, dates_joined, lines_in
 from cltrplusf.tables.model import Box, Cell
 from cltrplusf.testing import piece

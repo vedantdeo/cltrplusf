@@ -8,7 +8,7 @@ import statistics
 from collections.abc import Iterable, Sequence
 
 from cltrplusf.config import TABLE_GUTTER_MIN, TABLE_GUTTER_SHARE, TABLE_PHRASE_GAP
-from cltrplusf.tables.grid import bands, docling_columns, figure
+from cltrplusf.tables.bands import bands, docling_columns, figure
 from cltrplusf.tables.header import value
 from cltrplusf.tables.model import Box, Cell, Extent, Piece
 

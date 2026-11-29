@@ -1,5 +1,6 @@
-"""Gold grids: tables labelled cell by cell from the printed page, kept in one sorted file, and a
-reading scored against them with GriTS, as published and as adjusted here (`adjusted`)."""
+"""Gold grids: tables labelled cell by cell from the printed page as `Grid`s, kept in one sorted
+file, and a reading's `Grid` scored against them with GriTS, as published and as adjusted here
+(`adjusted`)."""
 
 from __future__ import annotations
 
@@ -16,9 +17,7 @@ from grits import Cell, cells_to_grid, cells_to_relspan_grid, factored_2dmss, gr
 from grits import lcs_similarity as lcs
 
 from cltrplusf.printed import is_figure, number
-from cltrplusf.tables.columns import place
-from cltrplusf.tables.model import Table
-from cltrplusf.tables.render import grid_rows
+from cltrplusf.tables.model import Grid, GridCell
 
 GOLD = Path(__file__).resolve().parent / "reference" / "tables" / "grids.json"
 RULE = (
@@ -39,29 +38,15 @@ _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
 
 
 @dataclass(frozen=True)
-class GoldCell:
-    """A labelled cell: its first row and column, its text, and how many rows and columns."""
-
-    row: int
-    col: int
-    text: str
-    rows: int = 1
-    cols: int = 1
-
-
-@dataclass(frozen=True)
 class Gold:
-    """A labelled table: where it is, its split, how many header rows, its cells, and the unit its
-    figures are stated in, as printed ("" when none is); a table with no cells is selected but not
-    yet labelled."""
+    """A labelled table: where it is, its split, and its grid as printed; a grid with no cells is
+    selected but not yet labelled."""
 
     name: str
     page: int
     table: int
     split: str
-    header: int
-    cells: tuple[GoldCell, ...]
-    unit: str = ""
+    grid: Grid
 
     @property
     def key(self) -> Key:
@@ -87,11 +72,14 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
             t["page"],
             t["table"],
             t["split"],
-            t["header"],
-            tuple(
-                GoldCell(c["row"], c["col"], c["text"], c["rows"], c["cols"]) for c in t["cells"]
+            Grid(
+                tuple(
+                    GridCell(c["row"], c["col"], c["text"], c["rows"], c["cols"])
+                    for c in t["cells"]
+                ),
+                t["header"],
+                t.get("unit", ""),
             ),
-            t.get("unit", ""),
         )
         for t in body["tables"]
     ]
@@ -106,11 +94,11 @@ def write_gold(golds: Iterable[Gold], path: Path = GOLD) -> None:
             "page": g.page,
             "table": g.table,
             "split": g.split,
-            "header": g.header,
-            "unit": g.unit,
+            "header": g.grid.header,
+            "unit": g.grid.unit,
             "cells": [
                 {"row": c.row, "col": c.col, "rows": c.rows, "cols": c.cols, "text": c.text}
-                for c in sorted(g.cells, key=lambda c: (c.row, c.col))
+                for c in sorted(g.grid.cells, key=lambda c: (c.row, c.col))
             ],
         }
         for g in sorted(golds, key=lambda g: g.key)
@@ -120,51 +108,16 @@ def write_gold(golds: Iterable[Gold], path: Path = GOLD) -> None:
     )
 
 
-def gold_cells(gold: Gold) -> list[Cell]:
+def grits_cells(grid: Grid) -> list[Cell]:
+    """A grid's cells as GriTS takes them."""
     return [
         {
             "row_nums": list(range(c.row, c.row + c.rows)),
             "column_nums": list(range(c.col, c.col + c.cols)),
             "cell_text": c.text,
         }
-        for c in gold.cells
+        for c in grid.cells
     ]
-
-
-def _unfolded(table: Table, head: Sequence[Sequence[str]], body: Sequence[Sequence[str]]) -> Text:
-    """The rendered grid as printed: previous years folded into columns past the printed width
-    (`prior.fold`) put back on a row of their own under their row; their headers dropped."""
-    width = 1 + max((c for line in place(table.lines, table.columns) for c in line), default=0)
-    out: Text = [list(r[:width]) for r in head]
-    for r in body:
-        out.append(list(r[:width]))
-        extra = list(r[width : 2 * width])  # column j's previous year sits at width + j
-        if any(t.strip() for t in extra):
-            out.append(extra + [""] * (width - len(extra)))
-    return out
-
-
-def reading_cells(table: Table) -> tuple[list[Cell], int]:
-    """A reading as cells, as printed (`_unfolded`), and its header row count: adjacent equal
-    header cells one spanning cell; every other grid position a cell of its own."""
-    head, body = grid_rows(table)
-    return as_cells(_unfolded(table, head, body), len(head)), len(head)
-
-
-def as_cells(rows: Sequence[Sequence[str]], header: int) -> list[Cell]:
-    """Grid rows as cells: in the first `header` rows, equal text side by side one spanning cell;
-    every other position a cell of its own."""
-    cells: list[Cell] = []
-    for r, row in enumerate(rows):
-        c = 0
-        while c < len(row):
-            end = c + 1
-            if r < header and row[c].strip():
-                while end < len(row) and row[end] == row[c]:
-                    end += 1
-            cells.append({"row_nums": [r], "column_nums": list(range(c, end)), "cell_text": row[c]})
-            c = end
-    return cells
 
 
 def _norm(text: object) -> str:
@@ -219,13 +172,11 @@ def _flat(cells: Sequence[Cell], header: int) -> Text:
     return [[r[j] for j in keep] for r in rows] or [[]]
 
 
-def adjusted(
-    true: Sequence[Cell], true_header: int, pred: Sequence[Cell], pred_header: int
-) -> float:
+def adjusted(true: Grid, pred: Grid) -> float:
     """GriTS content as adjusted: headers flattened, empty rows and columns dropped, text
     normalised, and figures compared by value (`adjusted_reward`)."""
-    t = np.array(_flat(true, true_header), dtype=object)
-    p = np.array(_flat(pred, pred_header), dtype=object)
+    t = np.array(_flat(grits_cells(true), true.header), dtype=object)
+    p = np.array(_flat(grits_cells(pred), pred.header), dtype=object)
     return factored_2dmss(t, p, reward_function=adjusted_reward)[0]
 
 
@@ -237,14 +188,11 @@ def unit_score(true: str, read: str) -> float | None:
     return 1.0 if _norm(true) == _norm(read) else 0.0
 
 
-def score(gold: Gold, table: Table, unit: str = "") -> Score:
-    """A reading against its gold grid; `unit` the unit the reading found ("" for none)."""
-    true = gold_cells(gold)
-    pred, header = reading_cells(table)
-    top = grits_top(np.array(cells_to_relspan_grid(true)), np.array(cells_to_relspan_grid(pred)))
+def score(true: Grid, read: Grid) -> Score:
+    """A reading's grid against its gold grid."""
+    t, p = grits_cells(true), grits_cells(read)
+    top = grits_top(np.array(cells_to_relspan_grid(t)), np.array(cells_to_relspan_grid(p)))
     con = grits_con(
-        np.array(cells_to_grid(true), dtype=object), np.array(cells_to_grid(pred), dtype=object)
+        np.array(cells_to_grid(t), dtype=object), np.array(cells_to_grid(p), dtype=object)
     )
-    return Score(
-        top[0], con[0], adjusted(true, gold.header, pred, header), unit_score(gold.unit, unit)
-    )
+    return Score(top[0], con[0], adjusted(true, read), unit_score(true.unit, read.unit))

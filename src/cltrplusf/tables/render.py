@@ -1,5 +1,5 @@
-"""A read table printed back as a grid of strings: one row per header line and per body row, in
-print order, in the table's own columns (`columns.place`)."""
+"""A read table printed back: as a grid of strings, one row per header line and per body row, in
+print order, in the table's own columns (`columns.place`); and as a `Grid` laid out as printed."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 from cltrplusf.config import TABLE_PHRASE_GAP
 from cltrplusf.tables.columns import place
-from cltrplusf.tables.model import Piece, Row, Table
+from cltrplusf.tables.model import Grid, GridCell, Piece, Row, Table
 from cltrplusf.tables.prior import PREVIOUS, year_back
 
 Rows = tuple[tuple[str, ...], ...]
@@ -93,3 +93,39 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
         placed_rows.append((min(row.lines, default=table.header_lines), printed))
     body = tuple(printed for _, printed in sorted(placed_rows, key=lambda pair: pair[0]))
     return head, body
+
+
+def _unfolded(table: Table, head: Rows, body: Rows) -> list[list[str]]:
+    """The grid as printed: previous years folded into columns past the printed width
+    (`prior.fold`) put back on a row of their own under their row; their headers dropped."""
+    width = 1 + max((c for line in place(table.lines, table.columns) for c in line), default=0)
+    out = [list(r[:width]) for r in head]
+    for r in body:
+        out.append(list(r[:width]))
+        extra = list(r[width : 2 * width])  # column j's previous year sits at width + j
+        if any(t.strip() for t in extra):
+            out.append(extra + [""] * (width - len(extra)))
+    return out
+
+
+def as_cells(rows: Sequence[Sequence[str]], header: int) -> tuple[GridCell, ...]:
+    """Grid rows as cells: in the first `header` rows, equal text side by side one spanning cell;
+    every other position a cell of its own."""
+    cells: list[GridCell] = []
+    for r, row in enumerate(rows):
+        c = 0
+        while c < len(row):
+            end = c + 1
+            if r < header and row[c].strip():
+                while end < len(row) and row[end] == row[c]:
+                    end += 1
+            cells.append(GridCell(r, c, row[c], 1, end - c))
+            c = end
+    return tuple(cells)
+
+
+def grid(table: Table) -> Grid:
+    """The table as printed (`grid_rows`, previous years unfolded), header text repeated over
+    columns one spanning cell."""
+    head, body = grid_rows(table)
+    return Grid(as_cells(_unfolded(table, head, body), len(head)), len(head))

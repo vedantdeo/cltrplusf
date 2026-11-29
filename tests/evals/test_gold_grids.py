@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections import Counter
 
 import pytest
-from gold import Gold, GoldCell
+from gold import Gold
 from gold_grids import (
     Candidate,
     above_lines,
@@ -17,6 +17,8 @@ from gold_grids import (
     pick,
     printed_lines,
 )
+
+from cltrplusf.tables.model import Grid, GridCell
 
 
 def _pool() -> list[Candidate]:
@@ -57,9 +59,9 @@ def test_choose_is_the_same_every_time() -> None:
 
 
 def test_merged_adds_new_tables_unlabelled_and_leaves_labelled_ones() -> None:
-    labelled = Gold("a.pdf", 1, 0, "tune", 1, (GoldCell(0, 0, "x"),))
+    labelled = Gold("a.pdf", 1, 0, "tune", Grid((GridCell(0, 0, "x"),), 1))
     got = merged([labelled], [("a.pdf", 1, 0), ("b.pdf", 2, 0)], "holdout")
-    assert got == [labelled, Gold("b.pdf", 2, 0, "holdout", 0, ())]
+    assert got == [labelled, Gold("b.pdf", 2, 0, "holdout", Grid((), 0))]
 
 
 def test_printed_lines_group_words_by_line_left_to_right() -> None:
@@ -78,13 +80,15 @@ def test_gold_html_merges_spans_and_marks_header_rows() -> None:
         1,
         0,
         "tune",
-        1,
-        (
-            GoldCell(0, 0, ""),
-            GoldCell(0, 1, "2025", cols=2),
-            GoldCell(1, 0, "Cash"),
-            GoldCell(1, 1, "1"),
-            GoldCell(1, 2, "2"),
+        Grid(
+            (
+                GridCell(0, 0, ""),
+                GridCell(0, 1, "2025", cols=2),
+                GridCell(1, 0, "Cash"),
+                GridCell(1, 1, "1"),
+                GridCell(1, 2, "2"),
+            ),
+            1,
         ),
     )
     assert gold_html(gold) == (
@@ -128,5 +132,5 @@ def test_a_word_straddling_the_box_top_is_above_and_one_beside_the_box_is_marked
 
 
 def test_gold_html_states_the_unit_above_the_grid() -> None:
-    gold = Gold("a.pdf", 1, 0, "tune", 0, (GoldCell(0, 0, "Cash"),), "(₹ in crore)")
+    gold = Gold("a.pdf", 1, 0, "tune", Grid((GridCell(0, 0, "Cash"),), 0, "(₹ in crore)"))
     assert gold_html(gold).startswith("<p>Unit: (₹ in crore)</p><table>")

@@ -144,8 +144,8 @@ def reading_fingerprint() -> str:
     `tables` module and every `TABLE_` setting."""
     from cltrplusf import config
     from cltrplusf.tables import (
+        bands,
         columns,
-        grid,
         header,
         lines,
         model,
@@ -156,7 +156,7 @@ def reading_fingerprint() -> str:
         text,
     )
 
-    modules = (columns, grid, header, lines, model, nest, prior, render, rows, text)
+    modules = (bands, columns, header, lines, model, nest, prior, render, rows, text)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
     return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]
