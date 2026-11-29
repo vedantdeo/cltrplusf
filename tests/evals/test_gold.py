@@ -16,6 +16,7 @@ from gold import (
     as_cells,
     read_gold,
     reading_cells,
+    unit_score,
     write_gold,
 )
 from grits import Cell
@@ -169,3 +170,33 @@ def test_the_gold_file_on_disk_is_in_canonical_order(tmp_path: Path) -> None:
     copy = tmp_path / "grids.json"
     write_gold(read_gold(GOLD), copy)
     assert copy.read_text() == GOLD.read_text(), "grids.json is not in canonical order"
+
+
+@pytest.mark.parametrize(
+    ("true", "read", "expected"),
+    [
+        pytest.param("(₹ in crore)", "(₹ in crore)", 1.0, id="the unit as printed"),
+        pytest.param("(₹ in crore)", "(₹  in crore)", 1.0, id="spacing aside"),
+        pytest.param("(₹ in crore)", "(₹ in lakh)", 0.0, id="another unit"),
+        pytest.param("(₹ in crore)", "", 0.0, id="no unit read"),
+        pytest.param("", "(₹ in crore)", None, id="a table stating none is not scored"),
+    ],
+)
+def test_unit_score(true: str, read: str, expected: float | None) -> None:
+    assert unit_score(true, read) == expected
+
+
+def test_a_tables_unit_is_kept_in_its_place(tmp_path: Path) -> None:
+    path = tmp_path / "grids.json"
+    gold = Gold("a.pdf", 1, 0, "tune", 1, (GoldCell(0, 0, "x"),), "(₹ in crore)")
+    write_gold([gold], path)
+    assert list(json.loads(path.read_text())["tables"][0]) == [
+        "name",
+        "page",
+        "table",
+        "split",
+        "header",
+        "unit",
+        "cells",
+    ]
+    assert read_gold(path) == [gold]

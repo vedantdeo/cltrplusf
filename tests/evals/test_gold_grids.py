@@ -125,3 +125,8 @@ def test_a_word_straddling_the_box_top_is_above_and_one_beside_the_box_is_marked
     ]
     assert above_lines(words, box, top=40.0) == ["(₹@519  crore)@532"]
     assert box_lines(words, box) == ["Total@70  5†@540"]
+
+
+def test_gold_html_states_the_unit_above_the_grid() -> None:
+    gold = Gold("a.pdf", 1, 0, "tune", 0, (GoldCell(0, 0, "Cash"),), "(₹ in crore)")
+    assert gold_html(gold).startswith("<p>Unit: (₹ in crore)</p><table>")

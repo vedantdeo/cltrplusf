@@ -1,5 +1,5 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header",
  "tables": [
   {
    "name": "annual/AXISBANK-FY26.pdf",
@@ -10160,116 +10160,144 @@
    "page": 292,
    "table": 1,
    "split": "tune",
-   "header": 0,
-   "unit": "",
+   "header": 1,
+   "unit": "(₹ in Crores)",
    "cells": [
     {
      "row": 0,
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "14."
+     "text": ""
     },
     {
      "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31st March, 2026 (₹ in Crores)"
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31st March, 2025 (₹ in Crores)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "14."
+    },
+    {
+     "row": 1,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Bank Balances other than cash and cash equivalents"
     },
     {
-     "row": 0,
+     "row": 1,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 0,
+     "row": 1,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Earmarked balances*"
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "268.66"
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "264.84"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "In deposit accounts**"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "2096.67"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "3127.52"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "TOTAL"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "2365.33"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 3,
      "rows": 1,
      "cols": 1,

@@ -27,7 +27,8 @@ RULE = (
     "brackets on their own row as printed; figures set apart under one heading only to show "
     "items and their subtotal (offset columns) one column; the unit governing the table's "
     "figures, printed in its box, just above it or in its page's heading, the table's unit, not "
-    "a cell"
+    "a cell; a box printing no header of its own, continuing the columns of the table above it, "
+    "that table's header"
 )
 
 Key = tuple[str, int, int]
