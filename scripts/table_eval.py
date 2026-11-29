@@ -28,6 +28,7 @@ from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed, upright
 from cltrplusf.tables import Cell, Row, Table, lines, read_table
+from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
@@ -231,7 +232,7 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
     """One table's record: where it is, and every count `samples.COUNTS` names."""
     printed, lost = kept(t)
     tested, ok = totals(t)
-    head, body = grid_rows(t, cells)
+    head, body = grid_rows(t)
     values, figures, words_in = mixed_cells(t)
     columns, piled, headless = header_columns(head, body)
     words, words_lost = kept_words(t)
@@ -255,6 +256,7 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
         "columns": columns,
         "piled": piled,
         "headless": headless,
+        "disagree": int(docling_disagrees(t.columns, cells)),
     }
     return record
 
@@ -272,6 +274,7 @@ def report(records: list[Record], unread: int) -> None:
     print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
     for what in ("mixed figures", "mixed words"):
         print(f"value cells {what}: {tally[what]}/{tally['values']} ({tally[what] / values:.2%})")
+    print(f"tables whose columns Docling counts otherwise: {tally['disagree']}/{len(records)}")
     for what in ("piled", "headless"):
         print(
             f"value columns {what}: {tally[what]}/{tally['columns']} ({tally[what] / columns:.2%})"

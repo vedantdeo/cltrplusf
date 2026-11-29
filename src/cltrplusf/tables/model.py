@@ -10,6 +10,7 @@ Box = tuple[float, float, float, float]  # left, top, right, bottom on the page 
 Checked = Literal["sum", "layout"]
 Kind = Literal["figures", "text"]
 Span = tuple[int, int]  # table lines [start, end)
+Extent = tuple[float, float]  # left and right on the page
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,8 @@ class Table:
 
     `kind` is "text" for a table printing a value on fewer than `TABLE_TEXT_SHARE` of its rows,
     read flat by Docling's rows. `blocks` holds the header lines of each block: the first is the
-    table's header, the rest header lines printed mid-table, each opening a block of rows."""
+    table's header, the rest header lines printed mid-table, each opening a block of rows; `columns`
+    each column's left and right, the label column first (`columns.detect`)."""
 
     page: int
     box: Box
@@ -78,6 +80,7 @@ class Table:
     root: Row
     kind: Kind = "figures"
     blocks: list[Span] = field(default_factory=list[Span])
+    columns: list[Extent] = field(default_factory=list[Extent])
 
     @property
     def header(self) -> list[list[Piece]]:

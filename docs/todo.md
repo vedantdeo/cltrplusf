@@ -100,6 +100,11 @@ is its ranked list).
 21. **Second signal for wrap joins**: row pitch, and "no token in any numeric column" as a
     continuation candidate; log where it disagrees with the word rules (report #13).
 22. **Two readers agree** (Tabula `isTabular`): flag tables where Docling's grid and ours disagree
+    2026-11-29, Vedant: built as `tables.columns`; Docling's columns only a check (`disagree`).
+    Stage A (columns, placement, label edge without Docling) on verify: headless 2,187 to 1,579,
+    mixed words 7,800 to 3,851, mixed figures 1,727 to 1,559, piled 715 to 675; holdout all down.
+    Next: B, header lines by the two-level rule and one collapsed label per column; C, ranges and
+    unit-only labels in the metrics. Composite pages (ITC FY24 p349) stay Docling's to split.
     on rows or columns.
 
 ## Found in the training additions (Kotak, Canara)

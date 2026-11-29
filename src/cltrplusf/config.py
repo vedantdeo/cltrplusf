@@ -123,6 +123,12 @@ FILED_READER = "line_rows"  # how a filed PDF's tables are re-rowed: "line_rows"
 TABLE_LINE_GAP = 0.5  # a word this many line heights below a line's middle starts the next line
 TABLE_BAND_GAP = 4.0  # figures whose right edges sit this close in points print in one column
 TABLE_BAND_MIN_LINES = 2  # a figure column prints on at least this many lines
+TABLE_GUTTER_SHARE = (
+    0.1  # a column gutter: an x-range at most this share of body lines print across
+)
+TABLE_GUTTER_MIN = (
+    0.5  # in line heights: a narrower gutter splits columns only where the header gaps too
+)
 TABLE_PHRASE_GAP = 1.5  # in line heights: a wider gap inside a line separates columns
 TABLE_INDENT_STEP = 6.0  # points of indent that put one row under another
 TABLE_SAME_INDENT = 1.5  # points within which two lines start at one indent

@@ -146,7 +146,7 @@ def with_tables(
         if found is None:
             tables.append(table)
             continue
-        head, rebuilt = render.grid_rows(found, cells)
+        head, rebuilt = render.grid_rows(found)
         kept = start + len(head)
         tables.append(
             replace(

@@ -143,7 +143,7 @@ def test_with_the_note_previous_years_are_columns_whose_totals_add_up(tmp_path: 
     for columns in ({1, 2}, {4, 5}):
         parts = [years(r, columns) for r in table.rows[:2]]
         assert adds_up(parts, years(total, columns)) is True, columns
-    head, body = grid_rows(table, _cells())
+    head, body = grid_rows(table)
     assert head == (
         (
             "Particulars",

@@ -1,5 +1,5 @@
 """A read table printed back as a grid of strings: one row per header line and per body row, in
-print order, columns numbered as `grid.placed` numbers them."""
+print order, in the table's own columns (`columns.place`)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import re
 from collections.abc import Sequence
 
 from cltrplusf.config import TABLE_PHRASE_GAP
-from cltrplusf.tables.grid import placed
-from cltrplusf.tables.model import Cell, Piece, Table
+from cltrplusf.tables.columns import place
+from cltrplusf.tables.model import Piece, Table
 from cltrplusf.tables.prior import PREVIOUS, year_back
 
 Rows = tuple[tuple[str, ...], ...]
@@ -62,11 +62,11 @@ def _year_back(lines: Rows, width: int, total: int) -> Rows:
     return tuple(out)
 
 
-def grid_rows(table: Table, cells: Sequence[Cell]) -> tuple[Rows, Rows]:
+def grid_rows(table: Table) -> tuple[Rows, Rows]:
     """The table's header rows, and its body rows with each block's header lines where they print;
     a body row holds its label in column 0 and each cell in its own column. Columns past the
     printed ones hold previous years folded from brackets (`prior.fold`), headed a year back."""
-    columns = placed(table.lines, cells)
+    columns = place(table.lines, table.columns)
     width = 1 + max((c for line in columns for c in line), default=0)
     total = max([width] + [1 + max(r.cells, default=0) for r in table.rows])
     head = tuple(_line_row(table.lines[i], columns[i], width) for i in range(table.header_lines))

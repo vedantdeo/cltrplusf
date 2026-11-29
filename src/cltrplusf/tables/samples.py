@@ -33,10 +33,12 @@ COUNTS = (
     "columns",
     "piled",
     "headless",
+    "disagree",
 )
 FAILURES: dict[
     str, tuple[str, str | None]
 ] = {  # a metric's failures: a count, or a total less passes
+    "disagree": ("disagree", None),
     "headless": ("headless", None),
     "mixed-figures": ("mixed figures", None),
     "mixed-words": ("mixed words", None),

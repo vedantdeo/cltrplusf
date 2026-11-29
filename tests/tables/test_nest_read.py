@@ -364,7 +364,7 @@ def _grid(
     words = filed.read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
     table = read_table(1, (50, 70, 310, 215), cells, words)
     assert table is not None
-    return grid_rows(table, cells)
+    return grid_rows(table)
 
 
 def test_a_table_prints_its_header_then_a_row_per_body_row(tmp_path: Path) -> None:
@@ -403,7 +403,7 @@ def _narrow(header: Sequence[tuple[float, float, str]], tmp_path: Path) -> Rows:
             id="dates printed close together keep a column each",
         ),
         pytest.param(
-            [(160.0, 712.0, "Quarter ended"), (150.0, 700.0, "30.9.26")],
+            [(150.0, 712.0, "Quarter ended"), (150.0, 700.0, "30.9.26")],
             ("", "Quarter ended", "Quarter ended", ""),
             id="a phrase over two columns prints whole in each",
         ),
@@ -425,7 +425,7 @@ def test_a_row_of_words_under_no_label_keeps_its_columns(tmp_path: Path) -> None
     table = _read(tmp_path)  # a body row of dates and no label, as an OCR'd header can leave
     dates = Row("31.12.2024 31.12.2023", {1: "31.12.2024", 2: "31.12.2023"}, {}, 200.0, False, [1])
     table.rows.insert(0, dates)
-    _, body = grid_rows(table, _CELLS)
+    _, body = grid_rows(table)
     assert body[0] == ("", "31.12.2024", "31.12.2023"), body
 
 
@@ -453,3 +453,22 @@ def test_the_reading_fingerprint_follows_the_currencies(
     fewer.write_text("INR\n")
     monkeypatch.setattr(quality, "CURRENCIES", fewer)
     assert reading_fingerprint() != before, "a currency list changed leaves runs current"
+
+
+def test_a_table_of_values_with_no_label_column_is_one_of_figures(tmp_path: Path) -> None:
+    from cltrplusf import filed
+
+    printed = [
+        (427.0, 700.0, "As at"),
+        (533.0, 700.0, "As at"),
+        (379.0, 688.0, "31st March, 2025"),
+        (487.0, 688.0, "31st March, 2024"),
+        (423.0, 670.0, "178.24"),
+        (526.0, 670.0, "206.85"),
+        (418.0, 658.0, "4311.58"),
+        (522.0, 658.0, "4282.70"),
+    ]
+    words = filed.read_words(printed_pdf(tmp_path / "v.pdf", printed), [1])[1]
+    table = read_table(1, (370.0, 80.0, 570.0, 140.0), [], words)
+    assert table is not None
+    assert (table.kind, table.header_lines) == ("figures", 2), table.lines

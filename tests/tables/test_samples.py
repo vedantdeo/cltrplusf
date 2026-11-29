@@ -39,6 +39,7 @@ def _record(name: str, page: int, table: int, **counts: int) -> Record:
         ("mixed-words", {"values": 9, "mixed_figures": 3, "mixed_words": 1}, 1),
         ("piled", {"columns": 4, "piled": 2, "headless": 1}, 2),
         ("headless", {"columns": 4, "piled": 2, "headless": 1}, 1),
+        ("disagree", {"disagree": 1}, 1),
         ("totals", {"tested": 5, "ok": 2}, 3),
         ("words", {"words": 10, "words_lost": 1}, 1),
         ("signs", {"signs": 10, "signs_lost": 2}, 2),

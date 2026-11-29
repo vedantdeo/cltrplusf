@@ -13,10 +13,10 @@ from docling_core.types.doc.items.table.table import TableItem
 
 from cltrplusf import filed, line_rows
 from cltrplusf.config import TABLE_TEXT_SHARE
-from cltrplusf.tables.grid import placed
+from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, header_rows, label_right, one_phrase
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
-from cltrplusf.tables.model import Box, Cell, Piece, Row, Table
+from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import rows_of
@@ -43,19 +43,31 @@ def read_table(
     lines = lines_in(box, words, glyphs)
     if not lines:
         return None
-    edge = label_right(cells, lines, box[0])
-    columns = placed(lines, cells)
+    found = label_right(lines)
+    edge = label_edge(lines, box) if found is None else found
     n = header_rows(lines, edge)
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
-    below = [r for r in rows_of(lines[m:], columns[m:], edge) if 0 in r.cells]  # labelled rows
-    width = 1 + max((c for line in columns for c in line), default=0) if prior_in_brackets else 0
+    flat = detect(lines, m, box, edge, flat=True)
+    flat_at = place(lines, flat)
     if n is None:
-        return _text_table(page, box, lines, columns, at, m, edge, width)
-    table = _figures_table(page, box, lines, columns, n, edge, width)
+        return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+    labelled = place(lines, detect(lines, m, box, edge))  # the label column to `edge`
+    below = [r for r in rows_of(lines[m:], labelled[m:], edge) if 0 in r.cells]
+    if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge)):
+        below = []  # a body with no label column is a table of figures
+    heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
+    skip = [i for a, b in heads for i in range(a, b)]
+    spans = detect(lines, n, box, edge, skip)
+    table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets)
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
-        return _text_table(page, box, lines, columns, at, m, edge, width)
+        return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
     return table
+
+
+def _width(columns: Sequence[Sequence[int]], prior: bool) -> int:
+    """With previous years in brackets, where their columns start; else 0, folding nothing."""
+    return 1 + max((c for line in columns for c in line), default=0) if prior else 0
 
 
 def _sums(node: Row) -> bool:
@@ -67,12 +79,15 @@ def _figures_table(
     page: int,
     box: Box,
     lines: list[list[Piece]],
-    columns: list[list[int]],
+    spans: list[Extent],
     n: int,
+    heads: list[tuple[int, int]],
     edge: float,
-    prior_width: int = 0,
+    prior: bool = False,
 ) -> Table:
-    blocks = [(0, n)] + [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
+    columns = place(lines, spans)
+    prior_width = _width(columns, prior)
+    blocks = [(0, n), *heads]
     pairs = zip(blocks, blocks[1:], strict=False)
     leads = [n] + [_lead(lines, edge, end, head) for (_, end), (head, _) in pairs]
     rows: list[Row] = []
@@ -94,7 +109,7 @@ def _figures_table(
             titles[-1].children = tree  # the block's title holds every row of the block
             tree = titles
         root.children.extend(tree)
-    return Table(page, box, lines, n, edge, rows, root, "figures", blocks)
+    return Table(page, box, lines, n, edge, rows, root, "figures", blocks, spans)
 
 
 def _lead(lines: Sequence[Sequence[Piece]], edge: float, floor: int, head: int) -> int:
@@ -109,17 +124,19 @@ def _text_table(
     page: int,
     box: Box,
     lines: list[list[Piece]],
+    spans: list[Extent],
     columns: list[list[int]],
     at: list[int],
     n: int,
     edge: float,
-    prior_width: int = 0,
+    prior: bool = False,
 ) -> Table:
     rows = text_rows(lines[n:], columns[n:], at[n:], edge, first=n)
+    prior_width = _width(columns, prior)
     if prior_width:
         rows = fold(rows, prior_width)
     root = Row("", {}, {}, 0.0, False, [], children=list(rows))
-    return Table(page, box, lines, n, edge, rows, root, "text", [(0, n)])
+    return Table(page, box, lines, n, edge, rows, root, "text", [(0, n)], spans)
 
 
 def reading_fingerprint() -> str:
@@ -127,6 +144,7 @@ def reading_fingerprint() -> str:
     `tables` module, the currencies `quality` reads and every `TABLE_` setting."""
     from cltrplusf import config
     from cltrplusf.tables import (
+        columns,
         grid,
         header,
         lines,
@@ -139,7 +157,7 @@ def reading_fingerprint() -> str:
         text,
     )
 
-    modules = (grid, header, lines, model, nest, prior, quality, render, rows, text)
+    modules = (columns, grid, header, lines, model, nest, prior, quality, render, rows, text)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
     source += quality.CURRENCIES.read_text()
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))

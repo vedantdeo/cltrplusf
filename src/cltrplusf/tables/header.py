@@ -4,12 +4,11 @@ section labels printed right above the body."""
 from __future__ import annotations
 
 import re
-import statistics
 from collections.abc import Sequence
 
-from cltrplusf.config import TABLE_PHRASE_GAP
+from cltrplusf.config import TABLE_BAND_GAP, TABLE_BAND_MIN_LINES, TABLE_PHRASE_GAP
 from cltrplusf.printed import is_figure
-from cltrplusf.tables.model import Cell, Piece
+from cltrplusf.tables.model import Piece
 
 _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
 _YEAR = re.compile(r"^(?:FY\s?)?(?:19|20)\d{2}(?:[-–/]\d{2,4})?$", re.I)
@@ -92,15 +91,58 @@ def one_phrase(line: Sequence[Piece], label_right: float) -> bool:
     )
 
 
-def label_right(cells: Sequence[Cell], lines: Sequence[Sequence[Piece]], left: float) -> float:
-    """The right edge of the label column: Docling's first column by its cells' median right edge,
-    widened up to the first printed value column; `left` when Docling has no first column."""
-    rights = [c.box[2] for c in cells if c.box and c.col == 0 and c.col_end == 1 and c.text.strip()]
-    edge = statistics.median_high(rights) if rights else left
-    starts = [
-        p.box[0] for line in lines for p in line if value(p) and len(re.sub(r"\D", "", p.text)) >= 3
-    ]
-    return max(edge, min(starts) - 1) if starts else edge
+def _phrases(line: Sequence[Piece]) -> list[list[Piece]]:
+    """A line's pieces in phrases: neighbours apart by at most `TABLE_PHRASE_GAP` line heights."""
+    height = max((p.box[3] - p.box[1] for p in line), default=1.0) or 1.0
+    out: list[list[Piece]] = []
+    for p in sorted(line, key=lambda p: p.box[0]):
+        if out and p.box[0] - out[-1][-1].box[2] <= TABLE_PHRASE_GAP * height:
+            out[-1].append(p)
+        else:
+            out.append([p])
+    return out
+
+
+_JOINS = re.compile(r"^(?:to|and|&|at|[-–—])$", re.I)  # "33.79% to 36.25%", "₹ 549.31 at ..."
+_SIGNS = re.compile(r"^(?:₹|Rs\.?|[A-Z]{3})$")
+
+
+def _value_phrase(phrase: Sequence[Piece]) -> bool:
+    """A phrase of values alone: values, dashes, currency signs, dates and years, and the words
+    joining them."""
+    return all(_value_part(p.text.strip()) for p in phrase)
+
+
+def _value_part(text: str) -> bool:
+    if is_figure(_SPACED_SEP.sub("", text)):
+        return True  # a value, a date or a year
+    return bool(_JOINS.match(text) or _SIGNS.match(text))
+
+
+def label_right(lines: Sequence[Sequence[Piece]]) -> float | None:
+    """The right edge of the label column: just left of the leftmost printed column of values, a
+    column being figures of three digits or more, in phrases of values alone, whose right edges
+    line up within `TABLE_BAND_GAP` on `TABLE_BAND_MIN_LINES` lines or more (else the leftmost
+    such figure); None when none prints. A figure in a phrase with words (units held, a rate, a
+    face value inside a label) is not a value column's."""
+    found = sorted(
+        (p.box[2], p.box[0])
+        for line in lines
+        for phrase in _phrases(line)
+        if _value_phrase(phrase)
+        for p in phrase
+        if value(p) and len(re.sub(r"\D", "", p.text)) >= 3
+    )
+    if not found:
+        return None
+    groups: list[list[tuple[float, float]]] = []
+    for right, left in found:
+        if groups and right - groups[-1][-1][0] <= TABLE_BAND_GAP:
+            groups[-1].append((right, left))
+        else:
+            groups.append([(right, left)])
+    columns = [g for g in groups if len(g) >= TABLE_BAND_MIN_LINES]
+    return min(left for g in (columns or groups) for _, left in g) - 1
 
 
 def header_rows(lines: Sequence[Sequence[Piece]], label_right: float) -> int | None:
@@ -109,9 +151,14 @@ def header_rows(lines: Sequence[Sequence[Piece]], label_right: float) -> int | N
     n = next((i for i, line in enumerate(lines) if body_line(line, label_right)), None)
     if n is None:
         return None
-    while n and one_phrase(lines[n - 1], label_right):
+    while n and one_phrase(lines[n - 1], label_right) and not _names_periods(lines[n - 1]):
         n -= 1
     return n
+
+
+def _names_periods(line: Sequence[Piece]) -> bool:
+    """Whether a line names two periods or more, as column headings do and a row label never."""
+    return sum(_PERIOD.search(p.text.strip()) is not None for p in line) >= 2
 
 
 _PERIOD = re.compile(

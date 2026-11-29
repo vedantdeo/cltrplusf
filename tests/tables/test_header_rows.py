@@ -12,7 +12,7 @@ from cltrplusf.tables.header import (
     label_right,
     one_phrase,
 )
-from cltrplusf.tables.model import Cell, Piece
+from cltrplusf.tables.model import Piece
 from cltrplusf.tables.rows import Line, read_line, rows_of, wrap
 from cltrplusf.testing import piece
 
@@ -88,11 +88,96 @@ def test_one_phrase(line: list[Piece], expected: bool) -> None:
     assert one_phrase(line, EDGE) is expected
 
 
-def test_label_right_reaches_the_first_value_column() -> None:
-    cells = [Cell("21.", 0, 0, 1, 1, (0, 0, 10, 8)), Cell("x", 1, 0, 2, 1, (0, 9, 12, 17))]
-    lines = [[piece("Provision", 15, 50), piece("2,211", 120, 140)]]
-    assert label_right(cells, lines, 0.0) == 119.0
-    assert label_right([], [[piece("Note", 0, 20)]], 5.0) == 5.0
+@pytest.mark.parametrize(
+    ("lines", "edge"),
+    [
+        pytest.param(
+            [[piece("Provision", 15, 50), piece("2,211", 120, 140)]],
+            119.0,
+            id="just left of the first value",
+        ),
+        pytest.param(
+            [
+                [piece("Cost", 15, 30), piece("2,211", 120, 140)],
+                [piece("Tax", 15, 30), piece("1,050", 100, 140)],
+            ],
+            99.0,
+            id="the leftmost value on any line",
+        ),
+        pytest.param(
+            [[piece("Note", 0, 20), piece("12", 60, 70)]], None, id="two digits are no value"
+        ),
+        pytest.param(
+            [
+                [
+                    piece("58,000", 10, 40),
+                    piece("7.77%", 45, 60),
+                    piece("Bonds", 65, 90),
+                    piece("–", 120, 125),
+                    piece("581.89", 150, 175),
+                ]
+            ],
+            149.0,
+            id="figures in a phrase with words are not a value column's",
+        ),
+        pytest.param(
+            [
+                [
+                    piece("Loan", 15, 30),
+                    piece("2,211", 100, 140),
+                    piece("Repaid in 12 instalments", 200, 300),
+                ]
+            ],
+            99.0,
+            id="a value apart from its words, a column of text after it",
+        ),
+        pytest.param(
+            [[piece("Particulars", 0, 40), piece("2025", 90, 110)]], None, id="a year is no value"
+        ),
+        pytest.param(
+            [
+                [piece("Cost", 15, 30), piece("2,211", 100, 140)],
+                [piece("Tax", 15, 30), piece("1,050", 110, 140)],
+                [piece("401", 10, 25)],
+            ],
+            99.0,
+            id="a stray figure is no column: the leftmost figures lined up on two lines",
+        ),
+        pytest.param(
+            [
+                [
+                    piece("Price:", 15, 40),
+                    piece("₹", 454, 458),
+                    piece("549.31", 460, 485),
+                    piece("at", 488, 495),
+                    piece("01.07.2021", 497, 540),
+                ],
+                [
+                    piece("₹", 454, 458),
+                    piece("549.31", 460, 485),
+                    piece("at", 488, 495),
+                    piece("05.10.2020", 497, 540),
+                ],
+            ],
+            459.0,
+            id="a value with its currency, a date and a joining word",
+        ),
+        pytest.param(
+            [
+                [
+                    piece("Volatility:", 15, 60),
+                    piece("133.79%", 465, 500),
+                    piece("to", 503, 510),
+                    piece("136.25%", 513, 548),
+                ]
+            ],
+            464.0,
+            id="a range of values",
+        ),
+    ],
+)
+def test_label_right(lines: list[list[Piece]], edge: float | None) -> None:
+    assert label_right(lines) == edge, lines
 
 
 _TABLE = [
@@ -110,6 +195,16 @@ _TABLE = [
 
 def test_header_rows_stop_at_the_first_value_line_less_its_section_label() -> None:
     assert header_rows(_TABLE, EDGE) == 2
+
+
+def test_header_rows_never_take_a_line_naming_two_periods_for_a_label() -> None:
+    lines = [
+        [piece("(₹ in crore)", 200, 240)],
+        [piece("As at 31 March 2026", 20, 45), piece("As at 31 March 2025", 50, 75)],
+        [piece("Contribution", 0, 40)],
+        [piece("Pension", 0, 30), piece("1,090.08", 150, 170), piece("956.91", 200, 220)],
+    ]
+    assert header_rows(lines, EDGE) == 2
 
 
 def test_a_table_printing_no_value_has_no_header_to_find() -> None:
