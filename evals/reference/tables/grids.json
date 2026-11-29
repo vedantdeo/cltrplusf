@@ -1,13 +1,182 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; a unit note printed with the table, in its box or just above it, a header cell over the column it is printed over",
  "tables": [
   {
    "name": "annual/AXISBANK-FY26.pdf",
    "page": 428,
    "table": 2,
    "split": "holdout",
-   "header": 0,
-   "cells": []
+   "header": 2,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(₹ in Thousands)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "As on 31-03-2026"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "As on 31-03-2025"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "I."
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest on deposits"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "565,441,071"
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "539,016,849"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "II."
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest on Reserve Bank of India/Inter-bank borrowings"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "15,803,236"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "20,559,565"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "III."
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Others"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "128,597,633"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "123,715,798"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "TOTAL"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "709,841,940"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "683,292,212"
+    }
+   ]
   },
   {
    "name": "annual/AXISBANK-FY26.pdf",
@@ -31,7 +200,120 @@
    "table": 0,
    "split": "tune",
    "header": 0,
-   "cells": []
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "6."
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(a)"
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Amount spent on CSR Projects (both Ongoing Project and other than Ongoing Project):"
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "₹ 20.32 crore"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(b)"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Amount spent in Administrative Overheads"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "₹ 5.53 crore"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(c)"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Amount spent on Impact Assessment, if applicable"
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "Nil"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(d)"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Total amount spent for the financial Year [(a)+(b)+(c)] (‘spent’ as clarified by MCA FAQ dated 25 August 2021)"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "₹ 25.85 crore"
+    }
+   ]
   },
   {
    "name": "annual/BAJAJ-AUTO-FY24.pdf",
@@ -54,8 +336,149 @@
    "page": 359,
    "table": 0,
    "split": "holdout",
-   "header": 0,
-   "cells": []
+   "header": 2,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 2,
+     "text": "Year ended"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "31 March 2026"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "31 March 2025"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Balance as at beginning of the year"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "301"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "338"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additional cost capitalized during the year"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "136"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "114"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Deduction on account of cost amortized during the year"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(111)"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "(151)"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Translation exchange differences"
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "2"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Balance as at end of the year"
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "328"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "301"
+    }
+   ]
   },
   {
    "name": "annual/HCLTECH-FY26.pdf",
@@ -78,8 +501,1269 @@
    "page": 320,
    "table": 0,
    "split": "tune",
-   "header": 0,
-   "cells": []
+   "header": 2,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(₹ in ‘000)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Schedule"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at March 31, 2025"
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at March 31, 2024"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "VI."
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Amalgamation Reserve - II"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(139,470,590)"
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions / (deductions) on amalgamation"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (1)"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(139,470,590)"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (6)"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(139,470,590)"
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(139,470,590)"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "VII."
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Capital Reserve"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "97,941,784"
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "56,275,415"
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions on amalgamation"
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (1)"
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "414"
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions during the year"
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (6)"
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "5,069,983"
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "41,665,955"
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 10,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "103,011,767"
+    },
+    {
+     "row": 10,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "97,941,784"
+    },
+    {
+     "row": 11,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "VIII."
+    },
+    {
+     "row": 11,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Investment Reserve Account"
+    },
+    {
+     "row": 11,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 12,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 12,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 12,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 12,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "5,294,222"
+    },
+    {
+     "row": 12,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 13,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 13,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions during the year"
+    },
+    {
+     "row": 13,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 13,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 13,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "5,294,222"
+    },
+    {
+     "row": 14,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 14,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Deductions during the year"
+    },
+    {
+     "row": 14,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (6)"
+    },
+    {
+     "row": 14,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(5,294,222)"
+    },
+    {
+     "row": 14,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 15,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 15,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 15,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "5,294,222"
+    },
+    {
+     "row": 16,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "IX."
+    },
+    {
+     "row": 16,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Investment Fluctuation Reserve"
+    },
+    {
+     "row": 16,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 16,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 16,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 17,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 17,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 17,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 17,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "50,320,000"
+    },
+    {
+     "row": 17,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "37,010,000"
+    },
+    {
+     "row": 18,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 18,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions on amalgamation"
+    },
+    {
+     "row": 18,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (1)"
+    },
+    {
+     "row": 18,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 18,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "9,530,000"
+    },
+    {
+     "row": 19,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 19,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions during the year"
+    },
+    {
+     "row": 19,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (6)"
+    },
+    {
+     "row": 19,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "5,294,222"
+    },
+    {
+     "row": 19,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "3,780,000"
+    },
+    {
+     "row": 20,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 20,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 20,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 20,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "55,614,222"
+    },
+    {
+     "row": 20,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "50,320,000"
+    },
+    {
+     "row": 21,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "X."
+    },
+    {
+     "row": 21,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Foreign Currency Translation Reserve"
+    },
+    {
+     "row": 21,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 21,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 21,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 22,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 22,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 22,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 22,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "8,801,080"
+    },
+    {
+     "row": 22,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "7,788,451"
+    },
+    {
+     "row": 23,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 23,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions during the year"
+    },
+    {
+     "row": 23,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 23,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,938,330"
+    },
+    {
+     "row": 23,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,012,629"
+    },
+    {
+     "row": 24,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 24,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 24,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (6)"
+    },
+    {
+     "row": 24,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "10,739,410"
+    },
+    {
+     "row": 24,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "8,801,080"
+    },
+    {
+     "row": 25,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "XI."
+    },
+    {
+     "row": 25,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Cash Flow Hedge Reserve"
+    },
+    {
+     "row": 25,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 25,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 25,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 26,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 26,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 26,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 26,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "8,403,145"
+    },
+    {
+     "row": 26,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(922,314)"
+    },
+    {
+     "row": 27,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 27,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions on amalgamation"
+    },
+    {
+     "row": 27,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (1)"
+    },
+    {
+     "row": 27,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 27,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "9,370,530"
+    },
+    {
+     "row": 28,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 28,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Deductions during the year"
+    },
+    {
+     "row": 28,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 28,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(8,730,454)"
+    },
+    {
+     "row": 28,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(45,071)"
+    },
+    {
+     "row": 29,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 29,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 29,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18 (6)"
+    },
+    {
+     "row": 29,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(327,309)"
+    },
+    {
+     "row": 29,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "8,403,145"
+    },
+    {
+     "row": 30,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "XII."
+    },
+    {
+     "row": 30,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "AFS Reserve"
+    },
+    {
+     "row": 30,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 30,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 30,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 31,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 31,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening balance"
+    },
+    {
+     "row": 31,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 31,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 31,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 32,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 32,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Additions during the year"
+    },
+    {
+     "row": 32,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 32,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "6,168,095"
+    },
+    {
+     "row": 32,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 33,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 33,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Closing balance"
+    },
+    {
+     "row": 33,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "18(6)"
+    },
+    {
+     "row": 33,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "6,168,095"
+    },
+    {
+     "row": 33,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 34,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "XIII."
+    },
+    {
+     "row": 34,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Balance in Profit and Loss Account"
+    },
+    {
+     "row": 34,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 34,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,648,224,221"
+    },
+    {
+     "row": 34,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,395,798,306"
+    },
+    {
+     "row": 35,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 35,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Total"
+    },
+    {
+     "row": 35,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 35,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "4,968,542,229"
+    },
+    {
+     "row": 35,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "4,368,333,979"
+    }
+   ]
   },
   {
    "name": "annual/HDFCBANK-FY25.pdf",
@@ -102,8 +1786,65 @@
    "page": 25,
    "table": 0,
    "split": "tune",
-   "header": 0,
-   "cells": []
+   "header": 1,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Manner of holding shares i.e. Demat (NSDL or CDSL) or Physical"
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Your User ID is:"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "For Members who hold shares in demat account with NSDL"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "8 Character DP ID followed by 8 Digit Client ID For example, if DP ID is IN300*** and Client ID is 12****** then User ID is IN300***12******"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "For Members who hold shares in demat account with CDSL"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "16 Digit Beneficiary ID For example, if Beneficiary ID is 12************** then User ID is 12**************"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "For Members who hold shares in Physical Form"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "EVEN Number followed by Folio Number registered with the company For example, if folio number is 001*** and EVEN is 129550 then User ID is 129550001***"
+    }
+   ]
   },
   {
    "name": "annual/ICICIBANK-FY24.pdf",
@@ -126,8 +1867,226 @@
    "page": 244,
    "table": 3,
    "split": "holdout",
-   "header": 0,
-   "cells": []
+   "header": 3,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 2,
+     "text": "(In ₹ crore, except as stated otherwise)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 2,
+     "cols": 1,
+     "text": "Name of the shareholder"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 2,
+     "text": "As at March 31, 2026"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 2,
+     "text": "As at March 31, 2025"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Number of shares"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Amount"
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "Number of shares"
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "Amount"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at the beginning of the period"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "4,15,32,63,455"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "2,076"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "4,15,08,67,464"
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "2,075"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Add: Shares issued on exercise of employee stock options"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "23,28,268"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "23,95,991"
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "1"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Less: Shares bought back"
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "10,00,00,000"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "50"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at the end of the period"
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "4,05,55,91,723"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "2,027"
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "4,15,32,63,455"
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "2,076"
+    }
+   ]
   },
   {
    "name": "annual/INFY-FY26.pdf",
@@ -150,8 +2109,1416 @@
    "page": 340,
    "table": 0,
    "split": "tune",
-   "header": 0,
-   "cells": []
+   "header": 3,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 4,
+     "text": "For the year ended 31st March, 2024 (₹ in Crores)"
+    },
+    {
+     "row": 0,
+     "col": 7,
+     "rows": 1,
+     "cols": 4,
+     "text": "For the year ended 31st March, 2023 (₹ in Crores)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "Pension"
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rows": 1,
+     "cols": 2,
+     "text": "Gratuity"
+    },
+    {
+     "row": 1,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "Leave Encashment"
+    },
+    {
+     "row": 1,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "Pension"
+    },
+    {
+     "row": 1,
+     "col": 8,
+     "rows": 1,
+     "cols": 2,
+     "text": "Gratuity"
+    },
+    {
+     "row": 1,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "Leave Encashment"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "Partially Funded"
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "Funded"
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "Unfunded"
+    },
+    {
+     "row": 2,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "Unfunded"
+    },
+    {
+     "row": 2,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "Partially Funded"
+    },
+    {
+     "row": 2,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "Funded"
+    },
+    {
+     "row": 2,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "Unfunded"
+    },
+    {
+     "row": 2,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "Unfunded"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "IV"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Change in Defined Benefit Obligation (DBO)"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "1"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Present Value of DBO at the beginning of the year"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "925.28"
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "509.40"
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "6.96"
+    },
+    {
+     "row": 4,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "176.54"
+    },
+    {
+     "row": 4,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "929.62"
+    },
+    {
+     "row": 4,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "478.30"
+    },
+    {
+     "row": 4,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "6.60"
+    },
+    {
+     "row": 4,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "164.55"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "2"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Current Service Cost"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "39.35"
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "42.82"
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.54"
+    },
+    {
+     "row": 5,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "18.78"
+    },
+    {
+     "row": 5,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "43.12"
+    },
+    {
+     "row": 5,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "39.58"
+    },
+    {
+     "row": 5,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.54"
+    },
+    {
+     "row": 5,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "18.21"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "3"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Past Service Cost"
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "2.93"
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 6,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.05"
+    },
+    {
+     "row": 6,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.06"
+    },
+    {
+     "row": 6,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 6,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 6,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.17"
+    },
+    {
+     "row": 6,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "4"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest Cost"
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "65.39"
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "36.14"
+    },
+    {
+     "row": 7,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.49"
+    },
+    {
+     "row": 7,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "12.55"
+    },
+    {
+     "row": 7,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "59.57"
+    },
+    {
+     "row": 7,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "30.16"
+    },
+    {
+     "row": 7,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.41"
+    },
+    {
+     "row": 7,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "10.33"
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "5"
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Re-measurement Gains/(Losses):"
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "a. Effect of changes in demographic assumptions"
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1.65"
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.94"
+    },
+    {
+     "row": 9,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.34"
+    },
+    {
+     "row": 9,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.49"
+    },
+    {
+     "row": 9,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 9,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 9,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 9,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.01)"
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "b. Effect of changes in financial assumptions"
+    },
+    {
+     "row": 10,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "25.89"
+    },
+    {
+     "row": 10,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "18.64"
+    },
+    {
+     "row": 10,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.14"
+    },
+    {
+     "row": 10,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "6.37"
+    },
+    {
+     "row": 10,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "(14.26)"
+    },
+    {
+     "row": 10,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "(14.79)"
+    },
+    {
+     "row": 10,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.39)"
+    },
+    {
+     "row": 10,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "(3.32)"
+    },
+    {
+     "row": 11,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "c. Changes in asset ceiling (excluding interest income)"
+    },
+    {
+     "row": 11,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 12,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 12,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 12,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "d. Effect of experience adjustments"
+    },
+    {
+     "row": 12,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(30.13)"
+    },
+    {
+     "row": 12,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "22.27"
+    },
+    {
+     "row": 12,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.09"
+    },
+    {
+     "row": 12,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.82"
+    },
+    {
+     "row": 12,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "(1.24)"
+    },
+    {
+     "row": 12,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "32.63"
+    },
+    {
+     "row": 12,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.22"
+    },
+    {
+     "row": 12,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "9.50"
+    },
+    {
+     "row": 13,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 13,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "6"
+    },
+    {
+     "row": 13,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Curtailment Cost/(Credits)"
+    },
+    {
+     "row": 13,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 13,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 14,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "7"
+    },
+    {
+     "row": 14,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Settlement Cost/(Credits)"
+    },
+    {
+     "row": 14,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 14,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "8"
+    },
+    {
+     "row": 15,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Liabilities assumed in business combination"
+    },
+    {
+     "row": 15,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 15,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 16,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 16,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "9"
+    },
+    {
+     "row": 16,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Effects of transfer In/(Out)"
+    },
+    {
+     "row": 16,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.01"
+    },
+    {
+     "row": 16,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.02"
+    },
+    {
+     "row": 16,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 16,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 16,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "15.56"
+    },
+    {
+     "row": 16,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.53"
+    },
+    {
+     "row": 16,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 16,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.05"
+    },
+    {
+     "row": 17,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 17,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "10"
+    },
+    {
+     "row": 17,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Benefits Paid"
+    },
+    {
+     "row": 17,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(82.89)"
+    },
+    {
+     "row": 17,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(54.18)"
+    },
+    {
+     "row": 17,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.91)"
+    },
+    {
+     "row": 17,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "(18.36)"
+    },
+    {
+     "row": 17,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "(107.09)"
+    },
+    {
+     "row": 17,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "(57.01)"
+    },
+    {
+     "row": 17,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.59)"
+    },
+    {
+     "row": 17,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "(22.77)"
+    },
+    {
+     "row": 18,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 18,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "11"
+    },
+    {
+     "row": 18,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Present Value of DBO at the end of the year"
+    },
+    {
+     "row": 18,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "947.48"
+    },
+    {
+     "row": 18,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "576.05"
+    },
+    {
+     "row": 18,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "7.70"
+    },
+    {
+     "row": 18,
+     "col": 6,
+     "rows": 1,
+     "cols": 1,
+     "text": "197.25"
+    },
+    {
+     "row": 18,
+     "col": 7,
+     "rows": 1,
+     "cols": 1,
+     "text": "925.28"
+    },
+    {
+     "row": 18,
+     "col": 8,
+     "rows": 1,
+     "cols": 1,
+     "text": "509.40"
+    },
+    {
+     "row": 18,
+     "col": 9,
+     "rows": 1,
+     "cols": 1,
+     "text": "6.96"
+    },
+    {
+     "row": 18,
+     "col": 10,
+     "rows": 1,
+     "cols": 1,
+     "text": "176.54"
+    }
+   ]
   },
   {
    "name": "annual/ITC-FY26.pdf",
@@ -174,8 +3541,338 @@
    "page": 95,
    "table": 1,
    "split": "tune",
-   "header": 0,
-   "cells": []
+   "header": 3,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(₹ in crore)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 2,
+     "cols": 1,
+     "text": "Particulars"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 2,
+     "text": "As at 31st March, 2026"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 2,
+     "text": "As at 31st March, 2025"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Funded"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Unfunded"
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "Funded"
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "Unfunded"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Net (Asset)/Liability as at the beginning of the year"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "14.40"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "4.89"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(57.52)"
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "13.96"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Transfer from Unfunded to Funded"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Expense recognised"
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "342.02"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1.80"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "156.02"
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "2.45"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Liabilities assumed on acquisition/(settled on divestiture)"
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.02)"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.01"
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.14"
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(10.71)"
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Employer contributions"
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "(305.72)"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.49)"
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(84.24)"
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "(0.81)"
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Effect of the limit in Para 59(b)"
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Net (Asset)/Liability included in “Others” under “Other Assets” or “Other Liabilities”"
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "50.68"
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "6.21"
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "14.40"
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "4.89"
+    }
+   ]
   },
   {
    "name": "annual/KOTAKBANK-FY26.pdf",
@@ -198,8 +3895,135 @@
    "page": 270,
    "table": 2,
    "split": "tune",
-   "header": 0,
-   "cells": []
+   "header": 2,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "(₹ in crore)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Particulars"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31 March 2024"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31 March 2023"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Balance at the beginning of the year"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,088.46"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "874.86"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Addition during the year"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "312.63"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "318.15"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Deduction during the year"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "108.86"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "104.55"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Balance at the end of the year"
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,292.23"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,088.46"
+    }
+   ]
   },
   {
    "name": "annual/POWERGRID-FY26.pdf",
@@ -222,8 +4046,457 @@
    "page": 128,
    "table": 5,
    "split": "tune",
-   "header": 0,
-   "cells": []
+   "header": 2,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(₹ in crore)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "2023-24"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "2022-23"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "27."
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Changes in Inventories of Finished Goods, Work-in-Progress and Stock-in-Trade"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Inventories (At Close)"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Finished Goods / Stock-in-Trade"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "52,800"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "54,539"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Work-in-Progress *"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "55,548"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "48,183"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,08,348"
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,02,722"
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Inventories (At Commencement)"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Finished Goods / Stock-in-Trade"
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "54,539"
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "41,270"
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Work-in-Progress *"
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "48,183"
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "30,388"
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,02,722"
+    },
+    {
+     "row": 10,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "71,658"
+    },
+    {
+     "row": 11,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Capitalised during the year"
+    },
+    {
+     "row": 11,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "(27)"
+    },
+    {
+     "row": 11,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(27)"
+    },
+    {
+     "row": 12,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 12,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Opening Stock of Subsidiaries acquired during the year"
+    },
+    {
+     "row": 12,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "703"
+    },
+    {
+     "row": 12,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "249"
+    },
+    {
+     "row": 13,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 13,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Others"
+    },
+    {
+     "row": 13,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "67"
+    },
+    {
+     "row": 13,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "579"
+    },
+    {
+     "row": 14,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 14,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 14,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,03,465"
+    },
+    {
+     "row": 14,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "72,459"
+    },
+    {
+     "row": 15,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Total"
+    },
+    {
+     "row": 15,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "(4,883)"
+    },
+    {
+     "row": 15,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "(30,263)"
+    }
+   ]
   },
   {
    "name": "annual/RELIANCE-FY25.pdf",

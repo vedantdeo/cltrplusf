@@ -40,6 +40,7 @@ BODY_ROWS = (3, 40)  # a candidate's body rows, at least and at most
 KINDS = ("totals", "spanning header", "figures", "text")  # taken in turn within a company
 SEED = 7
 SCALE = 2
+ABOVE = 40.0  # points above a table's box whose lines a draft shows: unit notes print there
 
 
 @dataclass(frozen=True)
@@ -135,7 +136,7 @@ def _page_png(name: str, page: int, box: tuple[float, float, float, float]) -> b
     try:
         image = pdf[page - 1].render(scale=SCALE).to_pil()
         x0, y0, x1, y1 = box
-        crop = image.crop(tuple(int(v * SCALE) for v in (x0 - 6, y0 - 6, x1 + 6, y1 + 6)))
+        crop = image.crop(tuple(int(v * SCALE) for v in (x0 - 6, y0 - ABOVE, x1 + 6, y1 + 6)))
         out = io.BytesIO()
         crop.save(out, format="PNG")
         return out.getvalue()
@@ -177,12 +178,11 @@ def draft(spec: str) -> None:
     stem = f"{name.split('/')[-1][:-4]}-p{page}-t{k}"
     (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, page, box))
     words = filed.read_words(te.VERIFY / name, [page])[page]
-    inside = [
-        (t, b)
-        for t, b, _ in words
-        if b[0] >= box[0] - 2 and b[2] <= box[2] + 2 and b[1] >= box[1] - 2 and b[3] <= box[3] + 2
-    ]
-    (DRAFTS / f"{stem}.txt").write_text("\n".join(printed_lines(inside)) + "\n")
+    across = [(t, b) for t, b, _ in words if b[0] >= box[0] - 2 and b[2] <= box[2] + 2]
+    above = [(t, b) for t, b in across if box[1] - ABOVE <= b[1] and b[3] <= box[1] + 2]
+    inside = [(t, b) for t, b in across if b[1] >= box[1] - 2 and b[3] <= box[3] + 2]
+    lines = [f"ABOVE  {line}" for line in printed_lines(above) if line not in printed_lines(inside)]
+    (DRAFTS / f"{stem}.txt").write_text("\n".join([*lines, *printed_lines(inside)]) + "\n")
     print(DRAFTS / f"{stem}.png")
     print(DRAFTS / f"{stem}.txt")
 

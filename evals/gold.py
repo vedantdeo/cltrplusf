@@ -24,7 +24,9 @@ GOLD = Path(__file__).resolve().parent / "reference" / "tables" / "grids.json"
 RULE = (
     "each table as printed: a cell per printed cell, its text as printed (a wrapped label "
     "joined by one space), its rows and columns spanned; header rows first; previous years in "
-    "brackets on their own row as printed"
+    "brackets on their own row as printed; figures set apart under one heading only to show "
+    "items and their subtotal (offset columns) one column; a unit note printed with the table, in "
+    "its box or just above it, a header cell over the column it is printed over"
 )
 
 Key = tuple[str, int, int]
