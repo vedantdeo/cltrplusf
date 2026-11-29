@@ -45,6 +45,11 @@ is its ranked list).
    tables, dates, currencies and scale words excused; no prose exemption (on verify it hid ~3,300
    labels run into value cells of 5,544 prose cells). Old rule 4.76%; new in the baseline below.
    Left: ~2,200 prose cells of text-like tables read as figures (directories, CSR lists).
+   2026-11-29, Vedant: a metric per major problem, regressions reported run to run
+   (`table_eval --compare`, after every `--all`; not a push gate). `mixed` split into figures and
+   words; "dated once" retired (of its 7,330 failing verify columns, ~4,550 print words but no
+   date, legitimately) for **piled** (two dates or more over one column; ~750) and **headless**
+   (no header words over a value column; ~840). Each table's kind recorded, so a run shows flips.
 5. **Three outcomes from the XBRL diff**: pass, our extraction error, the filer's own inconsistency
    (report #1, DQC 0126).
 6. **Time split**: freeze rules, score only on quarters filed after the freeze.

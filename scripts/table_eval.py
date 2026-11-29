@@ -1,10 +1,12 @@
 """Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for header rows,
 wrapped labels and nesting, tuned and held out apart; with `--all`, every table of every
 born-digital PDF for numbers, words and signs kept, totals that add up, value cells mixed, and
-value columns dated once. Free: no model, no API.
+value columns piled or headless; each full run compared with the set's previous one. Free: no
+model, no API.
 
     uv run python scripts/table_eval.py            # the labelled tables
     uv run python scripts/table_eval.py --all      # every born-digital table too
+    uv run python scripts/table_eval.py --compare  # the latest full run against the one before
 
 Reads Docling's cached readings only, and refuses a PDF without one rather than parse it.
 """
@@ -29,7 +31,7 @@ from cltrplusf.tables import Cell, Row, Table, lines, read_table
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.quality import header_dates, kept_signs, kept_words, mixed_cells
+from cltrplusf.tables.quality import header_columns, kept_signs, kept_words, mixed_cells
 from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
@@ -44,6 +46,8 @@ from cltrplusf.tables.samples import (
     read_inputs,
     read_run,
     read_sample,
+    run_deltas,
+    runs_of,
     stale,
     worst,
     write_inputs,
@@ -228,14 +232,15 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
     printed, lost = kept(t)
     tested, ok = totals(t)
     head, body = grid_rows(t, cells)
-    values, run = mixed_cells(t)
-    dated, one = header_dates(head, body)
+    values, figures, words_in = mixed_cells(t)
+    columns, piled, headless = header_columns(head, body)
     words, words_lost = kept_words(t)
     signs, signs_lost = kept_signs(t)
     record: Record = {
         "name": name,
         "page": page,
         "table": k,
+        "kind": t.kind,
         "printed": printed,
         "lost": lost,
         "words": words,
@@ -245,9 +250,11 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
         "tested": tested,
         "ok": ok,
         "values": values,
-        "mixed": run,
-        "dated": dated,
-        "one date": one,
+        "mixed figures": figures,
+        "mixed words": words_in,
+        "columns": columns,
+        "piled": piled,
+        "headless": headless,
     }
     return record
 
@@ -260,12 +267,15 @@ def report(records: list[Record], unread: int) -> None:
     lost = f"{tally['lost']} of {tally['printed']} numbers lost"
     print(f"born-digital: {len(records)} tables; {lost}; {unread} PDFs unread")
     print(f"totals that add up: {tally['ok']}/{tally['tested']} ({share:.1%})")
-    mixed = tally["mixed"] / max(tally["values"], 1)
-    one = tally["one date"] / max(tally["dated"], 1)
+    values, columns = max(tally["values"], 1), max(tally["columns"], 1)
     print(f"words lost: {tally['words lost']} of {tally['words']}")
     print(f"figures lost or sign flipped: {tally['signs lost']} of {tally['signs']}")
-    print(f"value cells mixed: {tally['mixed']}/{tally['values']} ({mixed:.2%})")
-    print(f"value columns dated once: {tally['one date']}/{tally['dated']} ({one:.1%})")
+    for what in ("mixed figures", "mixed words"):
+        print(f"value cells {what}: {tally[what]}/{tally['values']} ({tally[what] / values:.2%})")
+    for what in ("piled", "headless"):
+        print(
+            f"value columns {what}: {tally[what]}/{tally['columns']} ({tally[what] / columns:.2%})"
+        )
 
 
 def full_run() -> None:
@@ -288,6 +298,33 @@ def full_run() -> None:
     write_run(path, run_fingerprint(), records)
     report(records, unread)
     print(f"records: {path}")
+    compare_runs()
+
+
+def compare_runs(shown: int = 10) -> None:
+    """The set's latest full run against the one before it: each metric's failures, the tables
+    failing more, tables that changed kind, and tables only one run read."""
+    found = runs_of(RUNS, SET)
+    if len(found) < 2:
+        print(f"no earlier full run of {SET} to compare with")
+        return
+    (_, before), (_, after) = read_run(found[-2]), read_run(found[-1])
+    d = run_deltas(before, after)
+    print(f"{found[-1].name} against {found[-2].name}:")
+    for metric, (old, new) in d.totals.items():
+        moved = f"new: {new}" if old is None else f"{old} -> {new} ({new - old:+d})"
+        print(f"  {metric:14} {moved}")
+    print(f"  tables: {len(d.worse)} worse, {d.better} better; {len(d.flips)} changed kind")
+    for delta in sorted(d.worse, key=lambda x: (x.before - x.after, x.key))[:shown]:
+        name, page, k = delta.key
+        print(
+            f"    WORSE  {delta.metric:14} {delta.before:4} -> {delta.after:<4} {name} p{page} #{k}"
+        )
+    for (name, page, k), old_kind, new_kind in d.flips[:shown]:
+        print(f"    KIND   {old_kind} -> {new_kind} {name} p{page} #{k}")
+    for label, keys in (("GONE", d.gone), ("NEW", d.new)):
+        for name, page, k in keys[:shown]:
+            print(f"    {label:6} {name} p{page} #{k}")
 
 
 def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
@@ -386,10 +423,16 @@ def main() -> None:
     parser.add_argument("--metric", choices=sorted(FAILURES), help="--make-sample: by which")
     parser.add_argument("--n", type=int, default=50, help="--make-sample: how many tables")
     parser.add_argument("--check-stamp", action="store_true", help="refuse a stale full run")
+    parser.add_argument(
+        "--compare", action="store_true", help="the latest full run against its previous one"
+    )
     args = parser.parse_args()
     use(args.set)
     if args.check_stamp:
         check_stamp()
+        return
+    if args.compare:
+        compare_runs()
         return
     if args.sample:
         fast_run(args.sample)

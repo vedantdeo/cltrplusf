@@ -7,7 +7,8 @@ import pytest
 from cltrplusf.tables.model import Kind, Piece, Row, Table
 from cltrplusf.tables.quality import (
     CURRENCIES,
-    header_dates,
+    Mixed,
+    header_columns,
     kept_signs,
     kept_words,
     mixed,
@@ -18,31 +19,32 @@ from cltrplusf.tables.quality import (
 @pytest.mark.parametrize(
     ("cell", "expected"),
     [
-        ("1,234.56", False),
-        ("(1,324)", False),
-        ("12.5%", False),
-        ("-", False),
-        ("(Unaudited)", False),
-        ("31.12.2024", False),
-        ("31.12.2024 1,234", False),
-        pytest.param("April 2026", False, id="a month and year is a date"),
-        pytest.param("INR 12.57", False, id="an ISO currency code before its figure"),
-        pytest.param("₹ 1,500", False, id="the rupee sign"),
-        pytest.param("Rs. 1,500", False, id="Rs. for the rupee"),
-        pytest.param("USD = ₹ 83.405", False, id="an exchange rate"),
-        pytest.param("₹ 43.19 crore", False, id="a scale word after its figure"),
-        pytest.param("12 Lakhs", False, id="a scale word plural and capitalised"),
-        pytest.param("33,380 22,963", True, id="two figures: columns run together"),
-        pytest.param("products for sale 3,744", True, id="a label run in"),
-        pytest.param("Carried forward (2,461.84)", True, id="a label run in, however long"),
-        pytest.param("269,216 GJ", True, id="a physical unit is not excused"),
-        pytest.param("TOTAL 5", True, id="capitals not a currency code"),
-        pytest.param("USDT 5", True, id="a code only as a word of its own, not a prefix"),
-        pytest.param("GUSD 5", True, id="a code only as a word of its own, not a suffix"),
+        ("1,234.56", None),
+        ("(1,324)", None),
+        ("12.5%", None),
+        ("-", None),
+        ("(Unaudited)", None),
+        ("31.12.2024", None),
+        ("31.12.2024 1,234", None),
+        pytest.param("April 2026", None, id="a month and year is a date"),
+        pytest.param("INR 12.57", None, id="an ISO currency code before its figure"),
+        pytest.param("₹ 1,500", None, id="the rupee sign"),
+        pytest.param("Rs. 1,500", None, id="Rs. for the rupee"),
+        pytest.param("USD = ₹ 83.405", None, id="an exchange rate"),
+        pytest.param("₹ 43.19 crore", None, id="a scale word after its figure"),
+        pytest.param("12 Lakhs", None, id="a scale word plural and capitalised"),
+        pytest.param("33,380 22,963", "figures", id="two figures: columns run together"),
+        pytest.param("products for sale 3,744", "words", id="a label run in"),
+        pytest.param("Carried forward (2,461.84)", "words", id="a label run in, however long"),
+        pytest.param("269,216 GJ", "words", id="a physical unit is not excused"),
+        pytest.param("TOTAL 5", "words", id="capitals not a currency code"),
+        pytest.param("2 to 7", "figures", id="two figures with a word between: figures first"),
+        pytest.param("USDT 5", "words", id="a code only as a word of its own, not a prefix"),
+        pytest.param("GUSD 5", "words", id="a code only as a word of its own, not a suffix"),
     ],
 )
-def test_mixed(cell: str, expected: bool) -> None:
-    assert mixed(cell) is expected, cell
+def test_mixed(cell: str, expected: Mixed | None) -> None:
+    assert mixed(cell) == expected, cell
 
 
 def _rows_table(kind: Kind, rows: list[tuple[dict[int, str], tuple[int, ...]]]) -> Table:
@@ -59,38 +61,38 @@ def _rows_table(kind: Kind, rows: list[tuple[dict[int, str], tuple[int, ...]]]) 
     [
         pytest.param(
             "figures",
-            [({0: "Revenue 2", 1: "100", 2: "33,380 22,963"}, (1, 2))],
-            (2, 1),
+            [({0: "Revenue 2", 1: "100", 2: "33,380 22,963", 3: "sale 5"}, (1, 2, 3))],
+            (3, 1, 1),
             id="a figures table counts the cells its rows hold values in",
         ),
         pytest.param(
             "figures",
             [({0: "Revenue 3,744", 1: "100"}, (0, 1))],
-            (1, 0),
+            (1, 0, 0),
             id="the label column is not a value cell",
         ),
         pytest.param(
             "figures",
             [({0: "Revenue", 1: "100", 2: "Note 4"}, (1,))],
-            (1, 0),
+            (1, 0, 0),
             id="a cell its row holds no value in is not counted",
         ),
         pytest.param(
             "figures",
             [({0: "Assets", 1: "As at 2025"}, ())],
-            (0, 0),
+            (0, 0, 0),
             id="a row holding no value counts nothing",
         ),
         pytest.param(
             "text",
             [({0: "Name", 1: "19.30 (23.97)", 2: "5", 3: "Vest 2 months"}, ())],
-            (2, 1),
+            (2, 1, 0),
             id="a text table counts cells printing figures only",
         ),
     ],
 )
 def test_mixed_cells(
-    kind: Kind, rows: list[tuple[dict[int, str], tuple[int, ...]]], found: tuple[int, int]
+    kind: Kind, rows: list[tuple[dict[int, str], tuple[int, ...]]], found: tuple[int, int, int]
 ) -> None:
     assert mixed_cells(_rows_table(kind, rows)) == found, rows
 
@@ -106,31 +108,41 @@ def test_currencies_are_sorted_iso_codes_once_each() -> None:
     [
         pytest.param(
             [("", "3 Months ended", "9 Months ended"), ("", "31.12.2025", "31.12.2024")],
-            (2, 2),
+            (2, 0, 0),
             id="a date over each value column",
         ),
         pytest.param(
             [("", "3 Months ended", ""), ("Particulars 31.12.2025 31.12.2024", "", "")],
-            (2, 0),
-            id="dates piled into the label column",
+            (2, 0, 1),
+            id="dates piled into the label column leave a column headless",
         ),
         pytest.param(
             [("", "31.12.2025 30.09.2025", "31.12.2024")],
-            (2, 1),
-            id="two dates over one column",
+            (2, 1, 0),
+            id="two dates over one column: piled",
         ),
-        pytest.param([("", "2025", "2024")], (2, 2), id="years where no full date prints"),
+        pytest.param([("", "2025 2024", "")], (2, 1, 1), id="two years where no full date prints"),
         pytest.param(
-            [("", "31 March 2026", "2025")],
-            (2, 1),
-            id="a year beside a full date is not a date",
+            [("", "1 April 2025 to 31 March 2026", "31 March 2025")],
+            (2, 0, 0),
+            id="a range from one date to another is not piled",
         ),
-        pytest.param([("", "Subsidiary", "Associate")], (0, 0), id="a header naming no date"),
+        pytest.param(
+            [("", "31 March 2026 - 31 March 2025", "x")],
+            (2, 1, 0),
+            id="a dash is no range word",
+        ),
+        pytest.param(
+            [("", "Subsidiary", "Associate")],
+            (2, 0, 0),
+            id="words without a date pass",
+        ),
+        pytest.param([("", "", "")], (0, 0, 0), id="a table printing no header counts nothing"),
     ],
 )
-def test_header_dates(head: list[tuple[str, ...]], found: tuple[int, int]) -> None:
+def test_header_columns(head: list[tuple[str, ...]], found: tuple[int, int, int]) -> None:
     body = [("Revenue", "100", "90"), ("Cost", "60", "")]
-    assert header_dates(head, body) == found
+    assert header_columns(head, body) == found, head
 
 
 _BOX = (0.0, 0.0, 1.0, 1.0)

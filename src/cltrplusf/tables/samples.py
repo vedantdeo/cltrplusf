@@ -1,6 +1,6 @@
 """Per-table eval records and samples of the worst tables: a full run's records, a sample of the
-tables failing a metric most, and a fast run on a sample compared table by table with the full
-run's records."""
+tables failing a metric most, a fast run on a sample compared table by table with the full run's
+records, and one full run compared with the one before it."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from cltrplusf.line_rows import Word
 from cltrplusf.tables.lines import Glyph
 from cltrplusf.tables.model import Box, Cell
 
-Record = dict[str, object]  # name, page, table, then each metric's count
+Record = dict[str, object]  # name, page, table, kind, then each metric's count
 Key = tuple[str, int, int]  # a filed PDF's name, its page, the table's index on the page
 
 COUNTS = (
@@ -28,16 +28,20 @@ COUNTS = (
     "tested",
     "ok",
     "values",
-    "mixed",
-    "dated",
-    "one date",
+    "mixed figures",
+    "mixed words",
+    "columns",
+    "piled",
+    "headless",
 )
 FAILURES: dict[
     str, tuple[str, str | None]
 ] = {  # a metric's failures: a count, or a total less passes
-    "dated": ("dated", "one date"),
-    "mixed": ("mixed", None),
+    "headless": ("headless", None),
+    "mixed-figures": ("mixed figures", None),
+    "mixed-words": ("mixed words", None),
     "numbers": ("lost", None),
+    "piled": ("piled", None),
     "signs": ("signs lost", None),
     "totals": ("tested", "ok"),
     "words": ("words lost", None),
@@ -60,7 +64,8 @@ def write_run(path: Path, fingerprint: str, records: Iterable[Record]) -> None:
     of the reading they score."""
     ordered = sorted(records, key=key_of)
     lines = [json.dumps({"fingerprint": fingerprint})]
-    lines += [json.dumps({k: r[k] for k in ("name", "page", "table", *COUNTS)}) for r in ordered]
+    fields = ("name", "page", "table", "kind", *COUNTS)
+    lines += [json.dumps({k: r[k] for k in fields}) for r in ordered]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -72,9 +77,14 @@ def read_run(path: Path) -> tuple[str, dict[Key, Record]]:
     return str(json.loads(first)["fingerprint"]), {key_of(r): r for r in records}
 
 
+def runs_of(runs: Path, filed_set: str) -> list[Path]:
+    """A set's full runs in `runs`, oldest first."""
+    return sorted(runs.glob(f"tables-{filed_set}-*.jsonl"))
+
+
 def latest_run(runs: Path, filed_set: str) -> Path | None:
     """The newest full run's records of a set of filed PDFs in `runs`; None when there is none."""
-    found = sorted(runs.glob(f"tables-{filed_set}-*.jsonl"))
+    found = runs_of(runs, filed_set)
     return found[-1] if found else None
 
 
@@ -120,18 +130,65 @@ class Delta:
 
 
 def compare(
-    before: Mapping[Key, Record], after: Mapping[Key, Record], keys: Sequence[Key]
+    before: Mapping[Key, Record],
+    after: Mapping[Key, Record],
+    keys: Sequence[Key],
+    metrics: Sequence[str] = tuple(FAILURES),
 ) -> list[Delta]:
-    """Each sampled table's failures on every metric that moved, before and after; a table the
-    full run lacks counts as failing nothing before."""
+    """Each sampled table's failures on every metric of `metrics` that moved, before and after; a
+    table the full run lacks counts as failing nothing before."""
     out: list[Delta] = []
     for key in keys:
         old, new = before.get(key, {}), after.get(key, {})
-        for metric in FAILURES:
+        for metric in metrics:
             a, b = failures(old, metric), failures(new, metric)
             if a != b:
                 out.append(Delta(key, metric, a, b))
     return out
+
+
+@dataclass(frozen=True)
+class RunDeltas:
+    """One full run against the one before it: each metric's failures in all (`before` None for a
+    metric the older run did not count), the tables failing more, tables that changed kind, and
+    tables only one run read."""
+
+    totals: dict[str, tuple[int | None, int]]
+    worse: list[Delta]
+    better: int
+    flips: list[tuple[Key, str, str]]
+    gone: list[Key]
+    new: list[Key]
+
+
+def run_deltas(before: Mapping[Key, Record], after: Mapping[Key, Record]) -> RunDeltas:
+    """`after` against `before`, table by table over the tables both read."""
+    counted = {k for r in before.values() for k in r}
+    metrics = [m for m in FAILURES if FAILURES[m][0] in counted or not before]
+    both = sorted(set(before) & set(after))
+    totals: dict[str, tuple[int | None, int]] = {
+        m: (
+            sum(failures(r, m) for r in before.values()) if m in metrics else None,
+            sum(failures(r, m) for r in after.values()),
+        )
+        for m in FAILURES
+    }
+    deltas = compare(
+        {k: before[k] for k in both}, {k: after[k] for k in both}, both, metrics=metrics
+    )
+    flips = [
+        (k, str(before[k]["kind"]), str(after[k]["kind"]))
+        for k in both
+        if "kind" in before[k] and before[k]["kind"] != after[k].get("kind")
+    ]
+    return RunDeltas(
+        totals,
+        [d for d in deltas if d.after > d.before],
+        sum(d.after < d.before for d in deltas),
+        flips,
+        sorted(set(before) - set(after)),
+        sorted(set(after) - set(before)),
+    )
 
 
 @dataclass(frozen=True)

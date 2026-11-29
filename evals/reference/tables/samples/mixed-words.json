@@ -1,0 +1,257 @@
+{
+ "set": "verify",
+ "source": "tables-verify-20261129-142238.jsonl",
+ "metric": "mixed-words",
+ "tables": [
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 15,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 183,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 185,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY25.pdf",
+   "page": 94,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY25.pdf",
+   "page": 99,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY25.pdf",
+   "page": 190,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY26.pdf",
+   "page": 112,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY26.pdf",
+   "page": 204,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY26.pdf",
+   "page": 208,
+   "table": 0
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY26.pdf",
+   "page": 251,
+   "table": 2
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY26.pdf",
+   "page": 335,
+   "table": 1
+  },
+  {
+   "name": "annual/HDFCBANK-FY24.pdf",
+   "page": 316,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY24.pdf",
+   "page": 316,
+   "table": 1
+  },
+  {
+   "name": "annual/HDFCBANK-FY24.pdf",
+   "page": 365,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 259,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 347,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY25.pdf",
+   "page": 347,
+   "table": 1
+  },
+  {
+   "name": "annual/HDFCBANK-FY26.pdf",
+   "page": 407,
+   "table": 1
+  },
+  {
+   "name": "annual/HDFCBANK-FY26.pdf",
+   "page": 522,
+   "table": 0
+  },
+  {
+   "name": "annual/HDFCBANK-FY26.pdf",
+   "page": 537,
+   "table": 2
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 188,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 190,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 191,
+   "table": 0
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 192,
+   "table": 0
+  },
+  {
+   "name": "annual/POWERGRID-FY25.pdf",
+   "page": 164,
+   "table": 1
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 152,
+   "table": 1
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 153,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 77,
+   "table": 4
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 78,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 120,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 31,
+   "table": 0
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 66,
+   "table": 1
+  },
+  {
+   "name": "annual/RELIANCE-FY25.pdf",
+   "page": 106,
+   "table": 1
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 97,
+   "table": 2
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 98,
+   "table": 2
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 132,
+   "table": 3
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 139,
+   "table": 2
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 140,
+   "table": 1
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 141,
+   "table": 3
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 142,
+   "table": 1
+  },
+  {
+   "name": "annual/RELIANCE-FY26.pdf",
+   "page": 183,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 60,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 111,
+   "table": 0
+  },
+  {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 277,
+   "table": 0
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 442,
+   "table": 2
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 375,
+   "table": 1
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 379,
+   "table": 1
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 480,
+   "table": 2
+  },
+  {
+   "name": "annual/WIPRO-FY25.pdf",
+   "page": 217,
+   "table": 0
+  },
+  {
+   "name": "results/ITC-2025-03-31.pdf",
+   "page": 13,
+   "table": 0
+  }
+ ]
+}

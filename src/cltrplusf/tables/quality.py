@@ -1,5 +1,6 @@
 """A table checked without labels: every word and every figure's sign it prints kept in its reading,
-each value cell holding one figure, and each value column's header naming one date."""
+each value cell holding one figure, and each value column under a header of its own naming at most
+one date."""
 
 from __future__ import annotations
 
@@ -7,11 +8,13 @@ import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import Literal
 
 from cltrplusf.printed import is_figure, number
 from cltrplusf.tables.model import Table
 
 Rows = Sequence[Sequence[str]]
+Mixed = Literal["figures", "words"]
 
 CURRENCIES = Path(__file__).with_name("currencies.txt")  # ISO 4217 codes, one a line, sorted
 
@@ -28,6 +31,7 @@ _WORD = re.compile(r"[A-Za-z]{2,}")
 _CURRENCY = re.compile(
     r"(?<!\w)(?:" + "|".join(CURRENCIES.read_text().split()) + r"|Rs\.?)(?!\w)|₹"
 )
+_RANGE = re.compile(r"\b(?:from|to|till|until|between)\b", re.I)
 _SCALE = re.compile(r"\b(?:crores?|lakhs?|thousands?|millions?|billions?)\b", re.I)
 
 
@@ -42,11 +46,14 @@ def _bare(cell: str) -> str:
     return cell
 
 
-def mixed(cell: str) -> bool:
-    """Whether a value cell holds more than its figure: another figure, or a word run in."""
+def mixed(cell: str) -> Mixed | None:
+    """How a value cell holds more than its figure: another figure ("figures"), or a word run in
+    beside it ("words"); None when it holds its figure alone."""
     bare = _bare(cell)
     found = [t for t in bare.split() if is_figure(t)]
-    return len(found) >= 2 or (bool(found) and bool(_WORD.search(bare)))
+    if len(found) >= 2:
+        return "figures"
+    return "words" if found and _WORD.search(bare) else None
 
 
 def _figures_only(cell: str) -> bool:
@@ -54,30 +61,39 @@ def _figures_only(cell: str) -> bool:
     return bool(found) and all(is_figure(t) for t in found)
 
 
-def mixed_cells(table: Table) -> tuple[int, int]:
-    """Value cells and how many are `mixed`. A value cell is past the label column: in a table of
-    figures, where its row holds a value; in a table of text, where it prints figures only."""
+def mixed_cells(table: Table) -> tuple[int, int, int]:
+    """Value cells, and how many are `mixed` by figures and by words. A value cell is past the
+    label column: in a table of figures, where its row holds a value; in one of text, where it
+    prints figures only."""
     if table.kind == "figures":
         cells = [r.cells.get(c, "") for r in table.rows for c in r.values if c != 0]
     else:
         cells = [t for r in table.rows for c, t in r.cells.items() if c != 0 and _figures_only(t)]
-    return len(cells), sum(map(mixed, cells))
+    kinds = Counter(map(mixed, cells))
+    return len(cells), kinds["figures"], kinds["words"]
 
 
 def _dates(texts: Sequence[str], pattern: re.Pattern[str]) -> set[str]:
     return {" ".join(m.group(0).lower().split()) for t in texts for m in pattern.finditer(t)}
 
 
-def header_dates(head: Rows, body: Rows) -> tuple[int, int]:
-    """Value columns under a header printing a date anywhere, and how many of them name exactly one
-    date in their own header: a full date where the header prints any, else a year."""
+def header_columns(head: Rows, body: Rows) -> tuple[int, int, int]:
+    """Value columns under a header that prints anything, and how many are piled (their own header
+    names two dates or more, a range from one to the other excused) or headless (no header words
+    over them). Dates are full dates where the header prints any, else years."""
+    if not any(c.strip() for r in head for c in r):
+        return 0, 0, 0
     width = max((len(r) for r in [*head, *body]), default=0)
     values = [j for j in range(1, width) if any(j < len(r) and _figures(r[j]) for r in body)]
     pattern = _DATE if any(_DATE.search(c) for r in head for c in r) else _YEAR
-    if not _dates([c for r in head for c in r], pattern):
-        return 0, 0
-    columns = {j: _dates([r[j] for r in head if j < len(r)], pattern) for j in values}
-    return len(columns), sum(len(found) == 1 for found in columns.values())
+    piled = headless = 0
+    for j in values:
+        own = [r[j] for r in head if j < len(r) and r[j].strip()]
+        if not own:
+            headless += 1
+        elif len(_dates(own, pattern)) >= 2 and not any(_RANGE.search(t) for t in own):
+            piled += 1
+    return len(values), piled, headless
 
 
 def _held(table: Table) -> list[str]:

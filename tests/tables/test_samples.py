@@ -1,4 +1,5 @@
-"""`tables.samples`: per-table eval records, samples of the worst tables, and fast-run deltas."""
+"""`tables.samples`: per-table eval records, samples of the worst tables, fast-run deltas, and a
+full run against the one before."""
 
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ from cltrplusf.tables.samples import (
     latest_run,
     read_run,
     read_sample,
+    run_deltas,
+    runs_of,
     stale,
     worst,
     write_run,
@@ -24,7 +27,7 @@ from cltrplusf.tables.samples import (
 
 
 def _record(name: str, page: int, table: int, **counts: int) -> Record:
-    out: Record = {"name": name, "page": page, "table": table}
+    out: Record = {"name": name, "page": page, "table": table, "kind": "figures"}
     out.update({k: counts.get(k.replace(" ", "_"), 0) for k in COUNTS})
     return out
 
@@ -32,9 +35,11 @@ def _record(name: str, page: int, table: int, **counts: int) -> Record:
 @pytest.mark.parametrize(
     ("metric", "counts", "expected"),
     [
-        ("mixed", {"values": 9, "mixed": 3}, 3),
+        ("mixed-figures", {"values": 9, "mixed_figures": 3, "mixed_words": 1}, 3),
+        ("mixed-words", {"values": 9, "mixed_figures": 3, "mixed_words": 1}, 1),
+        ("piled", {"columns": 4, "piled": 2, "headless": 1}, 2),
+        ("headless", {"columns": 4, "piled": 2, "headless": 1}, 1),
         ("totals", {"tested": 5, "ok": 2}, 3),
-        ("dated", {"dated": 4, "one_date": 4}, 0),
         ("words", {"words": 10, "words_lost": 1}, 1),
         ("signs", {"signs": 10, "signs_lost": 2}, 2),
         ("numbers", {"printed": 10, "lost": 0}, 0),
@@ -46,23 +51,24 @@ def test_failures(metric: str, counts: dict[str, int], expected: int) -> None:
 
 def test_worst_takes_the_most_failing_ties_in_key_order_and_sorts_by_key() -> None:
     records = [
-        _record("b.pdf", 1, 0, mixed=2),
-        _record("a.pdf", 9, 0, mixed=5),
-        _record("a.pdf", 2, 1, mixed=2),
-        _record("c.pdf", 1, 0, mixed=0),
+        _record("b.pdf", 1, 0, piled=2),
+        _record("a.pdf", 9, 0, piled=5),
+        _record("a.pdf", 2, 1, piled=2),
+        _record("c.pdf", 1, 0, piled=0),
     ]
-    assert worst(records, "mixed", 2) == [("a.pdf", 2, 1), ("a.pdf", 9, 0)]
-    assert ("c.pdf", 1, 0) not in worst(records, "mixed", 10), "a table failing nothing is out"
+    assert worst(records, "piled", 2) == [("a.pdf", 2, 1), ("a.pdf", 9, 0)]
+    assert ("c.pdf", 1, 0) not in worst(records, "piled", 10), "a table failing nothing is out"
 
 
 def test_a_full_run_is_kept_in_key_order_under_its_fingerprint(tmp_path: Path) -> None:
     path = tmp_path / "tables-verify-1.jsonl"
-    write_run(path, "abc", [_record("b.pdf", 1, 0, mixed=1), _record("a.pdf", 3, 0)])
+    write_run(path, "abc", [_record("b.pdf", 1, 0, headless=1), _record("a.pdf", 3, 0)])
     lines = path.read_text().splitlines()
     assert json.loads(lines[0]) == {"fingerprint": "abc"}
     assert [json.loads(line)["name"] for line in lines[1:]] == ["a.pdf", "b.pdf"]
+    assert json.loads(lines[1])["kind"] == "figures"
     fingerprint, records = read_run(path)
-    assert fingerprint == "abc" and records[("b.pdf", 1, 0)]["mixed"] == 1
+    assert fingerprint == "abc" and records[("b.pdf", 1, 0)]["headless"] == 1
 
 
 def test_the_latest_run_and_a_stale_one_are_found_per_set(tmp_path: Path) -> None:
@@ -71,6 +77,10 @@ def test_the_latest_run_and_a_stale_one_are_found_per_set(tmp_path: Path) -> Non
     write_run(tmp_path / "tables-holdout-20261128-0900.jsonl", "old", [])
     assert latest_run(tmp_path, "verify") == tmp_path / "tables-verify-20261128-1100.jsonl"
     assert latest_run(tmp_path, "other") is None
+    assert [p.name for p in runs_of(tmp_path, "verify")] == [
+        "tables-verify-20261128-1000.jsonl",
+        "tables-verify-20261128-1100.jsonl",
+    ]
     assert stale(tmp_path, ("verify", "holdout", "other"), "new") == ["holdout", "other"]
 
 
@@ -84,16 +94,49 @@ def test_a_sample_is_written_sorted_once_each(tmp_path: Path) -> None:
 
 def test_compare_reports_each_moved_metric_of_each_sampled_table() -> None:
     key, new = ("a.pdf", 1, 0), ("n.pdf", 1, 0)
-    before = {key: _record(*key, mixed=3, tested=2, ok=2)}
+    before = {key: _record(*key, mixed_words=3, tested=2, ok=2)}
     after = {
-        key: _record(*key, mixed=1, tested=2, ok=1),
+        key: _record(*key, mixed_words=1, tested=2, ok=1),
         new: _record(*new, words=4, words_lost=1),
     }
     assert compare(before, after, [key, new]) == [
-        Delta(key, "mixed", 3, 1),
+        Delta(key, "mixed-words", 3, 1),
         Delta(key, "totals", 0, 1),
         Delta(new, "words", 0, 1),
     ]
+
+
+def test_a_full_run_against_the_one_before() -> None:
+    same, gone, new = ("a.pdf", 1, 0), ("g.pdf", 1, 0), ("n.pdf", 1, 0)
+    flip, better = ("f.pdf", 1, 0), ("b.pdf", 1, 0)
+    before = {
+        same: _record(*same, piled=1, headless=0),
+        flip: _record(*flip),
+        better: _record(*better, piled=4),
+        gone: _record(*gone, piled=7),
+    }
+    for r in before.values():
+        del r["mixed figures"]  # an older run that counted no mixed figures
+    del before[same]["kind"]  # nor recorded kinds, for some of its tables
+    after = {
+        same: _record(*same, piled=1, headless=2, mixed_figures=5),
+        flip: {**_record(*flip), "kind": "text"},
+        better: _record(*better, piled=1),
+        new: _record(*new, piled=9),
+    }
+    d = run_deltas(before, after)
+    assert d.worse == [Delta(same, "headless", 0, 2)], "a metric new to this run is no regression"
+    assert d.better == 1, d
+    assert d.totals["piled"] == (12, 11), "totals over every table each run read"
+    assert d.totals["mixed-figures"] == (None, 5), "a metric the older run lacks has no before"
+    assert d.flips == [(flip, "figures", "text")]
+    assert (d.gone, d.new) == ([gone], [new])
+
+
+def test_the_first_run_compares_every_metric() -> None:
+    key = ("a.pdf", 1, 0)
+    d = run_deltas({}, {key: _record(*key, piled=1)})
+    assert d.totals["piled"] == (0, 1) and d.new == [key], d
 
 
 def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
