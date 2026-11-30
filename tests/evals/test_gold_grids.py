@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from gold import Gold
+from gold import Chain, Gold
 from gold_grids import (
     Candidate,
     above_lines,
@@ -21,6 +21,7 @@ from gold_grids import (
     pick,
     printed_lines,
 )
+from samples import Inputs
 
 from cltrplusf.tables.model import Grid, GridCell
 
@@ -183,6 +184,7 @@ def test_scores_read_each_set_from_its_kept_inputs(monkeypatch: pytest.MonkeyPat
         return [type("I", (), {"key": k})() for k in keys if k[0] == "a.pdf"]
 
     monkeypatch.setattr(gold_grids, "read_gold", lambda: golds)
+    monkeypatch.setattr(gold_grids, "read_chains", lambda: [])
     monkeypatch.setattr(te, "kept_inputs", kept_inputs)
     monkeypatch.setattr(te, "read", lambda i: cast(Table, "read"))
     monkeypatch.setattr(gold_grids.render, "grid", lambda t: Grid((GridCell(0, 0, "Revenue"),), 0))
@@ -201,3 +203,56 @@ def test_a_holdout_table_from_a_training_report_is_read_from_its_own_set(
     kept = Gold("annual/P-FY24.pdf", 265, 3, "holdout", Grid((), 0))
     unlisted = Gold("annual/Q-FY26.pdf", 1, 0, "holdout", Grid((), 0))
     assert (gold_grids._set_of(kept), gold_grids._set_of(unlisted)) == ("verify", "holdout")
+
+
+def test_a_chains_tables_are_read_in_one_go_in_order_and_averaged(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import gold_grids
+    import table_eval as te
+
+    from cltrplusf.tables.model import Table
+
+    keys = [("a.pdf", 2, 0), ("a.pdf", 2, 1), ("a.pdf", 5, 0)]
+    golds = [Gold(*k, "tune", Grid((GridCell(0, 0, "Revenue"),), 0)) for k in keys]
+    chains = [Chain("tune", (keys[0], keys[1]))]
+    inputs = {k: type("I", (), {"key": k})() for k in keys}
+    calls: list[list[tuple[str, int, int]]] = []
+
+    def read_chain(found: list[object]) -> list[Table]:
+        calls.append([cast(Inputs, i).key for i in found])
+        return [cast(Table, ("chain", cast(Inputs, i).key)) for i in found]
+
+    def read(i: object) -> Table:
+        calls.append([cast(Inputs, i).key])
+        return cast(Table, ("alone", cast(Inputs, i).key))
+
+    def grid(t: object) -> Grid:  # the first chained table read right, the second wrong
+        text = "Revenue" if t in (("chain", keys[0]), ("alone", keys[2])) else "Other"
+        return Grid((GridCell(0, 0, text),), 0)
+
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: golds)
+    monkeypatch.setattr(gold_grids, "read_chains", lambda: chains)
+    monkeypatch.setattr(te, "kept_inputs", lambda sample, body, ks: [inputs[k] for k in ks])
+    monkeypatch.setattr(te, "read_chain", read_chain)
+    monkeypatch.setattr(te, "read", read)
+    monkeypatch.setattr(gold_grids.render, "grid", grid)
+    found = gold_grids.scored()
+    assert calls == [[keys[0], keys[1]], [keys[2]]], calls  # the chain in one call, in order
+    top, below, alone = (found[k][1].adjusted for k in keys)
+    assert top == alone == 1.0 and below < 1.0, found
+    chained = gold_grids.chain_scores(found)
+    assert chained == {"tune": [((top + below) / 2, 2)]}, chained  # the plain average
+    gold_grids.report(gold_grids.scores(found), chained)
+    out = capsys.readouterr().out
+    assert f"adjusted {(top + below) / 2:.3f}  (1 chains, 2 tables)" in out, out
+
+
+def test_read_chain_reads_each_table_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    import table_eval as te
+
+    monkeypatch.setattr(te, "read", lambda i: ("read", i))
+    assert te.read_chain(cast(list[Inputs], ["top", "below"])) == [
+        ("read", "top"),
+        ("read", "below"),
+    ]

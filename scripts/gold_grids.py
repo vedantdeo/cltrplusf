@@ -31,7 +31,7 @@ from cltrplusf.tables.model import Grid, GridCell
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
-from gold import GOLD, Gold, Key, Score, read_gold, score, write_gold  # noqa: E402
+from gold import GOLD, Gold, Key, Score, read_chains, read_gold, score, write_gold  # noqa: E402
 from samples import Inputs  # noqa: E402
 
 REVIEW = te.RUNS / "gold-review.html"
@@ -278,10 +278,10 @@ def review() -> None:
     print(REVIEW)
 
 
-def scores() -> dict[str, list[Score]]:
-    """Each labelled table's score, by split, read from inputs kept per set (`kept_inputs`): PDFs
-    are reread only when the labelled tables or the reading code change."""
-    out: dict[str, list[Score]] = defaultdict(list)
+def scored() -> dict[Key, tuple[str, Score]]:
+    """Each labelled table's split and score, read from inputs kept per set (`kept_inputs`): PDFs
+    are reread only when the labelled tables or the reading code change. A chain's tables are read
+    in one go (`table_eval.read_chain`), every other table alone."""
     golds = [g for g in read_gold() if g.grid.cells]
     found: dict[Key, Inputs] = {}
     for name in sorted({_set_of(g) for g in golds}):
@@ -289,15 +289,43 @@ def scores() -> dict[str, list[Score]]:
         keys = sorted(g.key for g in golds if _set_of(g) == name)
         body = json.dumps(keys).encode()
         found.update((i.key, i) for i in te.kept_inputs(f"gold-{name}", body, keys))
+    tables: dict[Key, Table | None] = {}
+    for chain in read_chains():
+        keys = [k for k in chain.keys if k in found]
+        tables.update(zip(keys, te.read_chain([found[k] for k in keys]), strict=True))
     for gold in golds:
-        table = te.read(found[gold.key]) if gold.key in found else None
-        out[gold.split].append(
-            score(gold.grid, render.grid(table)) if table else Score(0.0, 0.0, 0.0)
-        )
+        if gold.key not in tables and gold.key in found:
+            tables[gold.key] = te.read(found[gold.key])
+    out: dict[Key, tuple[str, Score]] = {}
+    for gold in golds:
+        table = tables.get(gold.key)
+        found_score = score(gold.grid, render.grid(table)) if table else Score(0.0, 0.0, 0.0)
+        out[gold.key] = (gold.split, found_score)
     return out
 
 
-def report(found: dict[str, list[Score]]) -> None:
+def scores(found: dict[Key, tuple[str, Score]] | None = None) -> dict[str, list[Score]]:
+    """Each labelled table's score, by split, in the gold file's order."""
+    out: dict[str, list[Score]] = defaultdict(list)
+    for split, s in (scored() if found is None else found).values():
+        out[split].append(s)
+    return out
+
+
+def chain_scores(found: dict[Key, tuple[str, Score]]) -> dict[str, list[tuple[float, int]]]:
+    """Each chain's average adjusted score over its tables, and how many tables it holds, by
+    split."""
+    out: dict[str, list[tuple[float, int]]] = defaultdict(list)
+    for chain in read_chains():
+        got = [found[k][1].adjusted for k in chain.keys if k in found]
+        if got:
+            out[chain.split].append((sum(got) / len(got), len(got)))
+    return out
+
+
+def report(
+    found: dict[str, list[Score]], chains: dict[str, list[tuple[float, int]]] | None = None
+) -> None:
     for split in ("tune", "holdout"):
         got = found.get(split, [])
         if not got:
@@ -309,6 +337,11 @@ def report(found: dict[str, list[Score]]) -> None:
         units = [s.unit for s in got if s.unit is not None]
         read = f"; unit read {sum(units):.0f}/{len(units)}" if units else ""
         print(f"grits {split:12} top {top:.3f}  con {con:.3f}  adjusted {adj:.3f}  ({n}){read}")
+        linked = (chains or {}).get(split, [])
+        if linked:
+            mean = sum(a for a, _ in linked) / len(linked)
+            held = sum(k for _, k in linked)
+            print(f"chains {split:11} adjusted {mean:.3f}  ({len(linked)} chains, {held} tables)")
 
 
 def main() -> None:
@@ -325,7 +358,8 @@ def main() -> None:
     if args.review:
         review()
     if args.score:
-        report(scores())
+        found = scored()
+        report(scores(found), chain_scores(found))
 
 
 if __name__ == "__main__":

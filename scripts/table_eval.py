@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -129,6 +129,12 @@ def inputs_on(
 
 def read(i: Inputs) -> Table | None:
     return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+
+
+def read_chain(inputs: Sequence[Inputs]) -> list[Table | None]:
+    """Tables read in one go, top to bottom, a lower one meant to carry context (its header, its
+    unit) from those above; each read alone until the reader carries it."""
+    return [read(i) for i in inputs]
 
 
 def tables_on(
