@@ -1,5 +1,5 @@
-"""Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for header rows,
-wrapped labels and nesting, tuned and held out apart; with `--all`, every table of every
+"""Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for wrapped labels
+and nesting, tuned and held out apart; with `--all`, every table of every
 born-digital PDF for numbers, words and signs kept, totals that add up, value cells mixed, and
 value columns piled or headless; each full run compared with the set's previous one. Free: no
 model, no API.
@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -35,10 +35,11 @@ from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.read import cells_of, reading_fingerprint
+from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint
+from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
-from cltrplusf.tables.rules import read_rules
+from cltrplusf.tables.rules import read_fills, read_rules
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -107,6 +108,7 @@ def inputs_on(
     words = filed.read_words(VERIFY / name, wanted)
     glyphs = read_glyphs(VERIFY / name, wanted)
     drawn = read_rules(VERIFY / name, wanted)
+    shaded = read_fills(VERIFY / name, wanted)
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
@@ -122,11 +124,23 @@ def inputs_on(
             tuple(glyphs.get(page, [])),
             prior,
             drawn.get(page, ()),
+            shaded.get(page, ()),
         )
 
 
 def read(i: Inputs) -> Table | None:
-    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules)
+    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+
+
+def read_chain(inputs: Sequence[Inputs]) -> list[Table | None]:
+    """Tables read in one go, top to bottom, a lower one carrying context (its header, its unit)
+    from those above (`tables.read.read_chain`)."""
+    return chain_read(
+        [
+            TableArgs(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+            for i in inputs
+        ]
+    )
 
 
 def tables_on(
@@ -195,11 +209,10 @@ def totals(table: Table) -> tuple[int, int]:
 
 
 def labelled() -> dict[str, Counter[str]]:
-    headers = json.loads((REFERENCE / "headers.json").read_text())["tables"]
     wraps = json.loads((REFERENCE / "wraps.json").read_text())["lines"]
     nesting = json.loads((REFERENCE / "nesting.json").read_text())["tables"]
     pages: dict[str, set[int]] = {}
-    for r in [*headers, *wraps, *nesting]:
+    for r in [*wraps, *nesting]:
         pages.setdefault(r["name"], set()).add(r["page"])
     tables: dict[tuple[str, int, int], Table | None] = {}
     for name, ps in sorted(pages.items()):
@@ -208,11 +221,6 @@ def labelled() -> dict[str, Counter[str]]:
             raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
         tables.update((i.key, read(i)) for i in found if i.key[1] in ps)
     score: dict[str, Counter[str]] = {}
-    for r in headers:
-        t = tables.get((r["name"], r["page"], r["table"]))
-        c = score.setdefault(f"header {r['split']}", Counter())
-        c["n"] += 1
-        c["ok"] += t is not None and len(t.header) == r["header"]
     for r in wraps:
         t = tables.get((r["name"], r["page"], r["table"]))
         c = score.setdefault(f"wrap {r['split']}", Counter())

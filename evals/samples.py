@@ -199,7 +199,7 @@ def run_deltas(before: Mapping[Key, Record], after: Mapping[Key, Record]) -> Run
 class Inputs:
     """What `read_table` reads one table from, none of it decided by `tables`: its key, box,
     Docling's cells, its page's words and glyphs, whether its document states the brackets note,
-    and its page's drawn lines."""
+    and its page's drawn lines and shaded areas."""
 
     key: Key
     box: Box
@@ -208,6 +208,7 @@ class Inputs:
     glyphs: tuple[Glyph, ...]
     prior: bool
     rules: tuple[Rule, ...] = ()
+    fills: tuple[Box, ...] = ()
 
 
 def write_inputs(path: Path, inputs: Iterable[Inputs]) -> None:
@@ -230,11 +231,12 @@ def read_inputs(path: Path) -> list[Inputs]:
                 tuple(_cell(cast(dict[str, object], c)) for c in r["cells"]),
                 tuple(_word(cast(list[object], w)) for w in r["words"]),
                 tuple(
-                    (float(g[0]), float(g[1]), bool(g[2]))
+                    (float(g[0]), float(g[1]), bool(g[2]), float(g[3]), int(g[4]))
                     for g in cast(list[list[float]], r["glyphs"])
                 ),
                 bool(r["prior"]),
                 tuple(_rule(cast(dict[str, object], d)) for d in r.get("rules", [])),
+                tuple(_box(f) for f in r.get("fills", [])),
             )
         )
     return out

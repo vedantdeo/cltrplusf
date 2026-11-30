@@ -34,7 +34,7 @@ from cltrplusf.corpus import (
 
 if TYPE_CHECKING:
     from cltrplusf.tables.lines import Glyph
-    from cltrplusf.tables.model import Rule
+    from cltrplusf.tables.model import Box, Rule
 
 Rows = tuple[tuple[str, ...], ...]
 
@@ -113,11 +113,12 @@ def with_tables(
     words: Mapping[int, Sequence[line_rows.Word]],
     glyphs: Mapping[int, Sequence[Glyph]],
     rules: Mapping[int, Sequence[Rule]] | None = None,
+    fills: Mapping[int, Sequence[Box]] | None = None,
 ) -> Document:
-    """A rendered PDF with each table re-rowed from the words, glyphs and drawn lines of its page by
-    `tables.read_table`, previous years in brackets where the document says so: its header lines,
-    then its body rows in print order; its captions and
-    footnotes kept, and a table split across pages or holding no word left as Docling read it.
+    """A rendered PDF with each table re-rowed from the words, glyphs, drawn lines and shaded areas
+    of its page by `tables.read_table`, previous years in brackets where the document says so: its
+    header lines, then its body rows in print order; its captions and footnotes kept, and a table
+    split across pages or holding no word left as Docling read it.
     ValueError when a rendered table matches none of Docling's. Not yet what `load_lines_cached`
     reads by."""
     from cltrplusf.tables import read, render  # tables reads its words through this module
@@ -150,6 +151,7 @@ def with_tables(
             glyphs.get(page_no, ()),
             prior,
             (rules or {}).get(page_no, ()),
+            (fills or {}).get(page_no, ()),
         )
         if found is None:
             tables.append(table)
@@ -303,11 +305,16 @@ def load_lines_cached(
     else:
         if glyphs is None:
             from cltrplusf.tables.lines import read_glyphs as glyphs
-        from cltrplusf.tables.rules import read_rules
+        from cltrplusf.tables.rules import read_fills, read_rules
 
         pages = sorted({item.prov[0].page_no for item in _docling_tables(reading)})
         rebuilt = with_tables(
-            document, reading, found, glyphs(path, pages), read_rules(path, pages)
+            document,
+            reading,
+            found,
+            glyphs(path, pages),
+            read_rules(path, pages),
+            read_fills(path, pages),
         )
     for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):
         stale.unlink(missing_ok=True)

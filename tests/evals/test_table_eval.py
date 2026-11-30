@@ -101,15 +101,11 @@ def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
 ) -> None:
     from cltrplusf.tables.model import Row, Table
 
-    headers = [
-        {"name": "a.pdf", "page": 2, "table": 0, "split": "tune", "header": 1},
-        {"name": "a.pdf", "page": 3, "table": 0, "split": "tune", "header": 1},
+    nesting = [
+        {"name": "a.pdf", "page": p, "table": 0, "split": "tune", "rows": ["x"], "parents": [0]}
+        for p in (2, 3)
     ]
-    for file, field, rows in (
-        ("headers.json", "tables", headers),
-        ("wraps.json", "lines", []),
-        ("nesting.json", "tables", []),
-    ):
+    for file, field, rows in (("wraps.json", "lines", []), ("nesting.json", "tables", nesting)):
         (tmp_path / file).write_text(json.dumps({field: rows}))
     asked: list[str] = []
 
@@ -118,15 +114,14 @@ def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
         return _inputs(name, (1, 2, 3))
 
     def read(i: Inputs) -> Table:
-        lines = [[]] * (1 if i.key[1] == 2 else 2)  # page 2 reads one header line, page 3 two
-        return Table(i.key[1], i.box, lines, len(lines), 0.0, [], Row("", {}, {}, 0.0, False, []))
+        return Table(i.key[1], i.box, [], 0, 0.0, [], Row("", {}, {}, 0.0, False, []))
 
     monkeypatch.setattr(te, "REFERENCE", tmp_path)
     monkeypatch.setattr(te, "doc_inputs", doc_inputs)
     monkeypatch.setattr(te, "read", read)
     found = te.labelled()
     assert asked == ["a.pdf"], asked  # one kept read per document
-    assert (found["header tune"]["n"], found["header tune"]["ok"]) == (2, 1), found
+    assert found["nesting tune"]["rows differ"] == 2, found  # both pages read
     monkeypatch.setattr(te, "doc_inputs", lambda name: None)
     with pytest.raises(LookupError):
         te.labelled()

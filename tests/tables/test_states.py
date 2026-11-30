@@ -1,0 +1,311 @@
+"""`tables.states`: the header found by the state machine (drawn lines confirmed by shading or font,
+the top border, section rows, headerless tables, no cut through text), and the evidence it reads."""
+
+from __future__ import annotations
+
+import pytest
+
+from cltrplusf.tables import states
+from cltrplusf.tables.header import header_rows
+from cltrplusf.tables.model import Box, Piece, Rule, Style
+from cltrplusf.tables.states import (
+    Trace,
+    header_extent,
+    line_style,
+    section_row,
+    shaded_lines,
+    unit_line,
+    value_row,
+)
+
+EDGE = 150.0  # where the label column ends in these tables
+PLAIN: Style = (9.0, 0, False)
+BOLD: Style = (9.0, 0, True)
+
+Spec = tuple[float, list[tuple[str, float]], Style | None]  # top, (text, left) pieces, style
+
+
+def _line(top: float, pieces: list[tuple[str, float]], style: Style | None = PLAIN) -> list[Piece]:
+    return [
+        Piece(t, (x, top, x + 6.0 * len(t), top + 8.0), bool(style and style[2]), style)
+        for t, x in pieces
+    ]
+
+
+def _lines(spec: list[Spec]) -> list[list[Piece]]:
+    return [_line(top, pieces, style) for top, pieces, style in spec]
+
+
+def _rule(y: float) -> Rule:
+    return Rule(True, y, 5.0, 300.0)
+
+
+def _gap(i: int) -> Rule:
+    """A rule drawn in the gap above line `i` of lines 12 points apart."""
+    return _rule(12.0 * i - 2.0)
+
+
+VALUES = [("Revenue", 10.0), ("1,000", 200.0)]
+UNIT = [("(₹ in crore)", 200.0)]
+
+
+def _rows(spec: list[tuple[list[tuple[str, float]], Style]]) -> list[Spec]:
+    return [(12.0 * i, pieces, style) for i, (pieces, style) in enumerate(spec)]
+
+
+_AS_AT = _rows([([("As at", 200.0)], PLAIN), ([("Particulars", 10.0)], PLAIN), (VALUES, PLAIN)])
+_BOLD_PARTICULARS = _rows(
+    [([("As at 2025", 200.0)], PLAIN), ([("Particulars", 10.0)], BOLD), (VALUES, PLAIN)]
+)
+_YEAR = _rows([([("As at", 200.0)], PLAIN), ([("2025", 200.0)], PLAIN), (VALUES, PLAIN)])
+_BORDERED = _rows(  # ITC FY26 p310: the period heading printed from the label column
+    [(UNIT, PLAIN), ([("As at 31st March, 2025", 100.0)], PLAIN), (VALUES, PLAIN)]
+)
+_HEADERLESS = _rows([(UNIT, PLAIN), ([("Assets", 10.0)], PLAIN), (VALUES, PLAIN)])
+_SCHEDULE = _rows(
+    [
+        ([("At", 200.0)], PLAIN),
+        ([("31.03.2024", 200.0)], PLAIN),
+        ([("SCHEDULE 3 - DEPOSITS", 10.0)], PLAIN),
+        ([("A.", 10.0), ("I.", 22.0), ("Demand deposits", 40.0)], PLAIN),
+        ([("i)", 10.0), ("From banks", 30.0), ("47,613,641", 200.0)], PLAIN),
+    ]
+)
+_COLUMN_NUMBERS = _rows(
+    [
+        ([("Particulars", 10.0), ("As at", 200.0)], PLAIN),
+        ([("1", 10.0), ("2", 200.0)], PLAIN),
+        (VALUES, PLAIN),
+    ]
+)
+_NUMBERS_IN_WORDS = _rows(
+    [
+        ([("Grounds", 10.0), ("Of", 200.0), ("6,", 214.0), ("number", 228.0)], PLAIN),
+        ([("of complaints", 200.0)], PLAIN),
+        ([("ATM", 10.0), ("2,955", 200.0)], PLAIN),
+    ]
+)
+_NO_LINES = _rows([([("Particulars", 10.0), ("2025", 200.0)], PLAIN), (VALUES, PLAIN)])
+_RAISED: list[Spec] = [
+    (0.0, [("2025", 200.0)], PLAIN),
+    (12.0, [("*", 226.0)], PLAIN),  # a footnote mark printed raised, into the row below
+    (13.0, VALUES, PLAIN),
+]
+# numbering the text rule cannot see past (a wide gap after "I."), the machine can: a section row
+_NUMBERED = [("A.", 10.0), ("I.", 20.0), ("Long heading running past the columns", 60.0)]
+_TWO_STYLES = [
+    (0.0, [("As at 2025", 200.0)], PLAIN),
+    (12.0, _NUMBERED, BOLD),
+    (24.0, VALUES, PLAIN),
+]
+_STAGGERED: list[Spec] = [
+    (0.0, [("As at 2025", 200.0)], PLAIN),
+    (6.0, [("A.", 10.0), ("I.", 20.0), ("Assets", 60.0)], PLAIN),  # set into the line above
+    (24.0, VALUES, PLAIN),
+]
+_HEADER_BAND: Box = (0.0, -2.0, 300.0, 21.0)  # shading behind lines 0 and 1
+
+
+@pytest.mark.parametrize(
+    ("spec", "rules", "fills", "expected", "text_rule"),
+    [
+        pytest.param(_YEAR, [_gap(2)], [], 2, 2, id="a drawn line ends the header"),
+        pytest.param(
+            _AS_AT, [_gap(2)], [], 1, 1, id="a section row after the headings, over a plain line"
+        ),
+        pytest.param(
+            _AS_AT,
+            [_gap(1), _gap(2)],
+            [_HEADER_BAND],
+            2,
+            1,
+            id="the line where the shading changes, over a higher plain line",
+        ),
+        pytest.param(
+            _AS_AT, [_gap(1), _gap(2)], [], 1, 1, id="with nothing to confirm either, the higher"
+        ),
+        pytest.param(
+            _BOLD_PARTICULARS,
+            [_gap(1), _gap(2)],
+            [],
+            2,
+            1,
+            id="in a table printing two styles, a line under header-styled text only",
+        ),
+        pytest.param(
+            _BORDERED,
+            [_gap(1), _gap(2)],
+            [],
+            2,
+            1,
+            id="the line under the unit line is the table's top border",
+        ),
+        pytest.param(
+            _HEADERLESS,
+            [_gap(1), _gap(2)],
+            [],
+            1,
+            1,
+            id="a header not reaching the body's columns: headerless, its unit line kept",
+        ),
+        pytest.param(
+            _SCHEDULE,
+            [_gap(4)],
+            [],
+            2,
+            2,
+            id="section rows after the column headings open the body, over a row rule",
+        ),
+        pytest.param(
+            _COLUMN_NUMBERS,
+            [_gap(1), _gap(2)],
+            [],
+            2,
+            1,
+            id="a row of column numbers is header",
+        ),
+        pytest.param(
+            _NUMBERS_IN_WORDS,
+            [_gap(2)],
+            [],
+            2,
+            0,
+            id="a number inside header words is not a value",
+        ),
+        pytest.param(_NO_LINES, [], [], 1, 1, id="no line and no section row: the text rule"),
+        pytest.param(
+            _RAISED,
+            [_gap(1), _rule(13.5)],
+            [],
+            1,
+            2,
+            id="never between overlapping lines",
+        ),
+    ],
+)
+def test_header_extent(
+    spec: list[Spec], rules: list[Rule], fills: list[Box], expected: int, text_rule: int
+) -> None:
+    lines = _lines(spec)
+    trace = Trace()
+    found = header_extent(lines, EDGE, rules, fills, trace)
+    assert found == expected, trace
+    assert header_rows(lines, EDGE) == text_rule  # what the text rule alone reads
+
+
+@pytest.mark.parametrize(
+    ("spec", "rules", "expected"),
+    [
+        pytest.param(
+            _TWO_STYLES, [_gap(1)], 2, id="in a table of two styles, an unconfirmed line is no exit"
+        ),
+        pytest.param(
+            [(t, p, None if s == PLAIN else s) for t, p, s in _TWO_STYLES],
+            [_gap(1)],
+            1,
+            id="a body printing no style read: no font evidence, the line taken",
+        ),
+        pytest.param(
+            [(0.0, [("As at 2025", 200.0)], PLAIN), (6.0, _NUMBERED, PLAIN), (24.0, VALUES, PLAIN)],
+            [_rule(7.0)],
+            2,
+            id="no line exit between overlapping lines",
+        ),
+        pytest.param(_STAGGERED, [], 2, id="no section exit between overlapping lines"),
+    ],
+)
+def test_header_extent_against_the_text_rule(
+    spec: list[Spec], rules: list[Rule], expected: int
+) -> None:
+    lines = _lines(spec)
+    trace = Trace()
+    assert header_extent(lines, EDGE, rules, [], trace) == expected, trace
+    assert header_rows(lines, EDGE) == 2  # the text rule keeps the numbered line in the header
+
+
+def test_a_table_printing_no_value_has_no_header() -> None:
+    lines = _lines(
+        _rows([([("Name", 10.0), ("Role", 200.0)], PLAIN), ([("A. Person", 10.0)], PLAIN)])
+    )
+    assert header_extent(lines, EDGE, [_gap(1)]) is None
+
+
+def test_the_trace_records_the_exit_into_section_rows_and_each_lines_state() -> None:
+    trace = Trace()
+    header_extent(_lines(_SCHEDULE), EDGE, [_gap(4)], [], trace)
+    [(kept, verdict)] = trace.tried
+    assert (kept.at, kept.into, verdict) == (2, "section", "kept"), trace
+    assert trace.states == ["header", "header", "section", "section", "rows"], trace
+
+
+def test_the_trace_records_a_headerless_table() -> None:
+    trace = Trace()
+    header_extent(_lines(_HEADERLESS), EDGE, [_gap(1), _gap(2)], [], trace)
+    assert trace.tried[-1][1] == "headerless" and trace.top == 1, trace
+    assert trace.states == ["above", "section", "rows"], trace
+
+
+def test_past_the_step_cap_the_text_rule_decides(monkeypatch: pytest.MonkeyPatch) -> None:
+    lines, rules = _lines(_AS_AT), [_gap(1), _gap(2)]
+    assert header_extent(lines, EDGE, rules, [_HEADER_BAND]) == 2
+    monkeypatch.setattr(states, "TABLE_STATE_STEPS", 0)
+    assert header_extent(lines, EDGE, rules, [_HEADER_BAND]) == header_rows(lines, EDGE) == 1
+
+
+@pytest.mark.parametrize(
+    ("texts", "expected"),
+    [
+        (["(₹ in Crores)"], True),
+        (["(₹ in Crores)", "(₹ in Crores)"], True),
+        (["₹ in Million"], True),
+        (["(₹ in crore)", "2025"], False),
+        (["Particulars"], False),
+    ],
+)
+def test_unit_line(texts: list[str], expected: bool) -> None:
+    assert unit_line(_line(0, [(t, 200.0 + 80 * i) for i, t in enumerate(texts)])) is expected
+
+
+@pytest.mark.parametrize(
+    ("pieces", "expected"),
+    [
+        pytest.param([("ASSETS", 10.0)], True, id="one phrase in the label column"),
+        pytest.param(
+            [("A.", 10.0), ("I.", 22.0), ("Demand deposits", 40.0)], True, id="numbering aside"
+        ),
+        pytest.param([("1", 10.0), ("234567", 200.0)], False, id="column numbers"),
+        pytest.param([("2025", 200.0)], False, id="outside the label column"),
+        pytest.param(VALUES, False, id="two phrases"),
+    ],
+)
+def test_section_row(pieces: list[tuple[str, float]], expected: bool) -> None:
+    assert section_row(_line(0, pieces), EDGE) is expected
+
+
+@pytest.mark.parametrize(
+    ("pieces", "expected"),
+    [
+        pytest.param(VALUES, True, id="a value in its own phrase"),
+        pytest.param(
+            [("Grounds", 10.0), ("Of", 200.0), ("6,", 214.0), ("number", 228.0)],
+            False,
+            id="a number inside words",
+        ),
+        pytest.param([("Revenue", 10.0), ("-", 200.0), ("-", 260.0)], True, id="dashes only"),
+        pytest.param([("2025", 200.0), ("2024", 260.0)], False, id="years"),
+    ],
+)
+def test_value_row(pieces: list[tuple[str, float]], expected: bool) -> None:
+    assert value_row(_line(0, pieces), EDGE) is expected
+
+
+def test_shaded_lines_skip_a_fill_behind_the_whole_table() -> None:
+    lines = _lines(_AS_AT)
+    behind: Box = (-5.0, -5.0, 400.0, 40.0)
+    assert shaded_lines(lines, [behind]) == [False, False, False]
+    assert shaded_lines(lines, [behind, _HEADER_BAND]) == [True, True, False]
+
+
+def test_a_lines_style_is_its_commonest_by_characters() -> None:
+    line = _line(0, [("Revenue from operations", 10.0)], BOLD) + _line(0, [("1,000", 200.0)])
+    assert line_style(line) == BOLD

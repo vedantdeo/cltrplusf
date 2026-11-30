@@ -10158,6 +10158,240 @@
   {
    "name": "annual/ITC-FY26.pdf",
    "page": 292,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "unit": "(₹ in Crores)",
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31st March, 2026 (₹ in Crores)"
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31st March, 2025 (₹ in Crores)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "13."
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Cash and cash equivalents@"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Balances with Banks"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Current accounts"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "396.94"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "414.99"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Deposit accounts"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "239.04"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "202.60"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Cheques, drafts on hand"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "6.37"
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1.08"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Cash on hand"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1.11"
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1.33"
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "TOTAL"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "643.46"
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "620.00"
+    }
+   ]
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
+   "page": 292,
    "table": 1,
    "split": "tune",
    "header": 1,
@@ -11690,6 +11924,418 @@
      "rows": 1,
      "cols": 1,
      "text": "254.98"
+    }
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY24.pdf",
+   "page": 265,
+   "table": 3,
+   "split": "holdout",
+   "header": 1,
+   "unit": "(₹ in crore)",
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Particulars"
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31 March 2024"
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31 March 2023"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Investments in Equity Instruments (fully paid up)"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Investments at Fair Value through Other Comprehensive Income (OCI)"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Quoted"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "PTC India Limited"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "12000006 (Previous Year 12000006) Equity Shares of ₹10/- each"
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "223.14"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "102.06"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Investment in Units of POWERGRID Infrastructure Investment Trust (PGInvIT)"
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "136500100 (Previous Year 136500100) units (refer further note 3 below)"
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,292.79"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,672.40"
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Others"
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "1 (Previous Year 1) share of ₹10/- each in Bharat Broadband Network Limited (₹ 10/-)"
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.00"
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.00"
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "TOTAL"
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,515.93"
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,774.46"
+    }
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY24.pdf",
+   "page": 265,
+   "table": 4,
+   "split": "holdout",
+   "header": 1,
+   "unit": "(₹ in crore)",
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 3,
+     "text": "Particulars"
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31 March 2024"
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "As at 31 March 2023"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "1)"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "a)"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Aggregate amount of Quoted Investments"
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "At Cost (refer further note 3 below)"
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,340.42"
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,367.04"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Market Value"
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,515.93"
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,774.46"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "b)"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "Aggregate amount of Unquoted Investments"
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.00"
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.00"
     }
    ]
   },
@@ -20511,6 +21157,38 @@
      "rows": 1,
      "cols": 1,
      "text": "The maximum number of Equity Shares that may be issued/allotted pursuant to exercise of PSUs granted to an Eligible Employee, in aggregate, shall not exceed 50,00,000 Equity Shares of the Company of the face value of ₹2/- each fully paid-up representing ~0.14% of the issued share capital of the Company. The Scheme shall be implemented and administered directly by the Company."
+    }
+   ]
+  }
+ ],
+ "chains": [
+  {
+   "split": "tune",
+   "tables": [
+    {
+     "name": "annual/ITC-FY26.pdf",
+     "page": 292,
+     "table": 0
+    },
+    {
+     "name": "annual/ITC-FY26.pdf",
+     "page": 292,
+     "table": 1
+    }
+   ]
+  },
+  {
+   "split": "holdout",
+   "tables": [
+    {
+     "name": "annual/POWERGRID-FY24.pdf",
+     "page": 265,
+     "table": 3
+    },
+    {
+     "name": "annual/POWERGRID-FY24.pdf",
+     "page": 265,
+     "table": 4
     }
    ]
   }

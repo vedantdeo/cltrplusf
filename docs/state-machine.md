@@ -1,0 +1,199 @@
+# Reading as a state machine
+
+A plan, started 2026-11-30. Not built yet: the header parse is being settled first in scratch
+measurements, and lands as the machine's first part.
+
+## The idea
+
+A table is read top to bottom, one printed line at a time, by a machine that is always in one
+state. At each gap between two lines it looks at the evidence there and either stays or changes
+state. What it learns on the way (the unit, the column headings, how the header and body are
+styled) is carried forward as context.
+
+The same machine then grows outward: a page is read top to bottom as a sequence of blocks
+(headings, paragraphs, tables), and a document as a sequence of pages. Context flows down the
+same way, so a table inherits its scale from the line above it, the page heading or the previous
+page, and a continued table inherits its column headings from the table it continues.
+
+## Table states
+
+| state | holds | leaves when |
+|---|---|---|
+| outside | text between tables (paragraphs, notes), skipped; the context carried from the table above | a title → title; a unit line → above; the next table's box → header, or body under the carried header (a TableChain) |
+| title | the table's title: up to two lines just above its box, not a unit, not prose; or a copy of its header's first line when that is one phrase in the label column. An attribute only: it never takes a line from the table | a unit line → above; the box → header |
+| above | unit lines ("(₹ in crore)", "₹ in Million") | a top border → header; a column-heading line → header; a value or section row → body (headerless) |
+| header | lines heading the body's columns | a header-body line → body; a section row after the column headings → body; the first value row → body |
+| body | rows, section rows, totals | a mid-table header (a line naming periods) → block header; a bottom border or footnote → below |
+| block header | a header printed mid-table | as header |
+| below | footnotes ("*includes …") | the table's end → outside |
+
+A table may skip states: a headerless table goes from above straight to body.
+
+## The document's shape
+
+What the machine builds as it grows from tables to pages to documents (Vedant, 2026-11-30):
+
+- a **Document** is a list of **Sections**;
+- a Section is a list of **Subsections** (nested as deep as the filing nests them);
+- a Subsection (or a Section without any) is a list of **elements** in reading order: paragraphs,
+  tables, and **TableChains**;
+- a **TableChain** is only tables inheriting a header: the first prints it, each next one reads
+  under it (sibling notes under one header block). Any other run of tables is just elements in a
+  row; a table split by a page break is one table, not a chain (deferred, `docs/todo.md` 17).
+
+Today's `chunk.Document` is flat (the text, with tables' and headings' spans) and `read_chain` is
+the TableChain's reader; the sections and subsections come with the page and document machines.
+
+## Columns
+
+Decided in the header state, not after it (Vedant, 2026-11-30):
+
+1. **Layout guesses, before the machine runs**: candidate column sets from the layout alone (gutters
+   the body's lines leave open, figures lining up, drawn verticals, shading bands). Guesses only:
+   evidence, like shading or font.
+2. **The header state decides the columns**: from its heading cells (phrases, nesting, the drawn
+   lines between them) with the layout guesses as evidence; a parent heading spans its children's
+   columns.
+3. **The body inherits them**: rows are placed into the header's columns. In most tables the body
+   creates no column the header does not see; a row that does not fit the columns is evidence
+   against the path (a candidate for "does not work out").
+
+Exceptions to "the body creates no column":
+
+- **Headerless tables**: the header state leaves the columns undecided and the body decides them,
+  from the layout guesses and its rows.
+- **Previous years in brackets on the line below** (Vedant, 2026-11-30): their figures go in
+  imaginary columns, each with an x of its own beside the original column it belongs to. Decisions
+  made on the original carry over to it (its heading, its unit), but nothing about it changes the
+  original or the coordinates the rest of the reading relies on. Rendered right beside the original.
+- **Offset subtotal columns** (Vedant, 2026-11-30): under one heading, items print in an inner
+  position and their subtotal offset to the right, under a short summing rule (ITC FY25 p269:
+  21.87 and 60.46, then 82.33 beside the last). The offset is a second kind of imaginary axis, not
+  a column: the original column keeps its whole width, and the section the items belong to records
+  where its subtotal prints. Rendering prints the subtotal in the original column and adds no column
+  (unlike previous years, whose imaginary columns render beside the original); the section tree
+  can check the items add up to it.
+
+Today's code differs: `label_right` and a median column start are guessed before the machine, and
+`columns.detect` finds the columns after it, taking the header as fixed, in one pass with no way
+back.
+
+## Search: scored edges, best first, backtracking
+
+The invariant (Vedant, 2026-11-30): the machine can read every table correctly, however long the
+search takes. Its edges cover every reasonable reading (each new edge agreed with Vedant first);
+the weights and a clean initial read then make it fast. A table read wrongly is unreachable for one
+of four causes: a bad read (the lines themselves wrong), wrong evidence (a judgement about a line
+wrong), a missing edge, or a wrong column guess going in. Reachability (is the right reading among
+the paths?) and ranking (is it found first?) are measured apart.
+
+At each gap the current state has a few edges: stay, or move to one of its next states (from the
+header: stay, header to body, header to body through a section row). Each edge gets a confidence
+from the evidence at that gap. The search is depth-first: it takes the edge of highest confidence
+and, when the path later breaks a constraint, backs up to the next edge (Vedant, 2026-11-30). The
+first complete path that keeps every constraint is the reading.
+
+- **Confidence**: hand-set weights in `config.py`, ordered by the convention below (a drawn line,
+  then a shading change, then a font change, then a section row after the column headings, then
+  the first value row; overlapping lines and header text carrying on across a line count against
+  leaving the header). Fitted to the labels only if hand weights plateau: 113 labelled tables are
+  too few to fit freely.
+- **Constraints** (what makes a path fail): a state changing inside overlapping text; a header
+  that does not reach the body's columns; reaching the table's end without a body holding a value
+  row; anything but titles and unit lines above the top border.
+- **Bounds**: a cap on steps per table; ties go to the higher line.
+- **Trace**: each table keeps its path, every edge's score, and every backtrack with its reason,
+  so a wrong reading says which edge won and why.
+
+## Evidence
+
+Worked out once per line or per gap, before the machine runs, so each transition reads data and
+the evidence can be tested on its own. Evidence only reads the lines: judging a line may look past
+its numbering marks ("A. I. Demand deposits" is one phrase), but the text that lands in the header
+and rows is always exactly what was printed, numbering included.
+
+Per line:
+- **style**: font (weight, colour, size) and whether it sits on shading; the body's style is the
+  commonest on its value rows
+- **value row**: prints a value standing in a phrase of values (a figure inside a phrase of words,
+  "Of 6, number of complaints", is not one)
+- **section row**: a single phrase set in the label column
+- **unit line**: states only the figures' unit
+- **column-number row**: only column numbers ("1 2 3 4", "234567")
+- **reaches the columns**: some text ends right of where the body's non-label columns begin
+
+Per gap:
+- **drawn line**: a rule or a shading edge lies in it
+- **shading change**: the text above sits on a fill and the text below does not, or the reverse
+- **font change**: header-styled above, body-styled below
+- **overlap**: the lines on its two sides overlap; no state change may happen there (the machine
+  never cuts through printed text)
+
+## Header to body: the order of evidence
+
+The convention (Vedant, 2026-11-30): headers are separated from each other by vertical lines and
+from the body by horizontal lines; if there are no lines, there is shading; if no shading, at
+least a font difference.
+
+1. Find the top border: a drawn line with only unit lines above it. The header opens below it.
+2. Candidate header-body lines are gaps holding a drawn line, from the top border to the first
+   value row, with only section rows between the candidate and the first value row.
+3. Take the highest candidate confirmed by a shading change, else by a font change.
+4. With none confirmed: a section row after the last line reaching the body's columns opens the
+   body; failing that, the highest unconfirmed drawn line.
+5. The header is kept only when it reaches the body's columns (whatever those print: figures,
+   dashes, dates, text); else the table is headerless, its header only the unit lines above.
+
+## Context
+
+| context | from | used by |
+|---|---|---|
+| unit / scale | unit lines above the table, the page heading, the previous page | figures' scale |
+| column headings | the table above, when this one continues it with empty heading cells | header cells |
+| header style, body style | the table's first header and body | recognising block headers mid-table |
+| top border, header-body line | drawn lines found | footnotes below the bottom border |
+
+## Measured so far (scratch, 2026-11-30)
+
+Header line counts on the labelled headers (80 tune tables including 31 headerless, 33 holdout;
+the labels were deleted on 2026-11-30, the gold grids and their chains taking their place):
+
+| version | tune | holdout |
+|---|---|---|
+| text rule (the reader now) | 56/80 | 30/33 |
+| any drawn line in the gap | 66/80 | 30/33 |
+| + top border, shading, font, reaches the columns | 77/80 | 30/33 |
+| + values in phrases of values, no cut through text | 79/80 | 30/33 |
+
+Gold grids, GriTS adjusted: 0.879 → 0.888 tune, 0.877 → 0.878 holdout.
+
+Tried and dropped: a drawn line spanning half the table's width (header rules often run only under
+the figure columns); a line whose ends, or any point, meet a vertical (verticals are usually column
+shading or broken at the header); font alone (section labels print in the header's style); shading
+in one direction only (some filings shade the section rows, not the header).
+
+## Steps
+
+Each step is measured against the numbers above before the next starts.
+
+1. **Inputs**: add fills (shaded areas), character colour and stroke-drawn bold to the kept inputs
+   (`tables/rules.py`, `tables/lines.py`); one cold rebuild of the kept inputs.
+2. **`tables/states.py`**: the evidence, the scored edges, the constraints and the search, header
+   part first, replacing `header.header_rows` in `read.py`; it must score at least as well as the
+   scratch result (`heads_f`: 79/80 tune, 30/33 holdout, gold 0.888 / 0.878), with every table
+   where the two disagree sampled and judged.
+3. **Block headers and footnotes**: `block_heads` and the bottom of the table move into the machine.
+4. **Tests**: one parametrized table of transitions; the problem cases as samples
+   (`evals/reference/tables/samples/`).
+5. **Page machine**: Docling's blocks in reading order, tables inside as table machines; unit and
+   headings inherited from the page and the previous table.
+6. **Document machine**: pages in order; context carried across page breaks (a table continued on
+   the next page, a scale stated once per section).
+
+## Open questions
+
+- How to recognise a table continued from the previous one (ITC FY24 p237: empty heading cells).
+- Wipro FY26 p253: a period caption printed in the label cell of a shaded header band.
+- Units beyond money scales ("(GJ)", "(tCO2e)", "(in kilolitres)") as unit lines.
+- Dense rows where a figure sits close to words (Bajaj Auto FY26 p319): a figure lining up with
+  figures on other lines may be a better test of a value than its phrase.
