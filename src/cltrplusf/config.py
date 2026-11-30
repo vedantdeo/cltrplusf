@@ -134,6 +134,7 @@ TABLE_EXIT_LINE_FONT = 4.0  # header to body: a drawn line under header-styled t
 TABLE_EXIT_SECTION = 3.0  # header to body: a section row after the last column heading
 TABLE_EXIT_LINE = 2.0  # header to body: a drawn line, in a table printing in one style only
 TABLE_STATE_STEPS = 200  # edges the search tries per table before giving up
+TABLE_INHERIT_ALIGN = 3.0  # points: a table's value columns line up under another's
 EVAL_WORKERS = 6  # processes a full table eval reads its PDFs in
 TABLE_ROW_RULE_SHARE = 0.8  # of ruled groups printing values, printing one value line: row-ruled
 TABLE_ROW_RULE_REACH = (

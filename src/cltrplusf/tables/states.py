@@ -2,8 +2,8 @@
 printed line and each gap between lines, the scored edges out of each state, the constraints a
 reading must keep, and a search taking the best edge first and backing up when a path fails.
 
-The header part so far: where the header opens (below the unit lines and the top border) and where
-the body opens."""
+So far: where the header opens (below the unit lines and the top border) and where the body opens;
+and between tables, the outside state carrying the header above down to a table printing none."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from cltrplusf.config import (
     TABLE_EXIT_SECTION,
     TABLE_FILL_BEHIND,
     TABLE_GAP_SLACK,
+    TABLE_INHERIT_ALIGN,
     TABLE_STATE_STEPS,
 )
 from cltrplusf.tables import header
@@ -255,6 +256,59 @@ def exits(e: Evidence, top: int, n0: int) -> list[Exit]:
     if section is not None and not e.overlaps(section):
         found.append(Exit(section, "section", TABLE_EXIT_SECTION, "a section row opens the body"))
     return sorted(found, key=lambda x: (-x.score, x.at))
+
+
+@dataclass(frozen=True)
+class Context:
+    """What the outside state carries down the page from the table above to the next: where that
+    table ended, the header lines it read under, its value columns' right edges and its unit."""
+
+    page: int
+    bottom: float
+    header: tuple[tuple[Piece, ...], ...]
+    rights: tuple[float, ...]
+    unit: str
+
+
+def value_rights(lines: Sequence[Line], edge: float) -> tuple[float, ...]:
+    """The right edges of the value columns: each value's right right of the label column, to the
+    point."""
+    return tuple(
+        sorted(
+            {round(p.box[2]) for line in lines for p in line if header.value(p) and p.box[0] > edge}
+        )
+    )
+
+
+def aligned(lower: Sequence[float], upper: Sequence[float]) -> bool:
+    """Whether a table's value columns line up under another's: all of them, or all but one, end
+    within `TABLE_INHERIT_ALIGN` of one of the other's."""
+    if not lower or not upper:
+        return False
+    shared = [x for x in lower if any(abs(x - y) <= TABLE_INHERIT_ALIGN for y in upper)]
+    return len(shared) >= max(1, len(lower) - 1)
+
+
+def unit_of(lines: Sequence[Line]) -> str:
+    """The first unit stated in these lines ("(₹ in Crores)"); "" when none is."""
+    for line in lines:
+        found = scale_of(" ".join(p.text for p in line))
+        if found is not None:
+            return found
+    return ""
+
+
+def inherits(
+    own: Sequence[Line], edge: float, own_header: int, context: Context | None, page: int
+) -> bool:
+    """Whether a table enters from the outside state straight into its body under the header
+    carried from the table above: same page, no header of its own beyond unit lines, and value
+    columns lining up under the carried ones."""
+    if context is None or not context.header or context.page != page:
+        return False
+    if not all(unit_line(line) for line in own[:own_header]):
+        return False
+    return aligned(value_rights(own[own_header:], edge), context.rights)
 
 
 def header_extent(

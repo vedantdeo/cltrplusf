@@ -35,7 +35,8 @@ from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.read import cells_of, reading_fingerprint
+from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint
+from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
 from cltrplusf.tables.rules import read_fills, read_rules
@@ -132,9 +133,14 @@ def read(i: Inputs) -> Table | None:
 
 
 def read_chain(inputs: Sequence[Inputs]) -> list[Table | None]:
-    """Tables read in one go, top to bottom, a lower one meant to carry context (its header, its
-    unit) from those above; each read alone until the reader carries it."""
-    return [read(i) for i in inputs]
+    """Tables read in one go, top to bottom, a lower one carrying context (its header, its unit)
+    from those above (`tables.read.read_chain`)."""
+    return chain_read(
+        [
+            TableArgs(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+            for i in inputs
+        ]
+    )
 
 
 def tables_on(

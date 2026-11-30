@@ -7,6 +7,7 @@ import inspect
 import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
@@ -21,7 +22,7 @@ from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, read_fills, read_rules, within
-from cltrplusf.tables.states import header_extent
+from cltrplusf.tables.states import Context, header_extent, inherits, unit_of, value_rights
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
@@ -37,6 +38,7 @@ def read_table(
     prior_in_brackets: bool = False,
     rules: Sequence[Rule] = (),
     fills: Sequence[Box] = (),
+    context: Context | None = None,
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header
     lines apart. A table of figures has its body as rows nested into sections, a block at a time
@@ -44,14 +46,76 @@ def read_table(
     of its labelled rows, and no total adding up) is read flat by Docling's rows. With
     `prior_in_brackets`, a line of bracketed figures under a row is that row's previous year
     (`prior.fold`); `rules` and `fills` the page's drawn lines and shaded areas, kept as those
-    across the box. None when no word lies in the box."""
+    across the box. `context`, what the table above left (`next_context`): a table printing no
+    header of its own reads under its header (`states.inherits`), and the lines between the two
+    may state its unit. None when no word lies in the box."""
     kept = within(rules, box)
     shaded = fills_within(fills, box)
-    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept, shaded)
+    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept, shaded, context)
     if found is not None:
         found.rules = kept
         found.fills = shaded
+        above = _above(box, words, glyphs, context, page)
+        found.unit = (
+            unit_of(found.header)
+            or unit_of(above)
+            or (context.unit if context is not None and found.inherited else "")
+        )
     return found
+
+
+class TableArgs(NamedTuple):
+    """What `read_table` reads one table from, a chain's tables read in order."""
+
+    page: int
+    box: Box
+    cells: Sequence[Cell]
+    words: Sequence[line_rows.Word]
+    glyphs: Sequence[Glyph] = ()
+    prior_in_brackets: bool = False
+    rules: Sequence[Rule] = ()
+    fills: Sequence[Box] = ()
+
+
+def read_chain(tables: Sequence[TableArgs]) -> list[Table | None]:
+    """Tables read in one go, top to bottom: each leaves the outside state its context, and the
+    next reads under it (`read_table`)."""
+    out: list[Table | None] = []
+    context: Context | None = None
+    for args in tables:
+        found = read_table(*args, context=context)
+        out.append(found)
+        context = next_context(found, context, args.page, args.box)
+    return out
+
+
+def next_context(table: Table | None, context: Context | None, page: int, box: Box) -> Context:
+    """What the outside state carries on below a table: its header and value columns when it
+    printed a header of its own, else those it read under (none for a headerless table under
+    none), and where it ended."""
+    if table is not None and table.header_lines > table.inherited:
+        head = table.lines[: table.header_lines]
+        body = table.lines[table.header_lines :]
+        rights = value_rights(body, table.label_right)
+        return Context(page, box[3], tuple(tuple(line) for line in head), rights, table.unit)
+    if context is not None and context.page == page:
+        unit = table.unit if table is not None and table.unit else context.unit
+        return Context(page, box[3], context.header, context.rights, unit)
+    unit = table.unit if table is not None else ""
+    return Context(page, box[3], (), (), unit)
+
+
+def _above(
+    box: Box,
+    words: Sequence[line_rows.Word],
+    glyphs: Sequence[Glyph],
+    context: Context | None,
+    page: int,
+) -> list[list[Piece]]:
+    """The lines printed between the table above on the page and this one: the above state."""
+    if context is None or context.page != page or context.bottom >= box[1]:
+        return []
+    return lines_in((-1e9, context.bottom, 1e9, box[1] - 1), words, glyphs)
 
 
 def _read_table(
@@ -63,14 +127,21 @@ def _read_table(
     prior_in_brackets: bool = False,
     rules: Sequence[Rule] = (),
     fills: Sequence[Box] = (),
+    context: Context | None = None,
 ) -> Table | None:
-    lines = lines_in(box, words, glyphs)
-    if not lines:
+    own = lines_in(box, words, glyphs)
+    if not own:
         return None
+    found = label_right(own)
+    edge = label_edge(own, box) if found is None else found
+    n = header_extent(own, edge, rules, fills)
+    carried: list[list[Piece]] = []
+    if n is not None and inherits(own, edge, n, context, page):
+        assert context is not None
+        carried = [list(line) for line in context.header]
+        n += len(carried)
+    lines = [*carried, *own]
     gaps = ruled_gaps(lines, rules)
-    found = label_right(lines)
-    edge = label_edge(lines, box) if found is None else found
-    n = header_extent(lines, edge, rules, fills)
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
     flat = detect(lines, m, box, edge, flat=True)
@@ -86,7 +157,8 @@ def _read_table(
     spans = detect(lines, n, box, edge, skip)
     table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps)
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
-        return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+    table.inherited = len(carried)
     return table
 
 

@@ -248,11 +248,17 @@ def test_a_chains_tables_are_read_in_one_go_in_order_and_averaged(
     assert f"adjusted {(top + below) / 2:.3f}  (1 chains, 2 tables)" in out, out
 
 
-def test_read_chain_reads_each_table_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_chain_hands_the_reader_each_tables_inputs_in_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import table_eval as te
 
-    monkeypatch.setattr(te, "read", lambda i: ("read", i))
-    assert te.read_chain(cast(list[Inputs], ["top", "below"])) == [
-        ("read", "top"),
-        ("read", "below"),
-    ]
+    from cltrplusf.tables.read import TableArgs
+
+    given: list[list[TableArgs]] = []
+    monkeypatch.setattr(te, "chain_read", lambda tables: given.append(list(tables)) or ["t", "b"])
+    top = Inputs(("a.pdf", 2, 0), (1.0, 2.0, 3.0, 4.0), (), (), (), False)
+    below = Inputs(("a.pdf", 2, 1), (1.0, 9.0, 3.0, 12.0), (), (), (), True)
+    assert te.read_chain([top, below]) == ["t", "b"]
+    [[a, b]] = given
+    assert (a.page, a.box, b.box, b.prior_in_brackets) == (2, top.box, below.box, True), given

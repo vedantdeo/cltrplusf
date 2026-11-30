@@ -85,7 +85,8 @@ class Table:
     table's header, the rest header lines printed mid-table, each opening a block of rows; `columns`
     each column's left and right, the label column first (`columns.detect`); `rules` the lines
     drawn across its box (`rules.within`); `fills` the areas shaded across it
-    (`rules.fills_within`)."""
+    (`rules.fills_within`); `inherited` how many of its first lines are the header of the table
+    above, which it prints none of; `unit` the unit its figures are stated in, "" when none is."""
 
     page: int
     box: Box
@@ -99,6 +100,8 @@ class Table:
     columns: list[Extent] = field(default_factory=list[Extent])
     rules: tuple[Rule, ...] = ()
     fills: tuple[Box, ...] = ()
+    inherited: int = 0
+    unit: str = ""
 
     @property
     def header(self) -> list[list[Piece]]:

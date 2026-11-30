@@ -128,4 +128,4 @@ def grid(table: Table) -> Grid:
     """The table as printed (`grid_rows`, previous years unfolded), header text repeated over
     columns one spanning cell."""
     head, body = grid_rows(table)
-    return Grid(as_cells(_unfolded(table, head, body), len(head)), len(head))
+    return Grid(as_cells(_unfolded(table, head, body), len(head)), len(head), table.unit)

@@ -27,6 +27,21 @@ page, and a continued table inherits its column headings from the table it conti
 
 A table may skip states: a headerless table goes from above straight to body.
 
+## The document's shape
+
+What the machine builds as it grows from tables to pages to documents (Vedant, 2026-11-30):
+
+- a **Document** is a list of **Sections**;
+- a Section is a list of **Subsections** (nested as deep as the filing nests them);
+- a Subsection (or a Section without any) is a list of **elements** in reading order: paragraphs,
+  tables, and **TableChains**;
+- a **TableChain** is only tables inheriting a header: the first prints it, each next one reads
+  under it (sibling notes under one header block). Any other run of tables is just elements in a
+  row; a table split by a page break is one table, not a chain (deferred, `docs/todo.md` 17).
+
+Today's `chunk.Document` is flat (the text, with tables' and headings' spans) and `read_chain` is
+the TableChain's reader; the sections and subsections come with the page and document machines.
+
 ## Columns
 
 Decided in the header state, not after it (Vedant, 2026-11-30):
