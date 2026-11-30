@@ -20,7 +20,7 @@ from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
-from cltrplusf.tables.rules import read_rules, within
+from cltrplusf.tables.rules import fills_within, read_fills, read_rules, within
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
@@ -35,18 +35,20 @@ def read_table(
     glyphs: Sequence[Glyph] = (),
     prior_in_brackets: bool = False,
     rules: Sequence[Rule] = (),
+    fills: Sequence[Box] = (),
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header
     lines apart. A table of figures has its body as rows nested into sections, a block at a time
     where header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE`
     of its labelled rows, and no total adding up) is read flat by Docling's rows. With
     `prior_in_brackets`, a line of bracketed figures under a row is that row's previous year
-    (`prior.fold`); `rules` the page's drawn lines, kept as those across the box. None when no
-    word lies in the box."""
+    (`prior.fold`); `rules` and `fills` the page's drawn lines and shaded areas, kept as those
+    across the box. None when no word lies in the box."""
     kept = within(rules, box)
     found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept)
     if found is not None:
         found.rules = kept
+        found.fills = fills_within(fills, box)
     return found
 
 
@@ -211,6 +213,7 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     words = filed.read_words(path, pages)
     glyphs = read_glyphs(path, pages)
     drawn = read_rules(path, pages)
+    shaded = read_fills(path, pages)
     out: list[Table | None] = []
     for item in items:
         page = item.prov[0].page_no
@@ -218,7 +221,14 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         cells = cells_of(item, height)
         found = read_table(
-            page, box, cells, words.get(page, []), glyphs.get(page, []), prior, drawn.get(page, ())
+            page,
+            box,
+            cells,
+            words.get(page, []),
+            glyphs.get(page, []),
+            prior,
+            drawn.get(page, ()),
+            shaded.get(page, ()),
         )
         out.append(found)
     return out

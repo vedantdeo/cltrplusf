@@ -38,7 +38,7 @@ from cltrplusf.tables.prior import states_prior_in_brackets
 from cltrplusf.tables.read import cells_of, reading_fingerprint
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
-from cltrplusf.tables.rules import read_rules
+from cltrplusf.tables.rules import read_fills, read_rules
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -107,6 +107,7 @@ def inputs_on(
     words = filed.read_words(VERIFY / name, wanted)
     glyphs = read_glyphs(VERIFY / name, wanted)
     drawn = read_rules(VERIFY / name, wanted)
+    shaded = read_fills(VERIFY / name, wanted)
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
@@ -122,11 +123,12 @@ def inputs_on(
             tuple(glyphs.get(page, [])),
             prior,
             drawn.get(page, ()),
+            shaded.get(page, ()),
         )
 
 
 def read(i: Inputs) -> Table | None:
-    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules)
+    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
 
 
 def tables_on(

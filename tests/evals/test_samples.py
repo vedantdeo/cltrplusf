@@ -151,9 +151,10 @@ def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
         (10.0, 20.0, 300.0, 400.0),
         (Cell("Revenue", 0, 0, 1, 1, (10.0, 20.0, 50.0, 30.0), True), Cell("x", 1, 1, 2, 3, None)),
         (("Revenue", (10.0, 20.0, 50.0, 30.0), True),),
-        ((12.5, 25.0, True),),
+        ((12.5, 25.0, True, 9.5, 0x0078F0),),
         True,
         (Rule(True, 30.5, 10.0, 300.0), Rule(False, 120.0, 20.0, 400.0)),
+        ((10.0, 20.0, 300.0, 36.0),),
     )
     path = tmp_path / "inputs.json.gz"
     write_inputs(path, [later, first])

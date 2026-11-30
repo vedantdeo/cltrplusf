@@ -1,15 +1,17 @@
-"""`tables.lines` and `tables.bands`: pieces from words, dates made whole, bold read, printed figure
-columns and Docling's."""
+"""`tables.lines` and `tables.bands`: pieces from words, dates made whole, bold and style read,
+printed figure columns and Docling's."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
 from cltrplusf.line_rows import Word
 from cltrplusf.tables.bands import bands, docling_columns
-from cltrplusf.tables.lines import bold, dates_joined, lines_in
-from cltrplusf.tables.model import Box, Cell
-from cltrplusf.testing import piece
+from cltrplusf.tables.lines import Glyph, bold, dates_joined, lines_in, read_glyphs, style
+from cltrplusf.tables.model import Box, Cell, Style
+from cltrplusf.testing import piece, printed_pdf
 
 
 def _box(left: float, right: float, top: float = 0.0) -> Box:
@@ -41,18 +43,58 @@ def test_a_joined_date_is_boxed_by_its_parts() -> None:
     assert box == (0, 0, 45, 9)
 
 
+def _glyph(x: float, bold: bool = False, size: float = 6.0, colour: int = 0) -> Glyph:
+    return (x, 4.0, bold, size, colour)
+
+
 @pytest.mark.parametrize(
     ("glyphs", "expected"),
     [
-        pytest.param([(5.0, 4.0, True), (6.0, 4.0, True), (7.0, 4.0, False)], True, id="most bold"),
-        pytest.param(
-            [(5.0, 4.0, True), (6.0, 4.0, False), (7.0, 4.0, False)], False, id="most plain"
-        ),
-        pytest.param([(50.0, 4.0, True)], False, id="no character inside"),
+        pytest.param([_glyph(5, True), _glyph(6, True), _glyph(7)], True, id="most bold"),
+        pytest.param([_glyph(5, True), _glyph(6), _glyph(7)], False, id="most plain"),
+        pytest.param([_glyph(50, True)], False, id="no character inside"),
     ],
 )
-def test_bold(glyphs: list[tuple[float, float, bool]], expected: bool) -> None:
+def test_bold(glyphs: list[Glyph], expected: bool) -> None:
     assert bold(_box(0, 10), glyphs) is expected
+
+
+@pytest.mark.parametrize(
+    ("glyphs", "expected"),
+    [
+        pytest.param(
+            [_glyph(5, size=9.5), _glyph(6, size=9.5), _glyph(7, size=11.0)],
+            (9.5, 0, False),
+            id="the commonest size",
+        ),
+        pytest.param(
+            [_glyph(5, colour=0x0078F0), _glyph(6, colour=0x0078F0), _glyph(7)],
+            (6.0, 0x0078F0, False),
+            id="the commonest colour",
+        ),
+        pytest.param([_glyph(5, True), _glyph(6, True)], (6.0, 0, True), id="bold"),
+        pytest.param([_glyph(50)], None, id="no character inside"),
+    ],
+)
+def test_style(glyphs: list[Glyph], expected: Style | None) -> None:
+    assert style(_box(0, 10), glyphs) == expected
+
+
+def test_read_glyphs_reads_each_characters_size_and_colour(tmp_path: Path) -> None:
+    drawn = [
+        "BT /F1 14 Tf 0 0 1 rg 1 0 0 1 50 600 Tm (Big) Tj ET",  # 14 pt, blue
+        "BT /F1 7 Tf 1 0 0 1 50 500 Tm (small) Tj ET",  # 7 pt, black
+    ]
+    path = printed_pdf(tmp_path / "g.pdf", [], drawn=drawn)
+    found = {(round(g[1]) // 50, g[3] > 10, g[4]) for g in read_glyphs(path, [1])[1]}
+    assert found == {(3, True, 0x0000FF), (5, False, 0)}, found
+
+
+def test_lines_in_gives_each_piece_its_style() -> None:
+    words: list[Word] = [("Revenue", (0.0, 0.0, 40.0, 8.0), True)]
+    glyphs = [(x, 4.0, True, 9.5, 0x0078F0) for x in (5.0, 15.0, 30.0)]
+    [[found]] = lines_in((-5.0, -5.0, 100.0, 20.0), words, glyphs)
+    assert (found.bold, found.style) == (True, (9.5, 0x0078F0, True)), found
 
 
 def _word(text: str, left: float, top: float, spaced: bool = True) -> Word:
@@ -67,7 +109,7 @@ def test_lines_in_reads_the_words_inside_the_box_line_by_line() -> None:
         _word("5", 100, 41),
         _word("Outside", 10, 200),
     ]
-    lines = lines_in((0, 0, 200, 100), words, [(12.0, 24.0, True)])
+    lines = lines_in((0, 0, 200, 100), words, [(12.0, 24.0, True, 8.0, 0)])
     assert [[p.text for p in line] for line in lines] == [["Revenue", "100"], ["Other", "5"]]
     assert lines[0][0].bold and not lines[1][0].bold
 

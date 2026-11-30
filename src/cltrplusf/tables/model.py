@@ -11,6 +11,7 @@ Checked = Literal["sum", "layout"]
 Kind = Literal["figures", "text"]
 Span = tuple[int, int]  # table lines [start, end)
 Extent = tuple[float, float]  # left and right on the page
+Style = tuple[float, int, bool]  # type size in points, fill colour as 0xRRGGBB, bold
 
 
 @dataclass(frozen=True)
@@ -26,11 +27,13 @@ class Rule:
 
 @dataclass(frozen=True)
 class Piece:
-    """A run of words printed together on one line, its box, and whether most of it is bold."""
+    """A run of words printed together on one line, its box, whether most of it is bold, and the
+    style most of its characters print in (None when none was read)."""
 
     text: str
     box: Box
     bold: bool = False
+    style: Style | None = None
 
 
 @dataclass(frozen=True)
@@ -81,7 +84,8 @@ class Table:
     read flat by Docling's rows. `blocks` holds the header lines of each block: the first is the
     table's header, the rest header lines printed mid-table, each opening a block of rows; `columns`
     each column's left and right, the label column first (`columns.detect`); `rules` the lines
-    drawn across its box (`rules.within`)."""
+    drawn across its box (`rules.within`); `fills` the areas shaded across it
+    (`rules.fills_within`)."""
 
     page: int
     box: Box
@@ -94,6 +98,7 @@ class Table:
     blocks: list[Span] = field(default_factory=list[Span])
     columns: list[Extent] = field(default_factory=list[Extent])
     rules: tuple[Rule, ...] = ()
+    fills: tuple[Box, ...] = ()
 
     @property
     def header(self) -> list[list[Piece]]:

@@ -1,5 +1,5 @@
 """`tables.rules`: the lines a page draws, as displayed: rules, the edges of shaded and boxed areas,
-joined along a line, kept apart where they break; curves and white fills left out."""
+joined along a line, kept apart where they break; the shaded areas; curves and white left out."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from cltrplusf.tables.model import Box, Rule
-from cltrplusf.tables.rules import edges, joined, read_rules, within
+from cltrplusf.tables.rules import edges, fills_within, joined, read_fills, read_rules, within
 from cltrplusf.testing import printed_pdf
 
 
@@ -113,7 +113,36 @@ def test_read_rules_finds_rules_and_area_edges_but_not_art_or_white(tmp_path: Pa
     ], found
 
 
-def test_a_table_keeps_the_rules_drawn_across_its_box(tmp_path: Path) -> None:
+def test_read_fills_finds_shaded_areas_but_not_rules_outlines_art_or_white(tmp_path: Path) -> None:
+    drawn = [
+        "0.8 0.8 0.9 rg 100 600 50 40 re f",  # a shaded area
+        "0.8 0.9 1 rg 400 600 50 10 re 400 570 50 10 re f",  # two bands in one path
+        "0.5 w 50 700 m 300 700 l S",  # a rule: no fill
+        "0.8 0.8 0.9 rg 50 650 200 2 re f",  # a filled rule, too thin to shade
+        "1 1 1 rg 200 600 50 40 re f",  # white
+        "1 1 1 rg 0 0 0 RG 300 500 40 20 re B",  # white inside a drawn box: an outline
+        "0.8 0.8 0.9 rg 50 400 m 100 450 150 450 200 400 c f",  # a curve: art
+    ]
+    path = printed_pdf(tmp_path / "f.pdf", [(50.0, 710.0, "Particulars")], drawn=drawn)
+    found = sorted(tuple(round(v) for v in f) for f in read_fills(path, [1])[1])
+    assert found == [(100, 152, 150, 192), (400, 182, 450, 192), (400, 212, 450, 222)], found
+
+
+@pytest.mark.parametrize(
+    ("fill", "expected"),
+    [
+        pytest.param((60, 110, 120, 130), (60, 110, 120, 130), id="inside the box: kept whole"),
+        pytest.param((0, 0, 400, 300), (50, 100, 300, 200), id="behind the box: clipped to it"),
+        pytest.param((0, 110, 40, 130), None, id="beside the box: out"),
+        pytest.param((60, 250, 120, 280), None, id="below the box: out"),
+    ],
+)
+def test_fills_within(fill: Box, expected: Box | None) -> None:
+    found = fills_within([fill], (50.0, 100.0, 300.0, 200.0))
+    assert found == ((expected,) if expected else ()), found
+
+
+def test_a_table_keeps_the_rules_and_shading_drawn_across_its_box(tmp_path: Path) -> None:
     from cltrplusf import filed
     from cltrplusf.tables import read_table
 
@@ -124,11 +153,22 @@ def test_a_table_keeps_the_rules_drawn_across_its_box(tmp_path: Path) -> None:
         (195.0, 680.0, "1,000"),
     ]
     drawn = [
-        "0.5 w 50 690 m 250 690 l S",
-        "0.5 w 50 300 m 250 300 l S",
-    ]  # under the header; far below
+        "0.5 w 50 690 m 250 690 l S",  # under the header
+        "0.5 w 50 300 m 250 300 l S",  # far below
+        "0.8 0.8 0.9 rg 50 692 200 16 re f",  # the header shaded
+        "0.8 0.8 0.9 rg 50 200 200 16 re f",  # far below
+    ]
     path = printed_pdf(tmp_path / "t.pdf", printed, drawn=drawn)
     words = filed.read_words(path, [1])[1]
-    table = read_table(1, (45.0, 80.0, 260.0, 120.0), [], words, rules=read_rules(path, [1])[1])
+    table = read_table(
+        1,
+        (45.0, 80.0, 260.0, 120.0),
+        [],
+        words,
+        rules=read_rules(path, [1])[1],
+        fills=read_fills(path, [1])[1],
+    )
     assert table is not None
-    assert [(round(r.at), round(r.start), round(r.end)) for r in table.rules] == [(102, 50, 250)]
+    horizontal = [(round(r.at), round(r.start), round(r.end)) for r in table.rules if r.horizontal]
+    assert horizontal == [(84, 50, 250), (100, 50, 250), (102, 50, 250)], horizontal  # band edges
+    assert [tuple(round(v) for v in f) for f in table.fills] == [(50, 84, 250, 100)], table.fills

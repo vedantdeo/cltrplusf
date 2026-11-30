@@ -198,7 +198,9 @@ def _read(tmp_path: Path) -> Table:
     from cltrplusf import filed
 
     words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
-    bold = [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, True) for t, b, _ in words if t == "Secured:"]
+    bold = [
+        ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, True, 6.0, 0) for t, b, _ in words if t == "Secured:"
+    ]
     table = read_table(1, (50, 80, 300, 180), _CELLS, words, bold)  # "Secured:" set in bold
     assert table is not None
     return table

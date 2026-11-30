@@ -27,6 +27,26 @@ page, and a continued table inherits its column headings from the table it conti
 
 A table may skip states: a headerless table goes from above straight to body.
 
+## Search: scored edges, best first, backtracking
+
+At each gap the current state has a few edges: stay, or move to one of its next states (from the
+header: stay, header to body, header to body through a section row). Each edge gets a confidence
+from the evidence at that gap. The search is depth-first: it takes the edge of highest confidence
+and, when the path later breaks a constraint, backs up to the next edge (Vedant, 2026-11-30). The
+first complete path that keeps every constraint is the reading.
+
+- **Confidence**: hand-set weights in `config.py`, ordered by the convention below (a drawn line,
+  then a shading change, then a font change, then a section row after the column headings, then
+  the first value row; overlapping lines and header text carrying on across a line count against
+  leaving the header). Fitted to the labels only if hand weights plateau: 113 labelled tables are
+  too few to fit freely.
+- **Constraints** (what makes a path fail): a state changing inside overlapping text; a header
+  that does not reach the body's columns; reaching the table's end without a body holding a value
+  row; anything but titles and unit lines above the top border.
+- **Bounds**: a cap on steps per table; ties go to the higher line.
+- **Trace**: each table keeps its path, every edge's score, and every backtrack with its reason,
+  so a wrong reading says which edge won and why.
+
 ## Evidence
 
 Worked out once per line or per gap, before the machine runs, so each transition reads data and
@@ -100,8 +120,10 @@ Each step is measured against the numbers above before the next starts.
 
 1. **Inputs**: add fills (shaded areas), character colour and stroke-drawn bold to the kept inputs
    (`tables/rules.py`, `tables/lines.py`); one cold rebuild of the kept inputs.
-2. **`tables/states.py`**: the evidence and the table machine, header part first, replacing
-   `header.header_rows` in `read.py`; it must match the scratch result before anything new goes in.
+2. **`tables/states.py`**: the evidence, the scored edges, the constraints and the search, header
+   part first, replacing `header.header_rows` in `read.py`; it must score at least as well as the
+   scratch result (`heads_f`: 79/80 tune, 30/33 holdout, gold 0.888 / 0.878), with every table
+   where the two disagree sampled and judged.
 3. **Block headers and footnotes**: `block_heads` and the bottom of the table move into the machine.
 4. **Tests**: one parametrized table of transitions; the problem cases as samples
    (`evals/reference/tables/samples/`).
