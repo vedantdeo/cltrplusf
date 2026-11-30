@@ -95,6 +95,26 @@
    ]
   },
   {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 322,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "From | Renewable | sources | (in | MJ)"
+   ]
+  },
+  {
+   "name": "annual/BAJAJ-AUTO-FY24.pdf",
+   "page": 323,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "Water | withdrawal | by | source | (in | kilolitres)"
+   ]
+  },
+  {
    "name": "annual/BAJAJ-AUTO-FY25.pdf",
    "page": 93,
    "table": 1,
@@ -404,6 +424,17 @@
   },
   {
    "name": "annual/ITC-FY24.pdf",
+   "page": 237,
+   "table": 1,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "21B.Gross | Revenue | from | sale | of | products | and | services*",
+    "FMCG"
+   ]
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
    "page": 263,
    "table": 1,
    "split": "tune",
@@ -414,6 +445,16 @@
     "Accounting",
     "Currency | Cross | Currency | Buy | Sell | Buy | Sell",
     "US | Dollar | Indian | Rupee | 13.59 | 98.15 | 47.55 | 125.68"
+   ]
+  },
+  {
+   "name": "annual/ITC-FY24.pdf",
+   "page": 324,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "14. | Other | bank | balances"
    ]
   },
   {
@@ -489,6 +530,16 @@
   },
   {
    "name": "annual/ITC-FY25.pdf",
+   "page": 279,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "10. | Biological | assets | other | than | bearer | plants"
+   ]
+  },
+  {
+   "name": "annual/ITC-FY25.pdf",
    "page": 315,
    "table": 0,
    "split": "tune",
@@ -530,6 +581,16 @@
   },
   {
    "name": "annual/ITC-FY26.pdf",
+   "page": 201,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "25. | Employee | benefits | expense"
+   ]
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
    "page": 270,
    "table": 0,
    "split": "tune",
@@ -543,6 +604,26 @@
     "31st March, | Business | and | of | Hotels | Reserve | 31st March, | Business | and | Reserve | 31st March,",
     "Particulars | 2024 | Combination | Additions | adjustments# | business | adjustments | 2025 | Combination@ | Additions | adjustments# | adjustments | 2026",
     "3A. | Property, | Plant | and | Equipment | 1"
+   ]
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
+   "page": 292,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "14. | Bank | Balances | other | than | cash | and | cash | equivalents"
+   ]
+  },
+  {
+   "name": "annual/ITC-FY26.pdf",
+   "page": 297,
+   "table": 2,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "22B. | Current | Tax | Liabilities | (Net)"
    ]
   },
   {
@@ -619,6 +700,38 @@
   },
   {
    "name": "annual/POWERGRID-FY25.pdf",
+   "page": 169,
+   "table": 1,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "B. | Actual | foreign | exchange | earned | towards:"
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY25.pdf",
+   "page": 205,
+   "table": 3,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "As | at | 01 April 2024 | 9,300.60"
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY25.pdf",
+   "page": 291,
+   "table": 3,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "As | at | 01 April 2024 | 9,300.60"
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY25.pdf",
    "page": 310,
    "table": 3,
    "split": "holdout",
@@ -655,6 +768,60 @@
     "As | at | 31 March 2025 | As | at | 31 March 2024",
     "incorporation",
     "Kala | Amb | Transmission | Limited | (Erstwhile | India | NIL | 26%"
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 157,
+   "table": 0,
+   "split": "tune",
+   "header": 0,
+   "first_lines": [
+    "A. | Actual | foreign | exchange | outgo | on | account | of:"
+   ]
+  },
+  {
+   "name": "annual/POWERGRID-FY26.pdf",
+   "page": 286,
+   "table": 3,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "As | at | 01 April 2025 | 9,300.60"
+   ]
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 102,
+   "table": 1,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "Assets"
+   ]
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 102,
+   "table": 2,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "Assets"
+   ]
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 103,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "Liabilities"
    ]
   },
   {
@@ -718,6 +885,17 @@
     "(₹ | in | crore)",
     "Particulars | 2023-24 | 2022-23",
     "Rural | Transformation | 136 | 96"
+   ]
+  },
+  {
+   "name": "annual/RELIANCE-FY24.pdf",
+   "page": 151,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crore)",
+    "Assets"
    ]
   },
   {
@@ -845,6 +1023,17 @@
    ]
   },
   {
+   "name": "annual/SUNPHARMA-FY24.pdf",
+   "page": 286,
+   "table": 1,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "₹ | in | Million",
+    "Assets"
+   ]
+  },
+  {
    "name": "annual/SUNPHARMA-FY25.pdf",
    "page": 131,
    "table": 2,
@@ -867,6 +1056,17 @@
     "Particulars | Notes",
     "March 31, 2025 | March 31, 2024",
     "ASSETS"
+   ]
+  },
+  {
+   "name": "annual/SUNPHARMA-FY25.pdf",
+   "page": 298,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "₹ | in | Million",
+    "Assets"
    ]
   },
   {
@@ -919,6 +1119,73 @@
    ]
   },
   {
+   "name": "annual/SUNPHARMA-FY26.pdf",
+   "page": 315,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "₹ | in | Million",
+    "Assets"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 284,
+   "table": 0,
+   "split": "tune",
+   "header": 2,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Equity | Share | Capital",
+    "Balance | as | at | April 1, 2023 | 766.02"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 402,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 403,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 469,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY24.pdf",
+   "page": 470,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
    "name": "annual/TATAMOTORS-FY25.pdf",
    "page": 405,
    "table": 0,
@@ -936,6 +1203,28 @@
   },
   {
    "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 440,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 441,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
    "page": 461,
    "table": 1,
    "split": "holdout",
@@ -948,6 +1237,17 @@
     "No. | of | Shares | No. | of | Shares | year",
     "Share | Capital | Share | Capital",
     "(i) | Ordinary | shares | :"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY25.pdf",
+   "page": 509,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
    ]
   },
   {
@@ -991,6 +1291,28 @@
   },
   {
    "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 459,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 460,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
    "page": 487,
    "table": 1,
    "split": "holdout",
@@ -1000,6 +1322,17 @@
     "As | at | As | at",
     "March 31, 2026 | March 31, 2025",
     "(a) | Liability | towards | employee | separation | scheme | 17 | 103"
+   ]
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 530,
+   "table": 0,
+   "split": "tune",
+   "header": 1,
+   "first_lines": [
+    "(₹ | in | crores)",
+    "Particulars"
    ]
   },
   {

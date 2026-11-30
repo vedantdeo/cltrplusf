@@ -1,0 +1,119 @@
+# Reading as a state machine
+
+A plan, started 2026-11-30. Not built yet: the header parse is being settled first in scratch
+measurements, and lands as the machine's first part.
+
+## The idea
+
+A table is read top to bottom, one printed line at a time, by a machine that is always in one
+state. At each gap between two lines it looks at the evidence there and either stays or changes
+state. What it learns on the way (the unit, the column headings, how the header and body are
+styled) is carried forward as context.
+
+The same machine then grows outward: a page is read top to bottom as a sequence of blocks
+(headings, paragraphs, tables), and a document as a sequence of pages. Context flows down the
+same way, so a table inherits its scale from the line above it, the page heading or the previous
+page, and a continued table inherits its column headings from the table it continues.
+
+## Table states
+
+| state | holds | leaves when |
+|---|---|---|
+| above | title, unit lines ("(₹ in crore)", "₹ in Million") | a top border → header; a column-heading line → header; a value or section row → body (headerless) |
+| header | lines heading the body's columns | a header-body line → body; a section row after the column headings → body; the first value row → body |
+| body | rows, section rows, totals | a mid-table header (a line naming periods) → block header; a bottom border or footnote → below |
+| block header | a header printed mid-table | as header |
+| below | footnotes ("*includes …") | the table's end → exit |
+
+A table may skip states: a headerless table goes from above straight to body.
+
+## Evidence
+
+Worked out once per line or per gap, before the machine runs, so each transition reads data and
+the evidence can be tested on its own. Evidence only reads the lines: judging a line may look past
+its numbering marks ("A. I. Demand deposits" is one phrase), but the text that lands in the header
+and rows is always exactly what was printed, numbering included.
+
+Per line:
+- **style**: font (weight, colour, size) and whether it sits on shading; the body's style is the
+  commonest on its value rows
+- **value row**: prints a value standing in a phrase of values (a figure inside a phrase of words,
+  "Of 6, number of complaints", is not one)
+- **section row**: a single phrase set in the label column
+- **unit line**: states only the figures' unit
+- **column-number row**: only column numbers ("1 2 3 4", "234567")
+- **reaches the columns**: some text ends right of where the body's non-label columns begin
+
+Per gap:
+- **drawn line**: a rule or a shading edge lies in it
+- **shading change**: the text above sits on a fill and the text below does not, or the reverse
+- **font change**: header-styled above, body-styled below
+- **overlap**: the lines on its two sides overlap; no state change may happen there (the machine
+  never cuts through printed text)
+
+## Header to body: the order of evidence
+
+The convention (Vedant, 2026-11-30): headers are separated from each other by vertical lines and
+from the body by horizontal lines; if there are no lines, there is shading; if no shading, at
+least a font difference.
+
+1. Find the top border: a drawn line with only unit lines above it. The header opens below it.
+2. Candidate header-body lines are gaps holding a drawn line, from the top border to the first
+   value row, with only section rows between the candidate and the first value row.
+3. Take the highest candidate confirmed by a shading change, else by a font change.
+4. With none confirmed: a section row after the last line reaching the body's columns opens the
+   body; failing that, the highest unconfirmed drawn line.
+5. The header is kept only when it reaches the body's columns (whatever those print: figures,
+   dashes, dates, text); else the table is headerless, its header only the unit lines above.
+
+## Context
+
+| context | from | used by |
+|---|---|---|
+| unit / scale | unit lines above the table, the page heading, the previous page | figures' scale |
+| column headings | the table above, when this one continues it with empty heading cells | header cells |
+| header style, body style | the table's first header and body | recognising block headers mid-table |
+| top border, header-body line | drawn lines found | footnotes below the bottom border |
+
+## Measured so far (scratch, 2026-11-30)
+
+Header line counts on the labelled headers (`evals/reference/tables/headers.json`, 80 tune
+tables including 31 headerless, 33 holdout):
+
+| version | tune | holdout |
+|---|---|---|
+| text rule (the reader now) | 56/80 | 30/33 |
+| any drawn line in the gap | 66/80 | 30/33 |
+| + top border, shading, font, reaches the columns | 77/80 | 30/33 |
+| + values in phrases of values, no cut through text | 79/80 | 30/33 |
+
+Gold grids, GriTS adjusted: 0.879 → 0.888 tune, 0.877 → 0.878 holdout.
+
+Tried and dropped: a drawn line spanning half the table's width (header rules often run only under
+the figure columns); a line whose ends, or any point, meet a vertical (verticals are usually column
+shading or broken at the header); font alone (section labels print in the header's style); shading
+in one direction only (some filings shade the section rows, not the header).
+
+## Steps
+
+Each step is measured against the numbers above before the next starts.
+
+1. **Inputs**: add fills (shaded areas), character colour and stroke-drawn bold to the kept inputs
+   (`tables/rules.py`, `tables/lines.py`); one cold rebuild of the kept inputs.
+2. **`tables/states.py`**: the evidence and the table machine, header part first, replacing
+   `header.header_rows` in `read.py`; it must match the scratch result before anything new goes in.
+3. **Block headers and footnotes**: `block_heads` and the bottom of the table move into the machine.
+4. **Tests**: one parametrized table of transitions; the problem cases as samples
+   (`evals/reference/tables/samples/`).
+5. **Page machine**: Docling's blocks in reading order, tables inside as table machines; unit and
+   headings inherited from the page and the previous table.
+6. **Document machine**: pages in order; context carried across page breaks (a table continued on
+   the next page, a scale stated once per section).
+
+## Open questions
+
+- How to recognise a table continued from the previous one (ITC FY24 p237: empty heading cells).
+- Wipro FY26 p253: a period caption printed in the label cell of a shaded header band.
+- Units beyond money scales ("(GJ)", "(tCO2e)", "(in kilolitres)") as unit lines.
+- Dense rows where a figure sits close to words (Bajaj Auto FY26 p319): a figure lining up with
+  figures on other lines may be a better test of a value than its phrase.
