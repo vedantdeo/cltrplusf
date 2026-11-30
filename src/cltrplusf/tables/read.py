@@ -14,13 +14,14 @@ from docling_core.types.doc.items.table.table import TableItem
 from cltrplusf import filed, line_rows
 from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
-from cltrplusf.tables.header import block_heads, header_rows, label_right, one_phrase
+from cltrplusf.tables.header import block_heads, label_right, one_phrase
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, read_fills, read_rules, within
+from cltrplusf.tables.states import header_extent
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
@@ -45,10 +46,11 @@ def read_table(
     (`prior.fold`); `rules` and `fills` the page's drawn lines and shaded areas, kept as those
     across the box. None when no word lies in the box."""
     kept = within(rules, box)
-    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept)
+    shaded = fills_within(fills, box)
+    found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept, shaded)
     if found is not None:
         found.rules = kept
-        found.fills = fills_within(fills, box)
+        found.fills = shaded
     return found
 
 
@@ -60,6 +62,7 @@ def _read_table(
     glyphs: Sequence[Glyph] = (),
     prior_in_brackets: bool = False,
     rules: Sequence[Rule] = (),
+    fills: Sequence[Box] = (),
 ) -> Table | None:
     lines = lines_in(box, words, glyphs)
     if not lines:
@@ -67,7 +70,7 @@ def _read_table(
     gaps = ruled_gaps(lines, rules)
     found = label_right(lines)
     edge = label_edge(lines, box) if found is None else found
-    n = header_rows(lines, edge)
+    n = header_extent(lines, edge, rules, fills)
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
     flat = detect(lines, m, box, edge, flat=True)
@@ -178,10 +181,11 @@ def reading_fingerprint() -> str:
         render,
         rows,
         rules,
+        states,
         text,
     )
 
-    modules = (bands, columns, header, lines, model, nest, prior, render, rows, rules, text)
+    modules = (bands, columns, header, lines, model, nest, prior, render, rows, rules, states, text)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
     return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]

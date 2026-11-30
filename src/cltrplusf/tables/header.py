@@ -14,7 +14,7 @@ _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
 _YEAR = re.compile(r"^(?:FY\s?)?(?:19|20)\d{2}(?:[-–/]\d{2,4})?$", re.I)
 _MONTH = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.I)
 _NUMERIC_DATE = re.compile(r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}")
-_SMALL = re.compile(
+SMALL = re.compile(
     r"[(-]?\d{1,2}\)?(?:\s*-\s*\d{1,2})?"
 )  # 3, (2), -1, 1-2: a column's number or range
 _ASCENDING = re.compile(
@@ -37,12 +37,12 @@ def headerish(text: str, small_ok: bool = True) -> bool:
         return True
     if _YEAR.match(text.strip()) or _MONTH.search(text) or _NUMERIC_DATE.fullmatch(t):
         return True
-    if _column_numbers(text.strip()):
+    if column_numbers(text.strip()):
         return True
-    return small_ok and bool(_SMALL.fullmatch(t))
+    return small_ok and bool(SMALL.fullmatch(t))
 
 
-def _column_numbers(text: str) -> bool:
+def column_numbers(text: str) -> bool:
     """Whether a piece is column numbers run together as printed, "234567": three or more digits,
     no separator, each one more than the last."""
     return (
@@ -57,7 +57,7 @@ def value(piece: Piece) -> bool:
     return not headerish(piece.text, small_ok=False)
 
 
-def _row_label(line: Sequence[Piece], label_right: float) -> bool:
+def row_label(line: Sequence[Piece], label_right: float) -> bool:
     head = [
         p.text
         for p in line
@@ -71,7 +71,7 @@ def _row_label(line: Sequence[Piece], label_right: float) -> bool:
 def body_line(line: Sequence[Piece], label_right: float) -> bool:
     """Whether a line prints a value: a figure that is not a year, date or column number, or a
     labelled row whose values are all dashes."""
-    labelled = _row_label(line, label_right)
+    labelled = row_label(line, label_right)
     if any(not headerish(p.text, small_ok=not labelled) for p in line):
         return True
     right = [p.text for p in line if p.box[0] >= label_right]
@@ -91,7 +91,7 @@ def one_phrase(line: Sequence[Piece], label_right: float) -> bool:
     )
 
 
-def _phrases(line: Sequence[Piece]) -> list[list[Piece]]:
+def phrases(line: Sequence[Piece]) -> list[list[Piece]]:
     """A line's pieces in phrases: neighbours apart by at most `TABLE_PHRASE_GAP` line heights."""
     height = max((p.box[3] - p.box[1] for p in line), default=1.0) or 1.0
     out: list[list[Piece]] = []
@@ -107,7 +107,7 @@ _JOINS = re.compile(r"^(?:to|and|&|at|[-–—])$", re.I)  # "33.79% to 36.25%",
 _SIGNS = re.compile(r"^(?:₹|Rs\.?|[A-Z]{3})$")
 
 
-def _value_phrase(phrase: Sequence[Piece]) -> bool:
+def value_phrase(phrase: Sequence[Piece]) -> bool:
     """A phrase of values alone: values, dashes, currency signs, dates and years, and the words
     joining them."""
     return all(_value_part(p.text.strip()) for p in phrase)
@@ -128,8 +128,8 @@ def label_right(lines: Sequence[Sequence[Piece]]) -> float | None:
     found = sorted(
         (p.box[2], p.box[0])
         for line in lines
-        for phrase in _phrases(line)
-        if _value_phrase(phrase)
+        for phrase in phrases(line)
+        if value_phrase(phrase)
         for p in phrase
         if value(p) and len(re.sub(r"\D", "", p.text)) >= 3
     )

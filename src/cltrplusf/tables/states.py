@@ -1,0 +1,307 @@
+"""A table read top to bottom as a state machine (docs/state-machine.md): the evidence at each
+printed line and each gap between lines, the scored edges out of each state, the constraints a
+reading must keep, and a search taking the best edge first and backing up when a path fails.
+
+The header part so far: where the header opens (below the unit lines and the top border) and where
+the body opens."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Literal
+
+from cltrplusf.chunk import scale_of
+from cltrplusf.config import (
+    TABLE_EXIT_LINE,
+    TABLE_EXIT_LINE_FONT,
+    TABLE_EXIT_LINE_SHADED,
+    TABLE_EXIT_SECTION,
+    TABLE_FILL_BEHIND,
+    TABLE_GAP_SLACK,
+    TABLE_STATE_STEPS,
+)
+from cltrplusf.tables import header
+from cltrplusf.tables.model import Box, Piece, Rule, Style
+
+Line = Sequence[Piece]
+State = Literal["above", "header", "section", "rows"]  # above the table; its header; the body
+Into = Literal["rows", "section"]  # the body opens on a row of values, or on section rows first
+
+
+@dataclass(frozen=True)
+class Exit:
+    """An edge out of the header: the body opening at line `at`, straight onto rows or onto
+    section rows first, its confidence and why."""
+
+    at: int
+    into: Into
+    score: float
+    why: str
+
+
+@dataclass
+class Trace:
+    """How a table's header was found: each exit tried, in order, with what became of it, and the
+    state each line was read in."""
+
+    top: int = 0
+    tried: list[tuple[Exit, str]] = field(default_factory=list[tuple[Exit, str]])
+    end: int | None = None
+    states: list[State] = field(default_factory=list[State])
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """What the machine reads at each line of a table, worked out once."""
+
+    lines: Sequence[Line]
+    edge: float
+    rules: Sequence[Rule]
+    styles: list[Style | None]
+    shaded: list[bool]
+    body_style: Style | None
+
+    @classmethod
+    def of(
+        cls, lines: Sequence[Line], edge: float, rules: Sequence[Rule], fills: Sequence[Box]
+    ) -> Evidence:
+        styles = [line_style(line) for line in lines]
+        body = Counter(
+            s for line, s in zip(lines, styles, strict=True) if s and header.body_line(line, edge)
+        )
+        common = body.most_common(1)
+        return cls(
+            lines, edge, rules, styles, shaded_lines(lines, fills), common[0][0] if common else None
+        )
+
+    def drawn(self, i: int) -> bool:
+        """Whether a horizontal line is drawn in the gap above line `i`."""
+        lo = max(p.box[3] for p in self.lines[i - 1])
+        hi = min(p.box[1] for p in self.lines[i])
+        return any(
+            r.horizontal
+            and lo - TABLE_GAP_SLACK <= r.at <= hi + TABLE_GAP_SLACK
+            and r.end > r.start
+            for r in self.rules
+        )
+
+    def styled(self, i: int) -> bool:
+        """Whether line `i` prints in a style other than the body's (never when it has none)."""
+        s = self.styles[i]
+        return self.body_style is not None and s is not None and s != self.body_style
+
+    def overlaps(self, i: int) -> bool:
+        """Whether line `i` overlaps the line above it: no state changes between them."""
+        return max(p.box[3] for p in self.lines[i - 1]) > min(p.box[1] for p in self.lines[i])
+
+
+def line_style(line: Line) -> Style | None:
+    """The style most of a line's characters print in."""
+    counts: Counter[Style] = Counter()
+    for p in line:
+        if p.style is not None:
+            counts[p.style] += len(p.text.replace(" ", "")) or 1
+    common = counts.most_common(1)
+    return common[0][0] if common else None
+
+
+def shaded_lines(lines: Sequence[Line], fills: Sequence[Box]) -> list[bool]:
+    """Whether most of each line's pieces sit on a shaded area; one behind the whole table (within
+    `TABLE_FILL_BEHIND`) is the page's background, not shading."""
+    if not lines:
+        return []
+    left = min(p.box[0] for line in lines for p in line)
+    top = min(p.box[1] for line in lines for p in line)
+    right = max(p.box[2] for line in lines for p in line)
+    bottom = max(p.box[3] for line in lines for p in line)
+    slack = TABLE_FILL_BEHIND
+    shading = [
+        f
+        for f in fills
+        if not (
+            f[0] <= left + slack
+            and f[2] >= right - slack
+            and f[1] <= top + slack
+            and f[3] >= bottom - slack
+        )
+    ]
+    out: list[bool] = []
+    for line in lines:
+        on = sum(any(_on(p.box, f) for f in shading) for p in line)
+        out.append(2 * on > len(line))
+    return out
+
+
+def _on(box: Box, fill: Box) -> bool:
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return fill[0] - 0.5 <= x <= fill[2] + 0.5 and fill[1] - 0.5 <= y <= fill[3] + 0.5
+
+
+def unnumbered(line: Line) -> list[Piece]:
+    """A line less its leading numbering marks ("A. I.", "(a) (i)"), for judging it only."""
+    rest = list(line)
+    while len(rest) > 1 and header.NUMBERING.match(rest[0].text.strip()):
+        rest = rest[1:]
+    return rest
+
+
+def unit_line(line: Line) -> bool:
+    """A line stating only the figures' unit: "(₹ in Crores)", "₹ in Million", once or more."""
+    text = rest = " ".join(p.text for p in line)
+    while (found := scale_of(rest)) is not None:
+        rest = rest.replace(found, "", 1)
+    return rest != text and not any(c.isalnum() for c in rest)
+
+
+def column_number_row(line: Line) -> bool:
+    """A line of column numbers alone: "1 2 3", "1 234567"."""
+    return all(
+        header.column_numbers(p.text.strip()) or header.SMALL.fullmatch(p.text.strip())
+        for p in line
+    )
+
+
+def section_row(line: Line, edge: float) -> bool:
+    """A single phrase set in the label column, numbering aside; never a column-number row."""
+    if column_number_row(line):
+        return False
+    return line[0].box[0] <= edge and len(header.phrases(unnumbered(line))) == 1
+
+
+def value_row(line: Line, edge: float) -> bool:
+    """A line printing a value standing in a phrase of values ("Of 6, number of complaints"
+    prints none), or a labelled row whose values are all dashes."""
+    if not header.body_line(line, edge):
+        return False
+    labelled = header.row_label(line, edge)
+    values = {id(p) for p in line if not header.headerish(p.text, small_ok=not labelled)}
+    return not values or any(
+        header.value_phrase(ph) and any(id(p) in values for p in ph) for ph in header.phrases(line)
+    )
+
+
+def first_value(e: Evidence) -> int | None:
+    """The first value row, with the lines overlapping it."""
+    n = next((i for i, line in enumerate(e.lines) if value_row(line, e.edge)), None)
+    while n and e.overlaps(n):
+        n -= 1
+    return n
+
+
+def top_border(e: Evidence) -> int:
+    """Where the header opens: below the unit lines a drawn line closes off; 0 when none does."""
+    for i in range(1, len(e.lines)):
+        if not unit_line(e.lines[i - 1]):
+            return 0
+        if e.drawn(i):
+            return i
+    return 0
+
+
+def body_columns(lines: Sequence[Line], start: int) -> float | None:
+    """Where the body's columns beyond the label begin: on each line from `start`, the start of
+    its second phrase (numbering aside); the median of them."""
+    starts = sorted(
+        ph[1][0].box[0] for line in lines[start:] if len(ph := header.phrases(unnumbered(line))) > 1
+    )
+    return starts[len(starts) // 2] if starts else None
+
+
+def reaches(lines: Sequence[Line], first: float | None) -> list[bool]:
+    """Whether each line prints text ending right of where the body's columns begin."""
+    return [first is not None and any(p.box[2] > first for p in line) for line in lines]
+
+
+def section_start(e: Evidence, top: int, n0: int) -> int | None:
+    """The section row opening the body: after the last line reaching the body's columns, every
+    line up to the first value row a section row; None when there is none."""
+    reach = reaches(e.lines[top:n0], body_columns(e.lines, n0))
+    last = max((top + i for i, r in enumerate(reach) if r), default=None)
+    if last is None or last + 1 >= n0:
+        return None
+    start = last + 1
+    return start if all(section_row(line, e.edge) for line in e.lines[start:n0]) else None
+
+
+def opens(e: Evidence, at: int, n0: int) -> Into | None:
+    """What the body opens on at line `at`: the first value row (rows), or section rows only up to
+    it (section); None when anything else lies between, which no exit may leave behind."""
+    if at == n0:
+        return "rows"
+    if all(section_row(line, e.edge) for line in e.lines[at:n0]):
+        return "section"
+    return None
+
+
+def exits(e: Evidence, top: int, n0: int) -> list[Exit]:
+    """The header's edges to the body, highest confidence first, ties to the higher line: a drawn
+    line confirmed by a change of shading or by header-styled text above, a section row, a drawn
+    line confirmed by neither in a table printing no other style."""
+    fonted = any(e.styled(i) for i in range(n0))
+    found: list[Exit] = []
+    for i in range(top + 1, n0 + 1):
+        into = opens(e, i, n0)
+        if into is None or e.overlaps(i) or not e.drawn(i):
+            continue
+        if e.shaded[i - 1] != e.shaded[i]:
+            found.append(Exit(i, into, TABLE_EXIT_LINE_SHADED, "line, shading changes"))
+        elif fonted and any(e.styled(j) for j in range(i)):
+            found.append(Exit(i, into, TABLE_EXIT_LINE_FONT, "line, header-styled text above"))
+        elif not fonted:
+            found.append(Exit(i, into, TABLE_EXIT_LINE, "line, nothing to confirm it"))
+    section = section_start(e, top, n0)
+    if section is not None and not e.overlaps(section):
+        found.append(Exit(section, "section", TABLE_EXIT_SECTION, "a section row opens the body"))
+    return sorted(found, key=lambda x: (-x.score, x.at))
+
+
+def header_extent(
+    lines: Sequence[Line],
+    edge: float,
+    rules: Sequence[Rule] = (),
+    fills: Sequence[Box] = (),
+    trace: Trace | None = None,
+) -> int | None:
+    """How many lines are header: the unit lines above the top border, then the header, ending at
+    the best exit that keeps every constraint; only the unit lines when the header found does not
+    reach the body's columns. None for a table printing no value (a table of text)."""
+    fallback = header.header_rows(lines, edge)
+    if fallback is None:
+        return None
+    t = trace or Trace()
+    e = Evidence.of(lines, edge, rules, fills)
+    t.top = top = top_border(e)
+    n0 = first_value(e)
+    end: int | None = None
+    if n0 is not None:
+        steps = 0
+        for start in dict.fromkeys((top, 0)):  # inside the top border, then from the first line
+            for x in exits(e, start, n0):
+                steps += 1
+                if steps > TABLE_STATE_STEPS:
+                    break
+                t.tried.append((x, "kept"))
+                end = x.at
+                break
+            if end is not None:
+                break
+    if end is None:
+        end = fallback  # the first value row, less the section labels above it
+        t.tried.append((Exit(end, _into(e, end, n0), 0.0, "no exit: the text rule"), "kept"))
+    if not any(reaches(lines[top:end], body_columns(lines, end))):
+        why = "header does not reach the body's columns"
+        t.tried.append((Exit(top, _into(e, top, n0), 0.0, why), "headerless"))
+        end = top
+    t.end = end
+    rows = n0 if n0 is not None and n0 >= end and _into(e, end, n0) == "section" else end
+    t.states = [
+        "above" if i < top else "header" if i < end else "section" if i < rows else "rows"
+        for i in range(len(lines))
+    ]
+    return end
+
+
+def _into(e: Evidence, at: int, n0: int | None) -> Into:
+    return "rows" if n0 is None or n0 < at else opens(e, at, n0) or "rows"
