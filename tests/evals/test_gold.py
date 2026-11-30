@@ -7,7 +7,17 @@ import json
 from pathlib import Path
 
 import pytest
-from gold import GOLD, Gold, adjusted, adjusted_reward, read_gold, unit_score, write_gold
+from gold import (
+    GOLD,
+    Chain,
+    Gold,
+    adjusted,
+    adjusted_reward,
+    read_chains,
+    read_gold,
+    unit_score,
+    write_gold,
+)
 
 from cltrplusf.tables.model import Grid, GridCell
 
@@ -88,8 +98,35 @@ def test_the_gold_file_on_disk_is_in_canonical_order(tmp_path: Path) -> None:
     if not GOLD.exists():
         pytest.skip("no gold grids yet")
     copy = tmp_path / "grids.json"
-    write_gold(read_gold(GOLD), copy)
+    write_gold(read_gold(GOLD), copy, read_chains(GOLD))
     assert copy.read_text() == GOLD.read_text(), "grids.json is not in canonical order"
+
+
+def test_chains_are_written_by_their_first_table_and_kept_when_none_are_given(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "grids.json"
+    golds = [Gold(n, p, t, "tune", Grid((GridCell(0, 0, "x"),), 1)) for n, p, t in _CHAINED]
+    later, first = Chain("tune", (_CHAINED[2], _CHAINED[3])), Chain("tune", tuple(_CHAINED[:2]))
+    write_gold(golds, path, [later, first])
+    assert read_chains(path) == [first, later]
+    write_gold(golds, path)  # a writer given no chains keeps the file's
+    assert read_chains(path) == [first, later]
+    write_gold(golds, path, [])
+    assert "chains" not in json.loads(path.read_text())
+
+
+_CHAINED = [("a.pdf", 3, 0), ("a.pdf", 3, 1), ("b.pdf", 7, 0), ("b.pdf", 8, 0)]
+
+
+def test_chains_on_disk_read_gold_tables_of_their_split_top_to_bottom() -> None:
+    if not GOLD.exists():
+        pytest.skip("no gold grids yet")
+    split = {g.key: g.split for g in read_gold(GOLD)}
+    for chain in read_chains(GOLD):
+        assert len(chain.keys) >= 2, chain
+        assert all(split.get(k) == chain.split for k in chain.keys), chain
+        assert list(chain.keys) == sorted(chain.keys, key=lambda k: (k[0], k[1], k[2])), chain
 
 
 @pytest.mark.parametrize(

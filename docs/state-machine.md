@@ -27,7 +27,48 @@ page, and a continued table inherits its column headings from the table it conti
 
 A table may skip states: a headerless table goes from above straight to body.
 
+## Columns
+
+Decided in the header state, not after it (Vedant, 2026-11-30):
+
+1. **Layout guesses, before the machine runs**: candidate column sets from the layout alone (gutters
+   the body's lines leave open, figures lining up, drawn verticals, shading bands). Guesses only:
+   evidence, like shading or font.
+2. **The header state decides the columns**: from its heading cells (phrases, nesting, the drawn
+   lines between them) with the layout guesses as evidence; a parent heading spans its children's
+   columns.
+3. **The body inherits them**: rows are placed into the header's columns. In most tables the body
+   creates no column the header does not see; a row that does not fit the columns is evidence
+   against the path (a candidate for "does not work out").
+
+Exceptions to "the body creates no column":
+
+- **Headerless tables**: the header state leaves the columns undecided and the body decides them,
+  from the layout guesses and its rows.
+- **Previous years in brackets on the line below** (Vedant, 2026-11-30): their figures go in
+  imaginary columns, each with an x of its own beside the original column it belongs to. Decisions
+  made on the original carry over to it (its heading, its unit), but nothing about it changes the
+  original or the coordinates the rest of the reading relies on. Rendered right beside the original.
+- **Offset subtotal columns** (Vedant, 2026-11-30): under one heading, items print in an inner
+  position and their subtotal offset to the right, under a short summing rule (ITC FY25 p269:
+  21.87 and 60.46, then 82.33 beside the last). The offset is a second kind of imaginary axis, not
+  a column: the original column keeps its whole width, and the section the items belong to records
+  where its subtotal prints. Rendering prints the subtotal in the original column and adds no column
+  (unlike previous years, whose imaginary columns render beside the original); the section tree
+  can check the items add up to it.
+
+Today's code differs: `label_right` and a median column start are guessed before the machine, and
+`columns.detect` finds the columns after it, taking the header as fixed, in one pass with no way
+back.
+
 ## Search: scored edges, best first, backtracking
+
+The invariant (Vedant, 2026-11-30): the machine can read every table correctly, however long the
+search takes. Its edges cover every reasonable reading (each new edge agreed with Vedant first);
+the weights and a clean initial read then make it fast. A table read wrongly is unreachable for one
+of four causes: a bad read (the lines themselves wrong), wrong evidence (a judgement about a line
+wrong), a missing edge, or a wrong column guess going in. Reachability (is the right reading among
+the paths?) and ranking (is it found first?) are measured apart.
 
 At each gap the current state has a few edges: stay, or move to one of its next states (from the
 header: stay, header to body, header to body through a section row). Each edge gets a confidence
@@ -97,8 +138,8 @@ least a font difference.
 
 ## Measured so far (scratch, 2026-11-30)
 
-Header line counts on the labelled headers (`evals/reference/tables/headers.json`, 80 tune
-tables including 31 headerless, 33 holdout):
+Header line counts on the labelled headers (80 tune tables including 31 headerless, 33 holdout;
+the labels were deleted on 2026-11-30, the gold grids and their chains taking their place):
 
 | version | tune | holdout |
 |---|---|---|

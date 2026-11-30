@@ -1,5 +1,5 @@
-"""Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for header rows,
-wrapped labels and nesting, tuned and held out apart; with `--all`, every table of every
+"""Score `cltrplusf.tables` on the filed PDFs: numbers kept, and the hand labels for wrapped labels
+and nesting, tuned and held out apart; with `--all`, every table of every
 born-digital PDF for numbers, words and signs kept, totals that add up, value cells mixed, and
 value columns piled or headless; each full run compared with the set's previous one. Free: no
 model, no API.
@@ -197,11 +197,10 @@ def totals(table: Table) -> tuple[int, int]:
 
 
 def labelled() -> dict[str, Counter[str]]:
-    headers = json.loads((REFERENCE / "headers.json").read_text())["tables"]
     wraps = json.loads((REFERENCE / "wraps.json").read_text())["lines"]
     nesting = json.loads((REFERENCE / "nesting.json").read_text())["tables"]
     pages: dict[str, set[int]] = {}
-    for r in [*headers, *wraps, *nesting]:
+    for r in [*wraps, *nesting]:
         pages.setdefault(r["name"], set()).add(r["page"])
     tables: dict[tuple[str, int, int], Table | None] = {}
     for name, ps in sorted(pages.items()):
@@ -210,11 +209,6 @@ def labelled() -> dict[str, Counter[str]]:
             raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
         tables.update((i.key, read(i)) for i in found if i.key[1] in ps)
     score: dict[str, Counter[str]] = {}
-    for r in headers:
-        t = tables.get((r["name"], r["page"], r["table"]))
-        c = score.setdefault(f"header {r['split']}", Counter())
-        c["n"] += 1
-        c["ok"] += t is not None and len(t.header) == r["header"]
     for r in wraps:
         t = tables.get((r["name"], r["page"], r["table"]))
         c = score.setdefault(f"wrap {r['split']}", Counter())

@@ -54,6 +54,15 @@ class Gold:
 
 
 @dataclass(frozen=True)
+class Chain:
+    """Gold tables read in one go, top to bottom, each lower one carrying context (its header, its
+    unit) from those above it."""
+
+    split: str
+    keys: tuple[Key, ...]
+
+
+@dataclass(frozen=True)
 class Score:
     """GriTS as published (topology, content), our adjusted content score, and whether the unit
     was read (None when the table states none)."""
@@ -85,9 +94,29 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
     ]
 
 
-def write_gold(golds: Iterable[Gold], path: Path = GOLD) -> None:
+def read_chains(path: Path = GOLD) -> list[Chain]:
+    body = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        Chain(c["split"], tuple((t["name"], t["page"], t["table"]) for t in c["tables"]))
+        for c in body.get("chains", [])
+    ]
+
+
+def write_gold(
+    golds: Iterable[Gold], path: Path = GOLD, chains: Iterable[Chain] | None = None
+) -> None:
     """The gold file in its canonical order: tables by key, cells by row then column, each with
-    the same fields in the same order."""
+    the same fields in the same order; chains by their first table, the file's own kept when none
+    are given."""
+    if chains is None:
+        chains = read_chains(path) if path.exists() else []
+    ordered = [
+        {
+            "split": c.split,
+            "tables": [{"name": n, "page": p, "table": t} for n, p, t in c.keys],
+        }
+        for c in sorted(chains, key=lambda c: c.keys)
+    ]
     tables = [
         {
             "name": g.name,
@@ -103,9 +132,10 @@ def write_gold(golds: Iterable[Gold], path: Path = GOLD) -> None:
         }
         for g in sorted(golds, key=lambda g: g.key)
     ]
-    path.write_text(
-        json.dumps({"rule": RULE, "tables": tables}, indent=1, ensure_ascii=False) + "\n"
-    )
+    body: dict[str, object] = {"rule": RULE, "tables": tables}
+    if ordered:
+        body["chains"] = ordered
+    path.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
 
 
 def grits_cells(grid: Grid) -> list[Cell]:
