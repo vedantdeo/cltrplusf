@@ -22,6 +22,7 @@ from cltrplusf.config import (
     TABLE_GAP_SLACK,
     TABLE_INHERIT_ALIGN,
     TABLE_STATE_STEPS,
+    TABLE_TITLE_WORDS,
 )
 from cltrplusf.tables import header
 from cltrplusf.tables.model import Box, Piece, Rule, Style
@@ -296,6 +297,49 @@ def unit_of(lines: Sequence[Line]) -> str:
         if found is not None:
             return found
     return ""
+
+
+def split_unit(line: Line) -> tuple[list[Piece], str]:
+    """A line less the unit printed at its end ("Total Advances (₹ in crores)"), and that unit."""
+    for k in range(len(line)):
+        tail = " ".join(p.text for p in line[k:])
+        if scale_of(tail) == tail.strip():
+            return list(line[:k]), tail
+    return list(line), ""
+
+
+def title_in(own: Sequence[Line], edge: float, own_header: int) -> tuple[str, str] | None:
+    """The table's title printed as the first line of its header: one phrase set in the label
+    column, not a heading word, its unit aside, reaching none of the body's columns; with that
+    unit. None when the header opens on anything else. A copy: the line stays the header's."""
+    if own_header < 1:
+        return None
+    rest, unit = split_unit(own[0])
+    if not rest or rest[0].box[0] > edge or len(header.phrases(unnumbered(rest))) != 1:
+        return None
+    if header.HEADING_WORDS.match(rest[0].text.strip()):
+        return None
+    if any(reaches([rest], body_columns(own, own_header))):
+        return None
+    return " ".join(p.text for p in rest), unit
+
+
+def _prose(line: Line) -> bool:
+    text = " ".join(p.text for p in line).strip()
+    return text.endswith(".") or len(text.split()) > TABLE_TITLE_WORDS or text[:1] in "*@#^"
+
+
+def title_above(above: Sequence[Line]) -> str:
+    """The table's title printed above its box: up to two lines right above it that state no unit
+    and are not prose (a note, a paragraph); "" when none is."""
+    picked: list[Line] = []
+    for line in reversed(above):
+        if unit_line(line) and not picked:
+            continue
+        if unit_line(line) or _prose(line) or len(picked) == 2:
+            break
+        picked.append(line)
+    return " ".join(" ".join(p.text for p in line) for line in reversed(picked))
 
 
 def inherits(

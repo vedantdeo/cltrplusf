@@ -22,7 +22,15 @@ from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, read_fills, read_rules, within
-from cltrplusf.tables.states import Context, header_extent, inherits, unit_of, value_rights
+from cltrplusf.tables.states import (
+    Context,
+    header_extent,
+    inherits,
+    title_above,
+    title_in,
+    unit_of,
+    value_rights,
+)
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
@@ -61,6 +69,7 @@ def read_table(
             or unit_of(above)
             or (context.unit if context is not None and found.inherited else "")
         )
+        found.title = title_above(above) or found.title  # never taken from the table's lines
     return found
 
 
@@ -135,6 +144,7 @@ def _read_table(
     found = label_right(own)
     edge = label_edge(own, box) if found is None else found
     n = header_extent(own, edge, rules, fills)
+    named = title_in(own, edge, n) if n is not None else None  # copied: the line stays the header's
     carried: list[list[Piece]] = []
     if n is not None and inherits(own, edge, n, context, page):
         assert context is not None
@@ -159,6 +169,8 @@ def _read_table(
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
     table.inherited = len(carried)
+    if named is not None:
+        table.title = named[0]
     return table
 
 

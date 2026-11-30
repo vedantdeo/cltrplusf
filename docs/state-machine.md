@@ -19,11 +19,13 @@ page, and a continued table inherits its column headings from the table it conti
 
 | state | holds | leaves when |
 |---|---|---|
-| above | title, unit lines ("(₹ in crore)", "₹ in Million") | a top border → header; a column-heading line → header; a value or section row → body (headerless) |
+| outside | text between tables (paragraphs, notes), skipped; the context carried from the table above | a title → title; a unit line → above; the next table's box → header, or body under the carried header (a TableChain) |
+| title | the table's title: up to two lines just above its box, not a unit, not prose; or a copy of its header's first line when that is one phrase in the label column. An attribute only: it never takes a line from the table | a unit line → above; the box → header |
+| above | unit lines ("(₹ in crore)", "₹ in Million") | a top border → header; a column-heading line → header; a value or section row → body (headerless) |
 | header | lines heading the body's columns | a header-body line → body; a section row after the column headings → body; the first value row → body |
 | body | rows, section rows, totals | a mid-table header (a line naming periods) → block header; a bottom border or footnote → below |
 | block header | a header printed mid-table | as header |
-| below | footnotes ("*includes …") | the table's end → exit |
+| below | footnotes ("*includes …") | the table's end → outside |
 
 A table may skip states: a headerless table goes from above straight to body.
 
