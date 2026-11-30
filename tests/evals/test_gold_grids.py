@@ -190,3 +190,14 @@ def test_scores_read_each_set_from_its_kept_inputs(monkeypatch: pytest.MonkeyPat
     assert asked == [("gold-holdout", [("b.pdf", 3, 0)]), ("gold-verify", [("a.pdf", 1, 0)])]
     assert [s.adjusted for s in found["tune"]] == [1.0]
     assert [s.adjusted for s in found["holdout"]] == [0.0]  # no inputs kept: scored as unread
+
+
+def test_a_holdout_table_from_a_training_report_is_read_from_its_own_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import gold_grids
+
+    monkeypatch.setattr(gold_grids, "_listed", lambda: {"annual/P-FY24.pdf": "verify"})
+    kept = Gold("annual/P-FY24.pdf", 265, 3, "holdout", Grid((), 0))
+    unlisted = Gold("annual/Q-FY26.pdf", 1, 0, "holdout", Grid((), 0))
+    assert (gold_grids._set_of(kept), gold_grids._set_of(unlisted)) == ("verify", "holdout")

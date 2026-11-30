@@ -92,6 +92,11 @@ is its ranked list).
 17. **Tables continued across pages**: gate on page furniture only between, column x-overlap (not
     count), header matched not dropped, carried-forward = brought-forward, joined table sums better
     (report #8). `crosscheck.sheets` already carries columns across a page break; generalise.
+    Deferred (Vedant, 2026-11-30): a table split by a page break is one table, stored as one (one
+    grid over several boxes), split only at render; read by the state machine leaving the table
+    open in the neutral out-of-table state at the page's foot. Until then such tables are an
+    accepted regression and kept out of the gold chains. Cases: HCLTECH results Sep-2026 p12-p18
+    (entity list, holdout), Wipro FY24 p327-328, FY25 p246-247 and p463-464, FY26 p252-253.
 18. **Header tree**: a header phrase spans the body columns it overlaps; one parent per header row;
     PubTables' "every column has its own cell" stop rule (report #9).
 19. **Font-relative thresholds** (poppler): gaps as fractions of font size, not points (report #11).

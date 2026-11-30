@@ -19,6 +19,7 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import pypdfium2 as pdfium
@@ -151,7 +152,21 @@ def _page_png(name: str, page: int, box: Box, top: float) -> bytes:
 
 
 def _set_of(gold: Gold) -> str:
-    return next(s for s, split in SPLIT.items() if split == gold.split)
+    """The filed set a gold table's PDF lives in: the one whose manifest lists it, else its
+    split's (a holdout table may come from a training report, kept unopened since)."""
+    return _listed().get(gold.name) or next(s for s, split in SPLIT.items() if split == gold.split)
+
+
+@cache
+def _listed() -> dict[str, str]:
+    """Each filed PDF's name, and the set whose manifest lists it."""
+    out: dict[str, str] = {}
+    for filed_set in te.SETS:
+        manifest = te.corpus.CORPUS_DIR / filed_set / "manifest.json"
+        if manifest.exists():
+            for name in json.loads(manifest.read_text()):
+                out.setdefault(name, filed_set)
+    return out
 
 
 def _box(name: str, page: int, k: int) -> tuple[Box, float]:
