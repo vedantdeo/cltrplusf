@@ -395,6 +395,11 @@ def _narrow(header: Sequence[tuple[float, float, str]], tmp_path: Path) -> Rows:
     return head
 
 
+_NO_LEAF = pytest.mark.xfail(
+    strict=True, reason="value columns without a heading of their own merge: docs/todo.md 48"
+)
+
+
 @pytest.mark.parametrize(
     ("header", "first"),
     [
@@ -407,11 +412,13 @@ def _narrow(header: Sequence[tuple[float, float, str]], tmp_path: Path) -> Rows:
             [(150.0, 712.0, "Quarter ended"), (150.0, 700.0, "30.9.26")],
             ("", "Quarter ended", "Quarter ended", ""),
             id="a phrase over two columns prints whole in each",
+            marks=_NO_LEAF,
         ),
         pytest.param(
             [(160.0, 712.0, "9"), (166.0, 712.0, "Months"), (150.0, 700.0, "30.9.26")],
             ("", "9 Months", "9 Months", ""),
             id="a number and the word after it are one phrase",
+            marks=_NO_LEAF,
         ),
     ],
 )

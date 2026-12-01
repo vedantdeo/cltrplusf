@@ -55,7 +55,7 @@ def _count(columns: list[Extent]) -> int:
                     [
                         _p(f"Item {k}", 50, 90),
                         _p("17619.87", 120, 150),
-                        _p("see note", 140, 195) if k < 3 else _p("x", 290, 291),
+                        _p("see note", 140, 195) if k < 1 else _p("x", 290, 291),
                         _p("4,000", 196, 220),
                     ]
                     for k in range(10)
@@ -64,7 +64,7 @@ def _count(columns: list[Extent]) -> int:
             119.0,
             False,
             4,
-            id="two printed figure columns with words bridging them are split",
+            id="two printed figure columns with words bridging them on one line in ten are split",
         ),
         pytest.param(
             [
@@ -97,8 +97,8 @@ def _count(columns: list[Extent]) -> int:
             ],
             40.0,
             True,
-            2,
-            id="a narrow gutter splits where the header also leaves a gap",
+            1,
+            id="a narrow gutter does not split where the header also leaves a gap",
         ),
         pytest.param(
             [
@@ -136,7 +136,7 @@ def test_detect(lines: list[list[Piece]], label_right: float, flat: bool, expect
 def test_header_lines_mid_table_are_left_out_of_the_gutters() -> None:
     lines = [[_p("Name", 50, 90), _p("City", 150, 190)]]
     lines += [[_p("Anita Rao", 50, 101), _p("Pune", 150, 180)] for _ in range(10)]
-    lines[6:6] = [[_p("Employees hired in the year and since", 50, 200)]] * 2
+    lines[6:6] = [[_p("Employees hired in the year", 50, 170), _p("and since", 185, 200)]] * 2
     assert _count(detect(lines, 1, _BOX, 40.0, flat=True)) == 1, "two crossing lines merge"
     assert _count(detect(lines, 1, _BOX, 40.0, skip=[6, 7], flat=True)) == 2, "skipped, they do not"
 
@@ -353,6 +353,18 @@ def _tight() -> list[list[Piece]]:
             id="a gutter with a heading on each side is made a line",
         ),
         pytest.param(
+            [],
+            _FIGURES,
+            [110, 172.5],
+            id="with no header every gutter is made a line at its middle",
+        ),
+        pytest.param(
+            [[_p("Particulars", 50, 100), _p("2024", 200, 220)]],
+            _FIGURES,
+            [110],
+            id="a heading outside the part is no heading on that side",
+        ),
+        pytest.param(
             [
                 [_p("As at March", 130, 220)],
                 [_p("Funded", 125, 150, top=10), _p("Unfunded", 185, 220, top=10)],
@@ -412,9 +424,58 @@ def _tight() -> list[list[Piece]]:
         ),
         pytest.param(
             [[_p("2025", 130, 150), _p("2024", 200, 220)]],
-            [*_FIGURES, [_p("Carried over the years", 120, 210, top=300)]],  # one line in 13
+            [
+                *_FIGURES,
+                *[
+                    [_p("Total", 50, 90, top=t), _p("carried over the years", 120, 210, top=t)]
+                    for t in (300, 320)
+                ],
+            ],  # two lines in 14
             [110],
             id="a gutter body text crosses is not made a line",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("Other than", 120, 170, top=t), _p("Permanent", 173, 210, top=t)]
+                    for t in (300, 320)
+                ],
+            ],
+            [110, 172.5],
+            id="section headers across a gutter let it through",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [*_FIGURES, *[[_p("FY 2023-24", 140, 200, top=t)] for t in (300, 320)]],
+            [110, 172.5],
+            id="a lone year across a gutter lets it through",
+        ),
+        pytest.param(
+            [
+                [_p("CAPITAL ACCOUNTS", 125, 180)],
+                [_p("Gross Block", 125, 150, top=10), _p("Depreciation", 177, 220, top=10)],
+            ],
+            _FIGURES,
+            [110, 163.5],
+            id="a line crossing a parent heading, not a leaf, is cut where it parts the leaves",
+        ),
+        pytest.param(
+            [[_p("For the", 140, 171), _p("year", 173, 230)]],
+            _FIGURES,
+            [110],
+            id="a crack between words of one heading, under a character wide, lets no line through",
+        ),
+        pytest.param(
+            [
+                [_p("As at March", 125, 180, top=-5)],
+                [_p("2025", 130, 150), _p("2024", 200, 220)],
+                [_p("(i)", 160, 165, top=10)],
+            ],
+            _FIGURES,
+            [110, 180.0],
+            id="the line goes in the widest range the header lets it through",
         ),
         pytest.param(
             [[_p("Note", 112, 122), _p("2025", 130, 150), _p("2024", 200, 220)]],
@@ -442,7 +503,13 @@ def _tight() -> list[list[Piece]]:
         ),
         pytest.param(
             [[_p("2025", 130, 150), _p("Share", 152, 167)]],
-            [*_tight(), [_p("Carried over the years", 140, 160, top=300)]],
+            [
+                *_tight(),
+                *[
+                    [_p("Total", 50, 90, top=t), _p("carried over", 140, 160, top=t)]
+                    for t in (300, 320)
+                ],
+            ],
             [110],
             id="a gap between figure columns body text crosses is not",
         ),

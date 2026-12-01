@@ -186,3 +186,22 @@ is its ranked list).
     part). Proposed and parked: the last boundary left of the first figure column, cuts left of it
     kept (a numbering column stays its own). Open: a first value column of words ("Country of
     incorporation"), and `read._read_table` taking column 0 as the labels (numbering plan).
+    Meanwhile (2026-12-02) a table with drawn column lines ends its labels at the first cut, one
+    without at `_label_end`. Found since: the climb refuses the label/value gutter when the label
+    column has no heading, so the edge falls back to `label_right` (Tata Motors FY26 p412 cuts
+    through "Gross amount", 0.91 → 0.897 gold); `_label_end` swallows made cuts when `label_right`
+    runs long (Bajaj FY24 p299, labels end at 232, estimate 358: 0.69 → 0.518).
+    Decided (Vedant, 2026-12-02): everything left of the label end is one column, numbering marks
+    ("(a)", "6.", Sr. No.) included, whatever the page draws; the gold comparison to merge gold's
+    columns left of its label column the same way. Next after the section index (50).
+48. **Value columns with no heading of their own**: under a parent ("Quarter ended" over three
+    figure columns, a date under the first only) the climb refuses both gaps and the columns merge
+    (`test_nest_read`'s two strict xfails). A rule to find: the plan's "the body creates no column
+    the header does not see" would need an exception, or the state machine weighs it.
+49. **A table box running into what follows it**: HDFC FY26 p378's box takes in the signature
+    block below the balance sheet, whose lines then cross the 2026 | 2025 gutter. Found with the
+    wormholes (one-phrase signature lines left the vote, the allowance shrank). Also todo 46's
+    exposure: HDFC FY25 p320 keeps "Schedule" in the body, which then no longer blocks "18 | (1)".
+50. **Index sections in the table** (Vedant, 2026-12-02): each section and subsection gets an index
+    from its place in the tree (1, 1.1, 1.2, 2, …), separate from printed marks, which stay text;
+    each row carries its path ("2.1 Workers › Permanent › Male") for retrieval.

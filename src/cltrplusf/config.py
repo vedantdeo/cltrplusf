@@ -142,16 +142,16 @@ TABLE_ROW_RULE_REACH = (
     4.0  # points: a rule splitting rows starts at most this far right of their text
 )
 TABLE_ROW_RULE_MIN = 3  # ruled groups printing values a table needs to be read as row-ruled
-TABLE_COLUMN_RULE_SHARE = 0.6  # of the body's height a vertical rule runs to part columns
 TABLE_COLUMN_BREAK_MIN = 3  # row rules a break must recur on to part columns
 TABLE_GUTTER_SHARE = (
     0.1  # a column gutter: an x-range at most this share of body lines print across
 )
-TABLE_GUTTER_MIN = (
-    0.5  # in line heights: a narrower gutter splits columns only where the header gaps too
-)
+TABLE_LABEL_GUTTER_MIN = 0.5  # in line heights: a table printing no value ends its labels at one
 TABLE_GUTTER_MIN_CHARS = (
     1.5  # in median character widths: a narrower gap in a drawn part is a word space
+)
+TABLE_HEADER_RANGE_MIN_CHARS = (
+    1.0  # in median character widths: a narrower range between header words lets no line through
 )
 TABLE_SPAN_VETO_SHARE = 0.5  # of lines printing both sides of a gap, binding across it: no gutter
 TABLE_PHRASE_GAP = 1.5  # in line heights: a wider gap inside a line separates columns

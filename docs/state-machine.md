@@ -91,18 +91,37 @@ table without them is one part. Everything inferred is a candidate, judged by on
   narrowest real one is 1.65 (INFY FY26 p293). 1.5 is a heuristic, lowered if gutters go missing.
 - **Why figure gaps have no floor**: real figure columns print tighter than a word space (BAJAJ
   FY24 p318 at 0.02, HDFC FY25 p541 at 0.78 characters); lining up is their evidence, not width.
-- **Tests**: at most `TABLE_GUTTER_SHARE` of body lines print across; spans do not veto it; cut
-  where the least header text crosses (`cut_in`); the band climb accepts it, or the table has no
-  header.
+- **Tests**: at most `TABLE_GUTTER_SHARE` of the voting body lines print across; spans do not
+  veto it; the header lets a line through it (below), or the table has no header.
 - **Spans** (`phrases.spans`): figure and unit, ranges, dates, a currency sign and its figure,
   joined across a word space (a sign to the next figure at any distance, nothing between). Only
   the part's own pieces form spans, and only lines printing on both sides of the gap inside it
   vote; a veto wins at `TABLE_SPAN_VETO_SHARE` (half). A suggestion, not a rule: one row does not
   stop a gutter. Patterns grow from failures on the tune set (`U.S.$` from WIPRO FY26 p459).
+- **Section headers are wormholes** (Vedant, 2026-12-02): a body line printing one phrase only
+  (words within the 1.5-character floor: a section or subsection header anywhere, centred bands
+  included, a lone year or "FY …", a wrapped label line) does not vote, so gutters pass through
+  it; spans block, sections let through. The allowance is `TABLE_GUTTER_SHARE` of the voters only.
+  A suggestion for the columns, not a section decision: which rows open sections stays with the
+  body state. In the 397 verify tables losing a gutter to crossing lines, a one-phrase line was
+  the crosser in most (193 gaps in small tables crossed by one alone; Bajaj FY24 p318's centred
+  "Other than Permanent", "Workers").
+- **Where the line goes: passing ranges** (Vedant, 2026-12-02): the gap is parted at header pieces'
+  edges; each stretch is tested by the band climb; neighbouring passing stretches join into
+  ranges; a range under `TABLE_HEADER_RANGE_MIN_CHARS` (1) wide is dropped unless it is the whole
+  gap (then the body's gap, not header text, bounds it); the line goes at the middle of the widest.
+  Replaced `cut_in`'s "fewest crossings, nearest the middle", which on a tie cut through a leaf
+  heading rather than its parent and so refused the gap (Tata Motors FY26 p541, "Gross Block |
+  Depreciation" under "CAPITAL ACCOUNTS": 75 mixed figures). The minimum sits in the valley of
+  verify's range widths (a peak of cracks between words at 0.5–0.75 characters, Bajaj FY24
+  p160's "For · the" at 0.54; sibling headings from 1.01, Wipro FY25 p496). Tried: the point the
+  line climbs highest from (found by search, not by the evidence asked for); header words joined
+  into phrases (sibling headings print as close as words: mixed words 3,077 → 3,165).
 - **Rejected**: a separate check for a drawn cell printing one figure column (`_one_column`), now
   a span; breaks as trusted lines (a rule under the figure only would split off its `₹`); other
-  candidates as bounds for the vote (they may be wrong). The label edge stays `_label_end` until
-  `todo.md` 47 is decided.
+  candidates as bounds for the vote (they may be wrong); figure gaps skipping the climb (splits
+  "18 (1)" schedule marks and offset subtotals). Until `todo.md` 47, a table the page draws column
+  lines in ends its labels at the first cut, one without at `_label_end`.
 
 ## Search: scored edges, best first, backtracking
 
