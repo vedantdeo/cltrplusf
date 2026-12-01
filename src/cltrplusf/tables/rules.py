@@ -68,14 +68,10 @@ def _bounds(points: Sequence[tuple[float, float]]) -> Box:
 
 
 def edges(box: Box) -> list[Rule]:
-    """The rules a drawn shape makes: a thin one is a rule along its length; a thicker one, an
-    area, gives its four edges; one shorter than `TABLE_RULE_MIN` none."""
+    """The rules a drawn shape makes: a thin one is a rule along its longer side; a thicker one, an
+    area, gives its four edges. Short pieces are kept here and dropped once joined (`joined`)."""
     left, top, right, bottom = box
     width, height = right - left, bottom - top
-    if height <= TABLE_RULE_THICK and width >= TABLE_RULE_MIN:
-        return [Rule(True, (top + bottom) / 2, left, right)]
-    if width <= TABLE_RULE_THICK and height >= TABLE_RULE_MIN:
-        return [Rule(False, (left + right) / 2, top, bottom)]
     if width > TABLE_RULE_THICK and height > TABLE_RULE_THICK:
         return [
             Rule(True, top, left, right),
@@ -83,26 +79,32 @@ def edges(box: Box) -> list[Rule]:
             Rule(False, left, top, bottom),
             Rule(False, right, top, bottom),
         ]
-    return []
+    if width >= height:
+        return [Rule(True, (top + bottom) / 2, left, right)]
+    return [Rule(False, (left + right) / 2, top, bottom)]
 
 
 def joined(rules: Iterable[Rule]) -> tuple[Rule, ...]:
     """Rules along one line (within `TABLE_RULE_JOIN` of each other) whose pieces touch or overlap
-    joined into one, apart where they break; sorted by direction, position and start."""
-    out: list[Rule] = []
-    for r in sorted(rules, key=lambda r: (not r.horizontal, r.at, r.start)):
-        last = next(
-            (
-                o
-                for o in reversed(out)
-                if o.horizontal == r.horizontal and abs(o.at - r.at) <= TABLE_RULE_JOIN
-            ),
-            None,
-        )
-        if last is not None and r.start <= last.end + TABLE_RULE_JOIN:
-            out[out.index(last)] = Rule(last.horizontal, last.at, last.start, max(last.end, r.end))
-        else:
-            out.append(r)
+    joined into one, apart where they break; a line shorter than `TABLE_RULE_MIN` once joined is a
+    mark and dropped. Sorted by direction, position and start."""
+    pieces, out = list(rules), list[Rule]()
+    for horizontal in (True, False):
+        along: list[list[Rule]] = []  # pieces grouped by position first, then each by start
+        for r in sorted((r for r in pieces if r.horizontal == horizontal), key=lambda r: r.at):
+            if along and r.at - along[-1][-1].at <= TABLE_RULE_JOIN:
+                along[-1].append(r)
+            else:
+                along.append([r])
+        for group in along:
+            at = group[0].at
+            run: list[Rule] = []
+            for r in sorted(group, key=lambda r: r.start):
+                if run and r.start <= run[-1].end + TABLE_RULE_JOIN:
+                    run[-1] = Rule(horizontal, at, run[-1].start, max(run[-1].end, r.end))
+                else:
+                    run.append(Rule(horizontal, at, r.start, r.end))
+            out.extend(r for r in run if r.end - r.start >= TABLE_RULE_MIN)
     return tuple(sorted(out, key=lambda r: (not r.horizontal, r.at, r.start)))
 
 

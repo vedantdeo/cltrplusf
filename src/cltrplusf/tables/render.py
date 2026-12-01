@@ -7,9 +7,9 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 
-from cltrplusf.config import TABLE_PHRASE_GAP
-from cltrplusf.tables.columns import place
-from cltrplusf.tables.model import Grid, GridCell, Piece, Row, Table
+from cltrplusf.config import TABLE_PHRASE_GAP, TABLE_RULE_JOIN
+from cltrplusf.tables.columns import place, segments
+from cltrplusf.tables.model import Grid, GridCell, Piece, Row, Rule, Table
 from cltrplusf.tables.prior import PREVIOUS, year_back
 
 Rows = tuple[tuple[str, ...], ...]
@@ -35,13 +35,142 @@ def _phrases(line: Sequence[Piece], homes: Sequence[int]) -> list[tuple[list[Pie
     return out
 
 
-def _line_row(line: Sequence[Piece], homes: Sequence[int], width: int) -> tuple[str, ...]:
-    """A header line as a row: each phrase printed whole in every column its words sit in."""
+def _line_row(
+    line: Sequence[Piece],
+    homes: Sequence[int],
+    width: int,
+    below: Sequence[tuple[Piece, int]] = (),
+) -> tuple[str, ...]:
+    """A header line as a row: each phrase printed whole in every column its words sit in, and a
+    heading over subheadings (`below`: the header text under it, with its columns) in every
+    column from its first subheading's to its last's, so it reads as one merged cell."""
     out: list[list[str]] = [[] for _ in range(width)]
     for words, at in _phrases(line, homes):
+        lo, hi = min(p.box[0] for p in words) - 0.5, max(p.box[2] for p in words) + 0.5
+        under = {j for q, j in below if lo <= q.box[0] and q.box[2] <= hi}
+        if len(under) > 1:
+            at = at | set(range(min(under), max(under) + 1))
         for j in sorted(at):
             out[j].append(" ".join(p.text for p in words))
     return tuple(" ".join(texts) for texts in out)
+
+
+def _clusters(pieces: Sequence[Piece], gap: float) -> list[list[Piece]]:
+    """Pieces grouped left to right where their x-ranges overlap or lie within `gap`."""
+    out: list[list[Piece]] = []
+    right = float("-inf")
+    for p in sorted(pieces, key=lambda p: p.box[0]):
+        if out and p.box[0] <= right + gap:
+            out[-1].append(p)
+        else:
+            out.append([p])
+            right = float("-inf")
+        right = max(right, p.box[2])
+    return out
+
+
+def _bands(table: Table, head_segments: Sequence[Rule]) -> list[list[int]]:
+    """The header's lines grouped into drawn rows: split at each horizontal rule, and each top or
+    foot of a vertical segment, between them."""
+    head = table.lines[: table.header_lines]
+    top = min(p.box[1] for line in head for p in line)
+    bottom = max(p.box[3] for line in head for p in line)
+    ys = sorted(
+        {r.at for r in table.rules if r.horizontal and top < r.at < bottom}
+        | {y for s in head_segments for y in (s.start, s.end) if top < y < bottom}
+    )
+    out: dict[int, list[int]] = {}
+    for i, line in enumerate(head):
+        middle = (min(p.box[1] for p in line) + max(p.box[3] for p in line)) / 2
+        out.setdefault(sum(y < middle for y in ys), []).append(i)
+    return [out[k] for k in sorted(out)]
+
+
+def _drawn_head(table: Table, width: int) -> tuple[Rows, list[list[int]]] | None:
+    """The header as drawn, when vertical segments reach into it: one row per drawn band
+    (`_bands`), each band parted at the segments crossing it; a part's text one cell over every
+    column under it, past the label columns its text does not reach, or, holding headings set
+    apart (`TABLE_PHRASE_GAP`), each column under the nearest, and a heading no column took added
+    to the nearest column's cell; with each position's cell, numbered (-1 for none). None when
+    nothing is drawn there."""
+    head = [line for line in table.lines[: table.header_lines] if line]
+    if not head or not table.columns:
+        return None
+    left = min(p.box[0] for line in table.lines for p in line) + TABLE_RULE_JOIN
+    right = max(p.box[2] for line in table.lines for p in line) - TABLE_RULE_JOIN
+    top = min(p.box[1] for line in head for p in line)
+    bottom = max(p.box[3] for line in head for p in line)
+    drawn = [
+        s
+        for s in segments(table.rules, table.lines)
+        if left < s.at < right and s.start < bottom and s.end > top
+    ]
+    if not drawn:
+        return None
+    columns = table.columns[:width]
+    middles = [(a + b) / 2 for a, b in columns]
+    first = next((j for j, (_, b) in enumerate(columns) if b > table.label_right), 0)
+    rows: list[tuple[str, ...]] = []
+    ids: list[list[int]] = []
+    cell = 0
+    for band in _bands(table, drawn):
+        lines = [table.lines[i] for i in band]
+        pieces = [p for line in lines for p in line]
+        y0, y1 = min(p.box[1] for p in pieces), max(p.box[3] for p in pieces)
+        cuts = [s.at for s in drawn if min(s.end, y1) - max(s.start, y0) >= 0.5 * (y1 - y0)]
+        edges = [float("-inf"), *sorted(cuts), float("inf")]
+        height = max(p.box[3] - p.box[1] for p in pieces) or 1.0
+        order = {id(p): k for k, line in enumerate(lines) for p in line}
+        out: list[list[tuple[float, str]]] = [[] for _ in range(width)]
+        at = [-1] * width
+        stray: list[tuple[float, str]] = []
+        for a, b in zip(edges, edges[1:], strict=False):
+            inside = [p for p in pieces if a < (p.box[0] + p.box[2]) / 2 <= b]
+            groups = _clusters(inside, TABLE_PHRASE_GAP * height)
+            if not groups:
+                continue
+            centres = [(min(p.box[0] for p in g) + max(p.box[2] for p in g)) / 2 for g in groups]
+            texts = [
+                " ".join(p.text for p in sorted(g, key=lambda p: (order[id(p)], p.box[0])))
+                for g in groups
+            ]
+            under = [j for j, m in enumerate(middles) if a < m < b]
+            if under:
+                reached = [
+                    j
+                    for j in under
+                    if any(columns[j][0] < p.box[2] and p.box[0] < columns[j][1] for p in inside)
+                ]
+                lo, hi = min(reached, default=under[0]), max(reached, default=under[-1])
+                under = [j for j in under if j >= first or lo <= j <= hi]
+            taken: set[int] = set()
+            for j in under:
+                k = min(range(len(groups)), key=lambda k: abs(centres[k] - middles[j]))
+                out[j], at[j] = [(centres[k], texts[k])], cell + k
+                taken.add(k)
+            stray.extend((centres[k], texts[k]) for k in range(len(groups)) if k not in taken)
+            cell += len(groups)
+        for x, text in stray:  # a phrase no column took joins the nearest column's cell
+            j = min(range(len(middles)), key=lambda j: abs(middles[j] - x))
+            out[j].append((x, text))
+            at[j], cell = cell, cell + 1
+        rows.append(tuple(" ".join(t for _, t in sorted(texts)) for texts in out))
+        ids.append(at)
+    return tuple(rows), ids
+
+
+def _drawn_cells(rows: Rows, ids: Sequence[Sequence[int]]) -> list[GridCell]:
+    """Drawn header rows as cells: positions of one numbered cell side by side as one span."""
+    cells: list[GridCell] = []
+    for r, (row, at) in enumerate(zip(rows, ids, strict=True)):
+        c = 0
+        while c < len(row):
+            end = c + 1
+            while at[c] >= 0 and end < len(row) and at[end] == at[c]:
+                end += 1
+            cells.append(GridCell(r, c, row[c], 1, end - c))
+            c = end
+    return cells
 
 
 def _year_back(lines: Rows, width: int, total: int) -> Rows:
@@ -78,11 +207,27 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
     columns = place(table.lines, table.columns)
     width = 1 + max((c for line in columns for c in line), default=0)
     total = max([width] + [1 + max(r.cells, default=0) for r in table.rows])
-    head = tuple(_line_row(table.lines[i], columns[i], width) for i in range(table.header_lines))
-    head = _year_back(head, width, total)
+
+    def rows(start: int, end: int) -> Rows:
+        return tuple(
+            _line_row(
+                table.lines[i],
+                columns[i],
+                width,
+                [
+                    (p, j)
+                    for k in range(i + 1, end)
+                    for p, j in zip(table.lines[k], columns[k], strict=True)
+                ],
+            )
+            for i in range(start, end)
+        )
+
+    drawn = _drawn_head(table, width)
+    head = _year_back(drawn[0] if drawn is not None else rows(0, table.header_lines), width, total)
     placed_rows: list[tuple[int, tuple[str, ...]]] = []
     for start, end in table.blocks[1:]:
-        lines = tuple(_line_row(table.lines[i], columns[i], width) for i in range(start, end))
+        lines = rows(start, end)
         lines = _year_back(lines, width, total)
         placed_rows.extend(zip(range(start, end), lines, strict=True))
     for row in table.rows:
@@ -128,4 +273,10 @@ def grid(table: Table) -> Grid:
     """The table as printed (`grid_rows`, previous years unfolded), header text repeated over
     columns one spanning cell."""
     head, body = grid_rows(table)
-    return Grid(as_cells(_unfolded(table, head, body), len(head)), len(head), table.unit)
+    cells = as_cells(_unfolded(table, head, body), len(head))
+    drawn = _drawn_head(
+        table, 1 + max((c for line in place(table.lines, table.columns) for c in line), default=0)
+    )
+    if drawn is not None:  # drawn cells keep apart, equal text or not
+        cells = (*_drawn_cells(*drawn), *(c for c in cells if c.row >= len(head)))
+    return Grid(cells, len(head), table.unit)

@@ -27,7 +27,12 @@ from cltrplusf.testing import printed_pdf
             ],
             id="an area gives its four edges",
         ),
-        pytest.param((50, 100, 53, 101), [], id="a mark too short to be a rule"),
+        pytest.param(
+            (50, 100, 53, 101), [Rule(True, 100.5, 50, 53)], id="a short mark is kept until joined"
+        ),
+        pytest.param(
+            (399, 209.7, 399, 212.4), [Rule(False, 399, 209.7, 212.4)], id="a short connector"
+        ),
     ],
 )
 def test_edges(box: Box, expected: list[Rule]) -> None:
@@ -56,6 +61,25 @@ def test_edges(box: Box, expected: list[Rule]) -> None:
             [Rule(False, 100, 50, 120), Rule(True, 100, 50, 120)],
             (Rule(True, 100, 50, 120), Rule(False, 100, 50, 120)),
             id="a vertical never joins a horizontal",
+        ),
+        pytest.param(
+            [Rule(False, 357.38898, 240.2, 620.8), Rule(False, 357.38901, 212.6, 240.2)],
+            (Rule(False, 357.38898, 212.6, 620.8),),
+            id="pieces a float apart, the higher one sorted last, keep the earliest start",
+        ),
+        pytest.param(
+            [
+                Rule(False, 399, 170.9, 209.4),
+                Rule(False, 399, 209.7, 212.4),
+                Rule(False, 399, 212.7, 600),
+            ],
+            (Rule(False, 399, 170.9, 600),),
+            id="a short connector bridges two pieces into one line",
+        ),
+        pytest.param(
+            [Rule(True, 100, 50, 53)],
+            (),
+            id="a short piece on its own is a mark, dropped",
         ),
     ],
 )

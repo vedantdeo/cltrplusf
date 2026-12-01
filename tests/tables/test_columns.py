@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from cltrplusf.tables.columns import detect, docling_disagrees, label_edge, place
-from cltrplusf.tables.model import Cell, Extent, Piece
+from cltrplusf.tables.columns import (
+    detect,
+    docling_disagrees,
+    drawn_cuts,
+    label_edge,
+    place,
+    segments,
+)
+from cltrplusf.tables.model import Cell, Extent, Piece, Rule
 
 _BOX = (40.0, 0.0, 300.0, 400.0)
 
@@ -38,12 +45,17 @@ def _count(columns: list[Extent]) -> int:
         ),
         pytest.param(
             [
-                [_p("Name", 50, 90), _p("Note", 120, 140), _p("Amount", 180, 220)],
+                [
+                    _p("Name", 50, 90),
+                    _p("Note", 120, 140),
+                    _p("Amount", 180, 220),
+                    _p("Other", 280, 300),
+                ],
                 *[
                     [
                         _p(f"Item {k}", 50, 90),
                         _p("17619.87", 120, 150),
-                        _p("see note", 140, 195) if k < 3 else _p("x", 290, 291),
+                        _p("see note", 140, 195) if k < 1 else _p("x", 290, 291),
                         _p("4,000", 196, 220),
                     ]
                     for k in range(10)
@@ -52,7 +64,7 @@ def _count(columns: list[Extent]) -> int:
             119.0,
             False,
             4,
-            id="two printed figure columns with words bridging them are split",
+            id="two printed figure columns with words bridging them on one line in ten are split",
         ),
         pytest.param(
             [
@@ -85,8 +97,8 @@ def _count(columns: list[Extent]) -> int:
             ],
             40.0,
             True,
-            2,
-            id="a narrow gutter splits where the header also leaves a gap",
+            1,
+            id="a narrow gutter does not split where the header also leaves a gap",
         ),
         pytest.param(
             [
@@ -124,7 +136,7 @@ def test_detect(lines: list[list[Piece]], label_right: float, flat: bool, expect
 def test_header_lines_mid_table_are_left_out_of_the_gutters() -> None:
     lines = [[_p("Name", 50, 90), _p("City", 150, 190)]]
     lines += [[_p("Anita Rao", 50, 101), _p("Pune", 150, 180)] for _ in range(10)]
-    lines[6:6] = [[_p("Employees hired in the year and since", 50, 200)]] * 2
+    lines[6:6] = [[_p("Employees hired in the year", 50, 170), _p("and since", 185, 200)]] * 2
     assert _count(detect(lines, 1, _BOX, 40.0, flat=True)) == 1, "two crossing lines merge"
     assert _count(detect(lines, 1, _BOX, 40.0, skip=[6, 7], flat=True)) == 2, "skipped, they do not"
 
@@ -183,3 +195,372 @@ def test_docling_disagrees(cells: list[Cell], disagrees: bool) -> None:
 )
 def test_label_edge(lines: list[list[Piece]], edge: float) -> None:
     assert label_edge(lines, _BOX) == edge, lines
+
+
+def _v(x: float, top: float, bottom: float) -> Rule:
+    return Rule(False, x, top, bottom)
+
+
+_PITCHED = [[_p("Item", 20, 60, top=12.0 * k)] for k in range(4)]  # a row pitch of 12
+
+
+@pytest.mark.parametrize(
+    ("rules", "lines", "expected"),
+    [
+        pytest.param(
+            [_v(100, 0, 40), _v(100, 50, 200)],
+            _PITCHED,
+            [_v(100, 0, 200)],
+            id="a break shorter than the row pitch that no text crosses joins",
+        ),
+        pytest.param(
+            [_v(100, 0, 40), _v(100, 52, 200)],
+            _PITCHED,
+            [_v(100, 0, 40), _v(100, 52, 200)],
+            id="a break a row pitch long stays apart",
+        ),
+        pytest.param(
+            [_v(100, 0, 40), _v(100, 50, 200)],
+            [*_PITCHED, [_p("A long label", 20, 140, top=42)]],
+            [_v(100, 0, 40), _v(100, 50, 200)],
+            id="a break text runs through stays apart",
+        ),
+        pytest.param(
+            [_v(100, 40, 200), _v(100.0001, 0, 40)],
+            [],
+            [_v(100, 0, 200)],
+            id="pieces a float apart, the higher one at the larger x, keep the earliest start",
+        ),
+        pytest.param(
+            [_v(100, 0, 40), _v(140, 40, 200)],
+            [],
+            [_v(100, 0, 40), _v(140, 40, 200)],
+            id="pieces at different x never join",
+        ),
+    ],
+)
+def test_segments(rules: list[Rule], lines: list[list[Piece]], expected: list[Rule]) -> None:
+    assert segments(rules, lines) == expected
+
+
+def _grid(*xs: float) -> list[Rule]:
+    return [_v(x, 0, 100) for x in xs]
+
+
+@pytest.mark.parametrize(
+    ("rules", "expected"),
+    [
+        pytest.param(_grid(110, 180), [110, 180], id="lines with figures between them part"),
+        pytest.param(
+            _grid(108, 111, 180), [109.5, 180], id="two lines with nothing between: one gap"
+        ),
+        pytest.param(
+            [_v(108, 0, 40), _v(111, 60, 100), *_grid(180)],
+            [108, 111, 180],
+            id="lines never drawn side by side are not one gap",
+        ),
+        pytest.param(
+            _grid(110, 152, 180),
+            [110, 152, 180],
+            id="lines with only header text between them part",
+        ),
+        pytest.param(
+            [*_grid(110, 152), _v(180, 0, 12), _v(180, 45, 55)],
+            [110, 152, 180],
+            id="a line drawn in the header, then in the body, parts what the header prints between",
+        ),
+        pytest.param(
+            [_v(185, 0, 12)],
+            [185],
+            id="a line drawn in the header alone parts the body where nothing crosses below it",
+        ),
+        pytest.param(
+            [_v(140, 0, 12)],
+            [],
+            id="a line drawn in the header alone that body text crosses below it is no cut",
+        ),
+    ],
+)
+def test_drawn_cuts(rules: list[Rule], expected: list[float]) -> None:
+    lines = [
+        [_p("Particulars", 50, 100, top=0), _p("Note", 160, 175, top=0)],
+        *[
+            [
+                _p("Item", 50, 90, top=20 * k),
+                _p("1,234", 125, 150, top=20 * k),
+                _p("987", 195, 220, top=20 * k),
+            ]
+            for k in range(1, 5)
+        ],
+    ]
+    assert drawn_cuts(rules, lines, lines[1:]) == expected
+
+
+_FIGURES = [
+    [
+        _p("Item", 50, 90, top=20 * k),
+        _p("1,234", 125, 150, top=20 * k),
+        _p("987", 195, 220, top=20 * k),
+    ]
+    for k in range(1, 13)
+]
+
+
+def _words(right_start: float) -> list[list[Piece]]:
+    """Twelve body lines: a label, then two words whose gap ends at `right_start`."""
+    return [
+        [
+            _p("Item", 50, 90, top=20 * k),
+            _p("Payables", 125, 150, top=20 * k),
+            _p("party", right_start, right_start + 15, top=20 * k),
+        ]
+        for k in range(1, 13)
+    ]
+
+
+def _signed(signed: set[int], other: str | None) -> list[list[Piece]]:
+    """Twelve body lines: a label, then on the `signed` lines a currency sign far left of its
+    figure; on the rest `other` there instead, or nothing."""
+    out: list[list[Piece]] = []
+    for k in range(1, 13):
+        left = "₹" if k in signed else other
+        line = [_p("Item", 50, 90, top=20 * k)]
+        if left is not None:
+            line.append(_p(left, 125, 131, top=20 * k))
+        out.append([*line, _p("1,044", 160, 185, top=20 * k)])
+    return out
+
+
+def _tight() -> list[list[Piece]]:
+    """Twelve body lines: a label, then two figure columns a point apart."""
+    return [
+        [
+            _p("Item", 50, 90, top=20 * k),
+            _p("1,234", 125, 150, top=20 * k),
+            _p("987", 151, 166, top=20 * k),
+        ]
+        for k in range(1, 13)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("head", "body", "expected"),
+    [
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            _FIGURES,
+            [110, 172.5],
+            id="a gutter with a heading on each side is made a line",
+        ),
+        pytest.param(
+            [],
+            _FIGURES,
+            [110, 172.5],
+            id="with no header every gutter is made a line at its middle",
+        ),
+        pytest.param(
+            [[_p("Particulars", 50, 100), _p("2024", 200, 220)]],
+            _FIGURES,
+            [110],
+            id="a heading outside the part is no heading on that side",
+        ),
+        pytest.param(
+            [
+                [_p("As at March", 130, 220)],
+                [_p("Funded", 125, 150, top=10), _p("Unfunded", 185, 220, top=10)],
+            ],
+            _FIGURES,
+            [110, 167.5],
+            id="a gutter between subheadings under one heading is made a line",
+        ),
+        pytest.param(
+            [[_p("As at March", 130, 220)]],
+            _FIGURES,
+            [110],
+            id="a gutter under one heading alone is not",
+        ),
+        pytest.param(
+            [
+                [_p("As at March", 130, 220, top=-30)],
+                [_p("Funded", 125, 150, top=-20)],  # the top band: a rule under it at -9.5
+                [_p("Unfunded", 185, 220, top=-8)],
+            ],
+            _FIGURES,
+            [110],
+            id="headings parted by a rule, one each side, are not a band on each side",
+        ),
+        pytest.param(
+            [
+                [_p("2025", 130, 150, top=-30), _p("2024", 200, 220, top=-30)],
+                [_p("Restated", 195, 220, top=-8)],  # the band above the body: one side only
+            ],
+            _FIGURES,
+            [110, 172.5],
+            id="a line climbs past a band it does not part to the first it does",
+        ),
+        pytest.param(
+            [
+                [_p("Consolidated", 195, 220, top=-30)],  # a title band, on one side only
+                [_p("2025", 130, 150, top=-8), _p("2024", 200, 220, top=-8)],
+            ],
+            _FIGURES,
+            [110, 172.5],
+            id="a line stops under a band it does not part",
+        ),
+        pytest.param(
+            [
+                [_p("2025", 130, 150), _p("2024", 200, 220)],
+                [_p("Total for the year", 125, 220, top=10)],
+            ],
+            _FIGURES,
+            [110],
+            id="a line crossing header text right above the body reaches no band",
+        ),
+        pytest.param(
+            [[_p("(₹ in crore)", 195, 220)], [_p("2025", 130, 150, top=10)]],
+            _FIGURES,
+            [110],
+            id="a unit stated on one side is no heading",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("Total", 50, 90, top=t), _p("carried over the years", 120, 210, top=t)]
+                    for t in (300, 320)
+                ],
+            ],  # two lines in 14
+            [110],
+            id="a gutter body text crosses is not made a line",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("Other than", 120, 170, top=t), _p("Permanent", 173, 210, top=t)]
+                    for t in (300, 320)
+                ],
+            ],
+            [110, 172.5],
+            id="section headers across a gutter let it through",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [*_FIGURES, *[[_p("FY 2023-24", 140, 200, top=t)] for t in (300, 320)]],
+            [110, 172.5],
+            id="a lone year across a gutter lets it through",
+        ),
+        pytest.param(
+            [
+                [_p("CAPITAL ACCOUNTS", 125, 180)],
+                [_p("Gross Block", 125, 150, top=10), _p("Depreciation", 177, 220, top=10)],
+            ],
+            _FIGURES,
+            [110, 163.5],
+            id="a line crossing a parent heading, not a leaf, is cut where it parts the leaves",
+        ),
+        pytest.param(
+            [[_p("For the", 140, 171), _p("year", 173, 230)]],
+            _FIGURES,
+            [110],
+            id="a crack between words of one heading, under a character wide, lets no line through",
+        ),
+        pytest.param(
+            [
+                [_p("As at March", 125, 180, top=-5)],
+                [_p("2025", 130, 150), _p("2024", 200, 220)],
+                [_p("(i)", 160, 165, top=10)],
+            ],
+            _FIGURES,
+            [110, 180.0],
+            id="the line goes in the widest range the header lets it through",
+        ),
+        pytest.param(
+            [[_p("Note", 112, 122), _p("2025", 130, 150), _p("2024", 200, 220)]],
+            _FIGURES,
+            [110, 172.5],
+            id="the margin against a drawn line is no gutter",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 153, 168)]],
+            _words(153),
+            [110],
+            id="a gap narrower than one and a half characters is a word space, not a gutter",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 158, 173)]],
+            _words(158),
+            [110, 154.0],
+            id="a gap of one and a half characters or more is a gutter",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("Share", 152, 167)]],
+            _tight(),
+            [110, 150.5],
+            id="two figure columns closer than a word space are parted",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("Share", 152, 167)]],
+            [
+                *_tight(),
+                *[
+                    [_p("Total", 50, 90, top=t), _p("carried over", 140, 160, top=t)]
+                    for t in (300, 320)
+                ],
+            ],
+            [110],
+            id="a gap between figure columns body text crosses is not",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            _signed(set(range(1, 13)), "A1"),
+            [110],
+            id="a currency sign on every line keeps its figure",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            _signed({1}, "A1"),
+            [110, 150.0],
+            id="a sign on one line of twelve does not stop a gutter",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            _signed({1, 12}, None),
+            [110],
+            id="lines printing on one side of a gap only do not vote",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            [
+                [_p("Item", 50, 90, top=20 * k), _p("A1", 125, 131, top=20 * k)]
+                if k % 2
+                else [_p("Item", 50, 90, top=20 * k), _p("1,044", 160, 185, top=20 * k)]
+                for k in range(1, 13)
+            ],
+            [110, 150.0],
+            id="a gap no line prints on both sides of is not vetoed",
+        ),
+        pytest.param(
+            [[_p("From", 125, 150), _p("To", 153, 180)]],
+            [
+                [
+                    _p("Item", 50, 90, top=20 * k),
+                    _p("1,780.90", 125, 150, top=20 * k),
+                    _p("-3,415.25", 153, 180, top=20 * k),
+                ]
+                for k in range(1, 13)
+            ],
+            [110],
+            id="a range on every line keeps its two figures in one column",
+        ),
+    ],
+)
+def test_detect_makes_gutters_in_drawn_parts_lines(
+    head: list[list[Piece]], body: list[list[Piece]], expected: list[float]
+) -> None:
+    found = detect(
+        [*head, *body], len(head), _BOX, 100.0, rules=[_v(110, 0, 320), Rule(True, -9.5, 110, 300)]
+    )
+    assert [b for _, b in found[:-1]] == expected, found

@@ -1,16 +1,27 @@
-"""A table's columns found from where its words print: gutters no body line crosses, a region
-holding two printed figure columns split between them, the header's gaps splitting where the body
-barely crosses, and every piece placed in a column; Docling's columns only checked against them."""
+"""A table's columns found from what its page draws and where its words print: drawn column lines
+part it, and in each part candidate gutters (body gaps, gaps between figure columns, breaks in row
+rules) are made lines where the header accepts them; every piece placed in a column; Docling's
+columns only checked against them."""
 
 from __future__ import annotations
 
 import statistics
 from collections.abc import Iterable, Sequence
 
-from cltrplusf.config import TABLE_GUTTER_MIN, TABLE_GUTTER_SHARE, TABLE_PHRASE_GAP
+from cltrplusf.config import (
+    TABLE_COLUMN_BREAK_MIN,
+    TABLE_GUTTER_MIN_CHARS,
+    TABLE_GUTTER_SHARE,
+    TABLE_HEADER_RANGE_MIN_CHARS,
+    TABLE_LABEL_GUTTER_MIN,
+    TABLE_RULE_JOIN,
+    TABLE_SPAN_VETO_SHARE,
+)
 from cltrplusf.tables.bands import bands, docling_columns, figure
 from cltrplusf.tables.header import value
-from cltrplusf.tables.model import Box, Cell, Extent, Piece
+from cltrplusf.tables.model import Box, Cell, Extent, Piece, Rule
+from cltrplusf.tables.phrases import spans
+from cltrplusf.tables.states import unit_line
 
 
 def _height(lines: Iterable[Sequence[Piece]]) -> float:
@@ -18,15 +29,28 @@ def _height(lines: Iterable[Sequence[Piece]]) -> float:
     return statistics.median(heights) if heights else 1.0
 
 
+def _char_width(lines: Iterable[Sequence[Piece]]) -> float:
+    """The median printed character's width: each piece's width over its non-space characters."""
+    widths = [
+        (p.box[2] - p.box[0]) / n
+        for line in lines
+        for p in line
+        if (n := len(p.text.replace(" ", "")))
+    ]
+    return statistics.median(widths) if widths else 1.0
+
+
 def _crossings(lines: Sequence[Sequence[Piece]], left: float, right: float) -> int:
     """How many of `lines` print a piece across the open interval (left, right)."""
     return sum(any(p.box[0] < right and p.box[2] > left for p in line) for line in lines)
 
 
-def _gaps(lines: Sequence[Sequence[Piece]], left: float, right: float) -> list[Extent]:
-    """The x-ranges in [left, right] that at most `TABLE_GUTTER_SHARE` of `lines` print across,
-    left to right."""
-    allowed = int(TABLE_GUTTER_SHARE * len(lines))
+def _gaps(
+    lines: Sequence[Sequence[Piece]], left: float, right: float, share: float = TABLE_GUTTER_SHARE
+) -> list[Extent]:
+    """The x-ranges in [left, right] that at most `share` of `lines` print across, left to
+    right."""
+    allowed = int(share * len(lines))
     edges = sorted(
         {left, right, *(x for line in lines for p in line for x in (p.box[0], p.box[2]))}
     )
@@ -41,20 +65,10 @@ def _gaps(lines: Sequence[Sequence[Piece]], left: float, right: float) -> list[E
     return out
 
 
-def _header_gaps(line: Sequence[Piece]) -> list[Extent]:
-    """The gaps between a header line's phrases: wider than `TABLE_PHRASE_GAP` line heights."""
-    height = _height([line])
-    ordered = sorted(line, key=lambda p: p.box[0])
-    return [
-        (a.box[2], b.box[0])
-        for a, b in zip(ordered, ordered[1:], strict=False)
-        if b.box[0] - a.box[2] > TABLE_PHRASE_GAP * height
-    ]
-
-
-def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]:
-    """Where a region holding two printed figure columns or more splits: just left of a later
-    column's leftmost figure, where all of its figures start right of the column before's."""
+def _figure_gaps(region: Extent, body: Sequence[Sequence[Piece]]) -> list[Extent]:
+    """The gaps between neighbouring printed figure columns in a region, left to right: from the
+    earlier column's rightmost figure end to the later's leftmost figure start, where all of the
+    later's figures start right of the earlier's."""
     inside = [[p for p in line if region[0] <= p.box[0] and p.box[2] <= region[1]] for line in body]
     found = bands(inside)
     if len(found) < 2:
@@ -63,13 +77,278 @@ def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]
     by_band: dict[float, list[Piece]] = {}
     for p in figures:
         by_band.setdefault(min(found, key=lambda x: abs(p.box[2] - x)), []).append(p)
-    cuts: list[float] = []
+    out: list[Extent] = []
     for e, f in zip(found, found[1:], strict=False):
         before, after = by_band.get(e, []), by_band.get(f, [])
         start = min((p.box[0] for p in after), default=f)
-        if before and start > max(p.box[2] for p in before):
-            cuts.append(start)
-    return cuts
+        if before and start > (end := max(p.box[2] for p in before)):
+            out.append((end, start))
+    return out
+
+
+def _candidates(
+    part: Extent, body: Sequence[Sequence[Piece]], rules: Sequence[Rule]
+) -> list[Extent]:
+    """A part's candidate gutters, left to right, overlapping ones as one: body gaps
+    `TABLE_GUTTER_MIN_CHARS` character widths or wider, gaps between printed figure columns
+    (`_figure_gaps`) of any width, and breaks recurring in row rules (`_breaks`); each crossed by
+    at most `TABLE_GUTTER_SHARE` of the voting body lines, none against the part's edges, and none
+    the part's bound phrases veto (`_vetoed`). A line printing one phrase only (`_one_phrase`: a
+    section header, a lone year, a wrapped label) does not vote: gutters pass through it."""
+    a, b = part
+    wide = TABLE_GUTTER_MIN_CHARS * _char_width(body)
+    body = [line for line in body if not _one_phrase(line, wide)]
+    allowed = int(TABLE_GUTTER_SHARE * len(body))
+    found = [g for g in _gaps(body, a, b) if g[1] - g[0] >= wide]
+    found += [
+        g for g in [*_figure_gaps(part, body), *_breaks(rules)] if _crossings(body, *g) <= allowed
+    ]
+    merged: list[Extent] = []
+    for g0, g1 in sorted(g for g in found if a < g[0] and g[1] < b):  # margins are no gutters
+        if merged and g0 <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], g1))
+        else:
+            merged.append((g0, g1))
+    inside = [[p for p in line if a <= p.box[0] and p.box[2] <= b] for line in body]
+    bound = [spans(line, wide) for line in inside]
+    return [g for g in merged if not _vetoed(g, inside, bound)]
+
+
+def _one_phrase(line: Sequence[Piece], join: float) -> bool:
+    """Whether a line prints one phrase only: its pieces at most `join` apart."""
+    ordered = sorted(line, key=lambda p: p.box[0])
+    return all(q.box[0] - p.box[2] <= join for p, q in zip(ordered, ordered[1:], strict=False))
+
+
+def _vetoed(
+    gap: Extent, inside: Sequence[Sequence[Piece]], bound: Sequence[Sequence[Extent]]
+) -> bool:
+    """Whether bound phrases veto a gap: of the lines printing on both sides of it, at least
+    `TABLE_SPAN_VETO_SHARE` print a phrase across it."""
+    g0, g1 = gap
+    votes = binding = 0
+    for line, phrases in zip(inside, bound, strict=True):
+        if any(p.box[2] <= g0 for p in line) and any(p.box[0] >= g1 for p in line):
+            votes += 1
+            binding += any(s0 < g1 and s1 > g0 for s0, s1 in phrases)
+    return binding > 0 and binding >= TABLE_SPAN_VETO_SHARE * votes
+
+
+def _breaks(rules: Sequence[Rule]) -> list[Extent]:
+    """The x-ranges between pieces of one row rule recurring on `TABLE_COLUMN_BREAK_MIN` rules or
+    more, as the range all of them share."""
+    rows: dict[float, list[Rule]] = {}
+    for r in rules:
+        if r.horizontal:
+            rows.setdefault(round(r.at, 1), []).append(r)
+    found: list[list[float]] = []  # start, end, recurrences
+    for pieces in rows.values():
+        pieces.sort(key=lambda r: r.start)
+        for a, b in zip(pieces, pieces[1:], strict=False):
+            if b.start <= a.end:
+                continue
+            same = next((f for f in found if a.end < f[1] and b.start > f[0]), None)
+            if same is None:
+                found.append([a.end, b.start, 1])
+            else:
+                same[0], same[1], same[2] = max(same[0], a.end), min(same[1], b.start), same[2] + 1
+    return [(a, b) for a, b, n in found if n >= TABLE_COLUMN_BREAK_MIN]
+
+
+def _label_end(gutters: Iterable[float], label_right: float) -> float:
+    """Where the label column of a table the page draws no column lines in ends: at the last
+    gutter left of `label_right`, else at `label_right`."""
+    return max((x for x in gutters if x <= label_right + 1), default=label_right)
+
+
+def segments(rules: Iterable[Rule], lines: Sequence[Sequence[Piece]]) -> list[Rule]:
+    """The vertical rules (ink, or a shaded area's edge) as segments, left to right: pieces along
+    one x (within `TABLE_RULE_JOIN`) joined across a break shorter than the row pitch (`pitch`)
+    that no printed piece crosses there."""
+    pieces = [p for line in lines for p in line]
+    step = pitch(lines)
+    along: list[list[Rule]] = []
+    for r in sorted((r for r in rules if not r.horizontal), key=lambda r: r.at):
+        if along and r.at - along[-1][-1].at <= TABLE_RULE_JOIN:
+            along[-1].append(r)
+        else:
+            along.append([r])
+    out: list[Rule] = []
+    for group in along:
+        x = group[0].at
+        run: list[Rule] = []
+        for r in sorted(group, key=lambda r: r.start):
+            gap = r.start - run[-1].end if run else 0.0
+            if run and (
+                gap <= TABLE_RULE_JOIN
+                or (gap < step and not _printed_across(x, run[-1].end, r.start, pieces))
+            ):
+                run[-1] = Rule(False, x, run[-1].start, max(run[-1].end, r.end))
+            else:
+                run.append(Rule(False, x, r.start, r.end))
+        out.extend(run)
+    return sorted(out, key=lambda r: (r.at, r.start))
+
+
+def pitch(lines: Sequence[Sequence[Piece]]) -> float:
+    """The row pitch: the median distance from one printed line's top to the next's; 0 for fewer
+    than two lines."""
+    tops = sorted(min(p.box[1] for p in line) for line in lines if line)
+    steps = [b - a for a, b in zip(tops, tops[1:], strict=False)]
+    return statistics.median(steps) if steps else 0.0
+
+
+def _printed_across(x: float, top: float, bottom: float, pieces: Iterable[Piece]) -> bool:
+    """Whether a piece printed across x reaches between `top` and `bottom`."""
+    return any(
+        p.box[0] < x - 0.5 and p.box[2] > x + 0.5 and p.box[1] < bottom and p.box[3] > top
+        for p in pieces
+    )
+
+
+def cuts_text(segment: Rule, lines: Iterable[Sequence[Piece]]) -> bool:
+    """Whether a segment cuts through a piece printed within its own height."""
+    x = segment.at
+    return any(
+        segment.start <= (p.box[1] + p.box[3]) / 2 <= segment.end
+        and p.box[0] < x - 0.5
+        and p.box[2] > x + 0.5
+        for line in lines
+        for p in line
+    )
+
+
+def drawn_cuts(
+    rules: Sequence[Rule], lines: Sequence[Sequence[Piece]], body: Sequence[Sequence[Piece]]
+) -> list[float]:
+    """Where drawn segments part the body's columns: each strictly inside the table's printed
+    text, cutting no body text within its own height, or, drawn in the header alone, none below it
+    down to the body's foot; one x per gap,
+    lines bounding one gap (`_one_gap`, judged over all they draw, above the body too) cut at its
+    middle."""
+    left = min(p.box[0] for line in lines for p in line) + TABLE_RULE_JOIN
+    right = max(p.box[2] for line in lines for p in line) - TABLE_RULE_JOIN
+    top = min(p.box[1] for line in body for p in line)
+    bottom = max(p.box[3] for line in body for p in line)
+    drawn = segments(rules, lines)
+    kept = sorted(
+        (
+            s
+            for s in drawn
+            if left < s.at < right
+            and not cuts_text(
+                s if s.end > top + TABLE_RULE_JOIN else Rule(False, s.at, s.start, bottom), body
+            )
+        ),
+        key=lambda s: s.at,
+    )
+    groups: list[list[Rule]] = []
+    for s in kept:
+        if groups and s.at - groups[-1][0].at <= TABLE_RULE_JOIN:
+            groups[-1].append(s)
+        else:
+            groups.append([s])
+    gaps: list[list[Rule]] = []  # each the lines bounding one gap, left to right
+    for g in groups:
+        if gaps and _one_gap(_along(gaps[-1], drawn), _along(g, drawn), lines):
+            gaps[-1].extend(g)
+        else:
+            gaps.append(list(g))
+    return [(gap[0].at + gap[-1].at) / 2 for gap in gaps]
+
+
+def _along(group: Sequence[Rule], drawn: Sequence[Rule]) -> list[Rule]:
+    """Every segment drawn along the lines of a group, the parts above the body too."""
+    return [s for s in drawn if any(abs(s.at - r.at) <= TABLE_RULE_JOIN for r in group)]
+
+
+def _one_gap(left: Sequence[Rule], right: Sequence[Rule], lines: Sequence[Sequence[Piece]]) -> bool:
+    """Whether two drawn lines bound one gap: drawn side by side somewhere, and no piece printed
+    between them, header or body, at a height where both are drawn."""
+    a, b = max(r.at for r in left), min(r.at for r in right)
+
+    def both(y: float) -> bool:
+        return any(r.start <= y <= r.end for r in left) and any(
+            r.start <= y <= r.end for r in right
+        )
+
+    beside = any(min(r.end, s.end) > max(r.start, s.start) for r in left for s in right)
+    return beside and not any(
+        p.box[0] < b and p.box[2] > a and both((p.box[1] + p.box[3]) / 2)
+        for line in lines
+        for p in line
+    )
+
+
+def _formalised(
+    part: Extent,
+    body: Sequence[Sequence[Piece]],
+    head: Sequence[Sequence[Piece]],
+    rules: Sequence[Rule],
+) -> list[float]:
+    """A part's candidate gutters (`_candidates`) made column lines, left to right: at each one's
+    middle in a table with no header, else where the header lets a line through (`_cut`)."""
+    least = TABLE_HEADER_RANGE_MIN_CHARS * _char_width(body)
+    out: list[float] = []
+    for gap in _candidates(part, body, rules):
+        x = (gap[0] + gap[1]) / 2 if not head else _cut(gap, part, head, rules, least)
+        if x is not None:
+            out.append(x)
+    return out
+
+
+def _cut(
+    gap: Extent,
+    part: Extent,
+    head: Sequence[Sequence[Piece]],
+    rules: Sequence[Rule],
+    least: float,
+) -> float | None:
+    """Where in a gutter the header lets a line through: the gap parted at header pieces' edges,
+    neighbouring stretches a line climbs from (`_climbs`) joined into ranges, those narrower than
+    `least` dropped unless the whole gap; the middle of the widest, nearest the gap's middle on a
+    tie. None when no range is left."""
+    a, b = gap
+    edges = sorted({a, b, *(x for line in head for p in line for x in p.box[::2] if a < x < b)})
+    ranges: list[list[float]] = []
+    joined = False
+    for x0, x1 in zip(edges, edges[1:], strict=False):
+        climbs = _climbs((x0 + x1) / 2, part, head, rules)
+        if climbs and joined:
+            ranges[-1][1] = x1
+        elif climbs:
+            ranges.append([x0, x1])
+        joined = climbs
+    kept = [(r0, r1) for r0, r1 in ranges if r1 - r0 >= least or (r0, r1) == (a, b)]
+    if not kept:
+        return None
+    middle = (a + b) / 2
+    r0, r1 = min(kept, key=lambda r: (r[0] - r[1], abs((r[0] + r[1]) / 2 - middle)))
+    return (r0 + r1) / 2
+
+
+def _climbs(x: float, part: Extent, head: Sequence[Sequence[Piece]], rules: Sequence[Rule]) -> bool:
+    """Whether a line at x is accepted by the header: climbing it from the body, band by band
+    (parted by horizontal rules crossing x), up to text it would cross, some band prints text
+    wholly on each side of x in the part (a unit line no text)."""
+    a, b = part
+    k = len(head)
+    while k > 0 and not any(p.box[0] < x < p.box[2] for p in head[k - 1]):
+        k -= 1
+    across = sorted(r.at for r in rules if r.horizontal and r.start < x < r.end)
+    bands: dict[int, list[Piece]] = {}
+    for line in head[k:]:
+        if line and not unit_line(line):
+            bands.setdefault(sum(y < _middle(line) for y in across), []).extend(line)
+    return any(
+        any(a - 0.5 <= p.box[0] and p.box[2] <= x for p in band)
+        and any(x <= p.box[0] and p.box[2] <= b + 0.5 for p in band)
+        for band in bands.values()
+    )
+
+
+def _middle(line: Sequence[Piece]) -> float:
+    return (min(p.box[1] for p in line) + max(p.box[3] for p in line)) / 2
 
 
 def detect(
@@ -79,37 +358,36 @@ def detect(
     label_right: float,
     skip: Iterable[int] = (),
     flat: bool = False,
+    rules: Sequence[Rule] = (),
 ) -> list[Extent]:
-    """The table's columns, left to right, the label column first. Columns are the regions
-    between body gutters at least `TABLE_GUTTER_MIN` line heights wide (narrower ones where the
-    header's last line also leaves a gap), each split where it holds two printed figure columns.
-    The label column ends at the last gutter left of `label_right`, or for a `flat` table of text
-    at the first gutter. Body lines are those from `header` on, less `skip` (header lines printed
-    mid-table)."""
+    """The table's columns, left to right, the label column first. The lines the page draws
+    (`drawn_cuts`) part the table; in each part, candidate gutters the header accepts are made lines
+    (`_formalised`). The label column ends at the first cut where the page draws column lines, else
+    at `_label_end`, or for a `flat` table of text at the first cut. Body lines are those from
+    `header` on, less `skip` (header lines printed mid-table)."""
     skipped = set(skip)
     body = [line for i, line in enumerate(lines) if i >= header and i not in skipped]
     left = min([box[0], *(p.box[0] for line in lines for p in line)])
     right = max([box[2], *(p.box[2] for line in lines for p in line)])
     if not body:
         return [(left, right)] if flat else [(left, label_right), (label_right, right)]
-    wide = TABLE_GUTTER_MIN * _height(body)
-    hinted = _header_gaps(lines[header - 1]) if header else []
-    middles = [
-        (a + b) / 2
-        for a, b in _gaps(body, left, right)
-        if left < a and b < right and (b - a >= wide or any(x < b and y > a for x, y in hinted))
+    head = lines[:header]
+    drawn = drawn_cuts(rules, lines, body)
+    edges = [left, *drawn, right]
+    made = [
+        x
+        for a, b in zip(edges, edges[1:], strict=False)
+        for x in _formalised((a, b), body, head, rules)
     ]
+    cuts = sorted({*drawn, *made})
     if flat:
-        end = middles[0] if middles else right
+        end = cuts[0] if cuts else right
+    elif drawn:
+        end = left  # every cut kept: the first part is the label column
     else:
-        end = max((m for m in middles if m <= label_right + 1), default=label_right)
-    cuts = [end, *(m for m in middles if m > end), right]
-    out: list[Extent] = [(left, end)]
-    for a, b in zip(cuts, cuts[1:], strict=False):
-        if b > a:
-            edges = [a, *_split_bands((a, b), body), b]
-            out.extend((x, y) for x, y in zip(edges, edges[1:], strict=False) if y > x)
-    return out
+        end = _label_end(made, label_right)
+    bounds = [left, end, *(x for x in cuts if x > end), right]
+    return [(a, b) for a, b in zip(bounds, bounds[1:], strict=False) if b > a]
 
 
 def _column(piece: Piece, columns: Sequence[Extent]) -> int:
@@ -139,9 +417,9 @@ def docling_disagrees(columns: Sequence[Extent], cells: Sequence[Cell]) -> bool:
 
 def label_edge(lines: Sequence[Sequence[Piece]], box: Box) -> float:
     """For a table printing no value: the label column's right edge at the first gutter at least
-    `TABLE_GUTTER_MIN` line heights wide, else the box's right edge."""
+    `TABLE_LABEL_GUTTER_MIN` line heights wide, else the box's right edge."""
     right = max([box[2], *(p.box[2] for line in lines for p in line)])
-    wide = TABLE_GUTTER_MIN * _height(lines)
+    wide = TABLE_LABEL_GUTTER_MIN * _height(lines)
     left = min([box[0], *(p.box[0] for line in lines for p in line)])
     found = [
         g for g in _gaps(lines, left, right) if g[1] - g[0] >= wide and left < g[0] < g[1] < right
