@@ -94,10 +94,11 @@ table without them is one part. Everything inferred is a candidate, judged by on
 - **Tests**: at most `TABLE_GUTTER_SHARE` of body lines print across; spans do not veto it; cut
   where the least header text crosses (`cut_in`); the band climb accepts it, or the table has no
   header.
-- **Spans** (planned): figure and unit, ranges, dates, a currency sign and its figure, joined
-  across a word space (a sign to the next figure at any distance, nothing between). Only spans
-  inside the part vote, and only lines printing on both sides of the gap inside it; a veto wins at
-  half. A suggestion, not a rule: one row does not stop a gutter.
+- **Spans** (`phrases.spans`): figure and unit, ranges, dates, a currency sign and its figure,
+  joined across a word space (a sign to the next figure at any distance, nothing between). Only
+  the part's own pieces form spans, and only lines printing on both sides of the gap inside it
+  vote; a veto wins at `TABLE_SPAN_VETO_SHARE` (half). A suggestion, not a rule: one row does not
+  stop a gutter. Patterns grow from failures on the tune set (`U.S.$` from WIPRO FY26 p459).
 - **Rejected**: a separate check for a drawn cell printing one figure column (`_one_column`), now
   a span; breaks as trusted lines (a rule under the figure only would split off its `₹`); other
   candidates as bounds for the vote (they may be wrong). The label edge stays `_label_end` until

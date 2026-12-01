@@ -17,10 +17,12 @@ from cltrplusf.config import (
     TABLE_GUTTER_SHARE,
     TABLE_PHRASE_GAP,
     TABLE_RULE_JOIN,
+    TABLE_SPAN_VETO_SHARE,
 )
 from cltrplusf.tables.bands import bands, docling_columns, figure
 from cltrplusf.tables.header import NUMBERING, value
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Rule
+from cltrplusf.tables.phrases import spans
 from cltrplusf.tables.states import unit_line
 
 
@@ -106,12 +108,33 @@ def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]
 def _candidates(part: Extent, body: Sequence[Sequence[Piece]]) -> list[Extent]:
     """A drawn part's candidate gutters, left to right: body gaps no body text crosses,
     `TABLE_GUTTER_MIN_CHARS` character widths or wider, and gaps between printed figure columns
-    (`_figure_gaps`) no body text crosses, of any width; none against the part's edges."""
+    (`_figure_gaps`) no body text crosses, of any width; none against the part's edges, and none
+    the part's bound phrases veto (`_vetoed`)."""
     a, b = part
     wide = TABLE_GUTTER_MIN_CHARS * _char_width(body)
     found = [g for g in _gaps(body, a, b, share=0.0) if g[1] - g[0] >= wide]
     found += [g for g in _figure_gaps(part, body) if not _crossings(body, *g)]
-    return [g for g in sorted(found) if a < g[0] and g[1] < b]  # margins are no gutters
+    inside = [[p for p in line if a <= p.box[0] and p.box[2] <= b] for line in body]
+    bound = [spans(line, wide) for line in inside]
+    return [
+        g
+        for g in sorted(found)
+        if a < g[0] and g[1] < b and not _vetoed(g, inside, bound)  # margins are no gutters
+    ]
+
+
+def _vetoed(
+    gap: Extent, inside: Sequence[Sequence[Piece]], bound: Sequence[Sequence[Extent]]
+) -> bool:
+    """Whether bound phrases veto a gap: of the lines printing on both sides of it, at least
+    `TABLE_SPAN_VETO_SHARE` print a phrase across it."""
+    g0, g1 = gap
+    votes = binding = 0
+    for line, phrases in zip(inside, bound, strict=True):
+        if any(p.box[2] <= g0 for p in line) and any(p.box[0] >= g1 for p in line):
+            votes += 1
+            binding += any(s0 < g1 and s1 > g0 for s0, s1 in phrases)
+    return binding > 0 and binding >= TABLE_SPAN_VETO_SHARE * votes
 
 
 def _crossed(body: Sequence[Sequence[Piece]], a: float, b: float) -> bool:

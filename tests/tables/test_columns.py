@@ -318,6 +318,19 @@ def _words(right_start: float) -> list[list[Piece]]:
     ]
 
 
+def _signed(signed: set[int], other: str | None) -> list[list[Piece]]:
+    """Twelve body lines: a label, then on the `signed` lines a currency sign far left of its
+    figure; on the rest `other` there instead, or nothing."""
+    out: list[list[Piece]] = []
+    for k in range(1, 13):
+        left = "₹" if k in signed else other
+        line = [_p("Item", 50, 90, top=20 * k)]
+        if left is not None:
+            line.append(_p(left, 125, 131, top=20 * k))
+        out.append([*line, _p("1,044", 160, 185, top=20 * k)])
+    return out
+
+
 def _tight() -> list[list[Piece]]:
     """Twelve body lines: a label, then two figure columns a point apart."""
     return [
@@ -432,6 +445,48 @@ def _tight() -> list[list[Piece]]:
             [*_tight(), [_p("Carried over the years", 140, 160, top=300)]],
             [110],
             id="a gap between figure columns body text crosses is not",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            _signed(set(range(1, 13)), "A1"),
+            [110],
+            id="a currency sign on every line keeps its figure",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            _signed({1}, "A1"),
+            [110, 150.0],
+            id="a sign on one line of twelve does not stop a gutter",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            _signed({1, 12}, None),
+            [110],
+            id="lines printing on one side of a gap only do not vote",
+        ),
+        pytest.param(
+            [[_p("Note", 125, 140), _p("2025", 160, 185)]],
+            [
+                [_p("Item", 50, 90, top=20 * k), _p("A1", 125, 131, top=20 * k)]
+                if k % 2
+                else [_p("Item", 50, 90, top=20 * k), _p("1,044", 160, 185, top=20 * k)]
+                for k in range(1, 13)
+            ],
+            [110, 150.0],
+            id="a gap no line prints on both sides of is not vetoed",
+        ),
+        pytest.param(
+            [[_p("From", 125, 150), _p("To", 153, 180)]],
+            [
+                [
+                    _p("Item", 50, 90, top=20 * k),
+                    _p("1,780.90", 125, 150, top=20 * k),
+                    _p("-3,415.25", 153, 180, top=20 * k),
+                ]
+                for k in range(1, 13)
+            ],
+            [110],
+            id="a range on every line keeps its two figures in one column",
         ),
     ],
 )
