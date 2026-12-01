@@ -154,17 +154,17 @@ def _read_table(
     gaps = ruled_gaps(lines, rules)
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
-    flat = detect(lines, m, box, edge, flat=True)
+    flat = detect(lines, m, box, edge, flat=True, rules=rules)
     flat_at = place(lines, flat)
     if n is None:
         return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
-    labelled = place(lines, detect(lines, m, box, edge))  # the label column to `edge`
+    labelled = place(lines, detect(lines, m, box, edge, rules=rules))  # label column to `edge`
     below = [r for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:]) if 0 in r.cells]
     if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:])):
         below = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
-    spans = detect(lines, n, box, edge, skip)
+    spans = detect(lines, n, box, edge, skip, rules=rules)
     table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps)
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)

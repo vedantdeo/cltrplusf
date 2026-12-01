@@ -162,3 +162,13 @@ is its ranked list).
 42. `line_rows`' re-rowing is dead once the cross-check reads `tables`; remove it and its tests.
 43. aigent's untracked `evals/reports/retrieval.jsonl+retrieval-tables-20261127-1455.md`: keep or
     delete.
+
+## From the AlphaSense research (2026-11-30)
+
+44. **Figures checked across years**: each report reprints last year's figures, so the FY25
+    report's "FY 2023-24" column should equal the FY24 report's own column. Match a table across
+    two filings and compare: a label-free check of figures, columns, signs and units; a difference
+    that is no reading error is a restatement (AlphaSense's Table Explorer flags these line by
+    line). Belongs with the document machine (`docs/state-machine.md`, step 6); after stage 4.
+45. **Every figure keeps its source**: page, box and printed line kept on each grid cell and chunk,
+    so an answer cites the figure where it printed (AlphaSense cites `page` plus text ranges).

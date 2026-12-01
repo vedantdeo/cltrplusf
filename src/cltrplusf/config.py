@@ -142,6 +142,8 @@ TABLE_ROW_RULE_REACH = (
     4.0  # points: a rule splitting rows starts at most this far right of their text
 )
 TABLE_ROW_RULE_MIN = 3  # ruled groups printing values a table needs to be read as row-ruled
+TABLE_COLUMN_RULE_SHARE = 0.6  # of the body's height a vertical rule runs to part columns
+TABLE_COLUMN_BREAK_MIN = 3  # row rules a break must recur on to part columns
 TABLE_GUTTER_SHARE = (
     0.1  # a column gutter: an x-range at most this share of body lines print across
 )
