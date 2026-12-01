@@ -331,16 +331,41 @@ _FIGURES = [
             id="a gutter under one heading alone is not",
         ),
         pytest.param(
-            [[_p("2-3", 160, 170), _p("years", 175, 190)]],
+            [
+                [_p("As at March", 130, 220, top=-30)],
+                [_p("Funded", 125, 150, top=-20)],  # the top band: a rule under it at -9.5
+                [_p("Unfunded", 185, 220, top=-8)],
+            ],
             _FIGURES,
             [110],
-            id="the words of one heading either side of a gutter are not two headings",
+            id="headings parted by a rule, one each side, are not a band on each side",
         ),
         pytest.param(
-            [[_p("(C)", 130, 145), _p("%", 170, 175), _p("(C / A)", 178, 220)]],
+            [
+                [_p("2025", 130, 150, top=-30), _p("2024", 200, 220, top=-30)],
+                [_p("Restated", 195, 220, top=-8)],  # the band above the body: one side only
+            ],
             _FIGURES,
-            [110, 160],
-            id="the cut falls between phrases, not inside one",
+            [110, 172.5],
+            id="a line climbs past a band it does not part to the first it does",
+        ),
+        pytest.param(
+            [
+                [_p("Consolidated", 195, 220, top=-30)],  # a title band, on one side only
+                [_p("2025", 130, 150, top=-8), _p("2024", 200, 220, top=-8)],
+            ],
+            _FIGURES,
+            [110, 172.5],
+            id="a line stops under a band it does not part",
+        ),
+        pytest.param(
+            [
+                [_p("2025", 130, 150), _p("2024", 200, 220)],
+                [_p("Total for the year", 125, 220, top=10)],
+            ],
+            _FIGURES,
+            [110],
+            id="a line crossing header text right above the body reaches no band",
         ),
         pytest.param(
             [[_p("(₹ in crore)", 195, 220)], [_p("2025", 130, 150, top=10)]],
@@ -365,5 +390,7 @@ _FIGURES = [
 def test_detect_makes_gutters_in_drawn_parts_lines(
     head: list[list[Piece]], body: list[list[Piece]], expected: list[float]
 ) -> None:
-    found = detect([*head, *body], len(head), _BOX, 100.0, rules=[_v(110, 0, 320)])
+    found = detect(
+        [*head, *body], len(head), _BOX, 100.0, rules=[_v(110, 0, 320), Rule(True, -9.5, 110, 300)]
+    )
     assert [b for _, b in found[:-1]] == expected, found

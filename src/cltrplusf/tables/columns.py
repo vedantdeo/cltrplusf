@@ -64,30 +64,6 @@ def _header_gaps(line: Sequence[Piece]) -> list[Extent]:
     ]
 
 
-def _phrases(line: Sequence[Piece]) -> list[Piece]:
-    """A header line's phrases, left to right: its pieces joined across gaps no wider than
-    `TABLE_PHRASE_GAP` line heights (`_header_gaps`), each one piece."""
-    gaps = _header_gaps(line)
-    out: list[list[Piece]] = []
-    for p in sorted(line, key=lambda p: p.box[0]):
-        if out and not any(a == out[-1][-1].box[2] and b == p.box[0] for a, b in gaps):
-            out[-1].append(p)
-        else:
-            out.append([p])
-    return [
-        Piece(
-            " ".join(p.text for p in words),
-            (
-                min(p.box[0] for p in words),
-                min(p.box[1] for p in words),
-                max(p.box[2] for p in words),
-                max(p.box[3] for p in words),
-            ),
-        )
-        for words in out
-    ]
-
-
 def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]:
     """Where a region holding two printed figure columns or more splits: just left of a later
     column's leftmost figure, where all of its figures start right of the column before's."""
@@ -359,28 +335,43 @@ def _one_gap(left: Sequence[Rule], right: Sequence[Rule], lines: Sequence[Sequen
 
 
 def _formalised(
-    part: Extent, body: Sequence[Sequence[Piece]], head: Sequence[Sequence[Piece]]
+    part: Extent,
+    body: Sequence[Sequence[Piece]],
+    head: Sequence[Sequence[Piece]],
+    rules: Sequence[Rule],
 ) -> list[float]:
     """The body gutters inside a drawn part made column lines, left to right: each one no body
-    text crosses, cut where the fewest header phrases do (`_phrases`, `cut_in`), with a heading
-    or subheading phrase wholly on each side of it in the part (a unit line no heading)."""
+    text crosses, cut where the least header text does (`cut_in`). The line climbs the header
+    from the body, band by band (parted by horizontal rules crossing it), until text it would
+    cross: it is made, up to the first band printing text wholly on each side of it in the part
+    (a unit line no text); none, no line."""
     a, b = part
-    phrased = [_phrases(line) for line in head]
-    heads = [
-        p.box for line, ps in zip(head, phrased, strict=True) if not unit_line(line) for p in ps
-    ]
     out: list[float] = []
     for g0, g1 in _gaps(body, a, b, share=0.0):
         if not a < g0 or not g1 < b:
             continue  # a margin against the drawn line, not a gutter
-        x = cut_in((g0, g1), phrased, least=True)
+        x = cut_in((g0, g1), head, least=True)
         if x is None:
             continue
-        if any(a - 0.5 <= h[0] and h[2] <= x for h in heads) and any(
-            x <= h[0] and h[2] <= b + 0.5 for h in heads
-        ):
-            out.append(x)
+        k = len(head)
+        while k > 0 and not any(p.box[0] < x < p.box[2] for p in head[k - 1]):
+            k -= 1
+        across = sorted(r.at for r in rules if r.horizontal and r.start < x < r.end)
+        bands: dict[int, list[Piece]] = {}
+        for line in head[k:]:
+            if line and not unit_line(line):
+                bands.setdefault(sum(y < _middle(line) for y in across), []).extend(line)
+        for n in sorted(bands, reverse=True):  # bottom up
+            if any(a - 0.5 <= p.box[0] and p.box[2] <= x for p in bands[n]) and any(
+                x <= p.box[0] and p.box[2] <= b + 0.5 for p in bands[n]
+            ):
+                out.append(x)
+                break
     return out
+
+
+def _middle(line: Sequence[Piece]) -> float:
+    return (min(p.box[1] for p in line) + max(p.box[3] for p in line)) / 2
 
 
 def detect(
@@ -415,7 +406,7 @@ def detect(
         head = lines[:header]
         edges = [left]
         for a, b in zip(drawn_edges, drawn_edges[1:], strict=False):
-            edges.extend([*_formalised((a, b), body, head), b])
+            edges.extend([*_formalised((a, b), body, head, rules), b])
         return [(a, b) for a, b in zip(edges, edges[1:], strict=False) if b > a]
     wide = TABLE_GUTTER_MIN * _height(body)
     hinted = _header_gaps(lines[header - 1]) if header else []
