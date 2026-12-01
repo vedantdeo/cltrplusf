@@ -150,6 +150,9 @@ TABLE_GUTTER_SHARE = (
 TABLE_GUTTER_MIN = (
     0.5  # in line heights: a narrower gutter splits columns only where the header gaps too
 )
+TABLE_GUTTER_MIN_CHARS = (
+    1.5  # in median character widths: a narrower gap in a drawn part is a word space
+)
 TABLE_PHRASE_GAP = 1.5  # in line heights: a wider gap inside a line separates columns
 TABLE_INDENT_STEP = 6.0  # points of indent that put one row under another
 TABLE_SAME_INDENT = 1.5  # points within which two lines start at one indent

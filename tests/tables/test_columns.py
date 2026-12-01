@@ -306,6 +306,30 @@ _FIGURES = [
 ]
 
 
+def _words(right_start: float) -> list[list[Piece]]:
+    """Twelve body lines: a label, then two words whose gap ends at `right_start`."""
+    return [
+        [
+            _p("Item", 50, 90, top=20 * k),
+            _p("Payables", 125, 150, top=20 * k),
+            _p("party", right_start, right_start + 15, top=20 * k),
+        ]
+        for k in range(1, 13)
+    ]
+
+
+def _tight() -> list[list[Piece]]:
+    """Twelve body lines: a label, then two figure columns a point apart."""
+    return [
+        [
+            _p("Item", 50, 90, top=20 * k),
+            _p("1,234", 125, 150, top=20 * k),
+            _p("987", 151, 166, top=20 * k),
+        ]
+        for k in range(1, 13)
+    ]
+
+
 @pytest.mark.parametrize(
     ("head", "body", "expected"),
     [
@@ -384,6 +408,30 @@ _FIGURES = [
             _FIGURES,
             [110, 172.5],
             id="the margin against a drawn line is no gutter",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 153, 168)]],
+            _words(153),
+            [110],
+            id="a gap narrower than one and a half characters is a word space, not a gutter",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 158, 173)]],
+            _words(158),
+            [110, 154.0],
+            id="a gap of one and a half characters or more is a gutter",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("Share", 152, 167)]],
+            _tight(),
+            [110, 150.5],
+            id="two figure columns closer than a word space are parted",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("Share", 152, 167)]],
+            [*_tight(), [_p("Carried over the years", 140, 160, top=300)]],
+            [110],
+            id="a gap between figure columns body text crosses is not",
         ),
     ],
 )

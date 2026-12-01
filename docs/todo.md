@@ -172,3 +172,17 @@ is its ranked list).
     line). Belongs with the document machine (`docs/state-machine.md`, step 6); after stage 4.
 45. **Every figure keeps its source**: page, box and printed line kept on each grid cell and chunk,
     so an answer cites the figure where it printed (AlphaSense cites `page` plus text ranges).
+
+## From the column-gutter session (2026-12-01)
+
+46. **Tune the header/body split** (`states.header_extent`): the exit scores (`TABLE_EXIT_*`) are
+    untuned. Against gold header rows (unit rows aside) it is right on 45 of 53 tables: shading
+    change 19/19, header-styled text above 22/26, the text-rule fallback 2/4, headerless 2/4.
+    Worst: TATAMOTORS FY26 p412 (11 rows for 1), BAJAJ-AUTO FY24 p299 (5 for 1), INFY FY26 p293
+    (9 for 3), ITC 2024-12-31 p5 (5 for 2). First tally which exit decides each verify table, then
+    score each exit kind. Separately, the drawn header renders the unit line as a header row
+    (gold unit read 11/23).
+47. **Revisit where the label column ends** (`columns._label_end`; the drawn path took the first
+    part). Proposed and parked: the last boundary left of the first figure column, cuts left of it
+    kept (a numbering column stays its own). Open: a first value column of words ("Country of
+    incorporation"), and `read._read_table` taking column 0 as the labels (numbering plan).

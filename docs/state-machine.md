@@ -78,6 +78,31 @@ Today's code differs: `label_right` and a median column start are guessed before
 `columns.detect` finds the columns after it, taking the header as fixed, in one pass with no way
 back.
 
+### Gutter candidates, one path (Vedant, 2026-12-01)
+
+Drawn lines (`drawn_cuts`) are the only trusted evidence: they split the table into parts, and a
+table without them is one part. Everything inferred is a candidate, judged by one set of tests.
+
+- **Sources**: text gaps at least `TABLE_GUTTER_MIN_CHARS` (1.5) median character widths wide;
+  gaps between printed figure columns (`_figure_gaps`), any width; breaks in row rules.
+- **Why character widths**: x-axis spacing reads in characters, not line heights. A word space is
+  about half a character, and the gutters the drawn path made in the 281 tables newly disagreeing
+  with Docling piled up there (361 of 489 under one character: words, ranges, `₹`, units); gold's
+  narrowest real one is 1.65 (INFY FY26 p293). 1.5 is a heuristic, lowered if gutters go missing.
+- **Why figure gaps have no floor**: real figure columns print tighter than a word space (BAJAJ
+  FY24 p318 at 0.02, HDFC FY25 p541 at 0.78 characters); lining up is their evidence, not width.
+- **Tests**: at most `TABLE_GUTTER_SHARE` of body lines print across; spans do not veto it; cut
+  where the least header text crosses (`cut_in`); the band climb accepts it, or the table has no
+  header.
+- **Spans** (planned): figure and unit, ranges, dates, a currency sign and its figure, joined
+  across a word space (a sign to the next figure at any distance, nothing between). Only spans
+  inside the part vote, and only lines printing on both sides of the gap inside it; a veto wins at
+  half. A suggestion, not a rule: one row does not stop a gutter.
+- **Rejected**: a separate check for a drawn cell printing one figure column (`_one_column`), now
+  a span; breaks as trusted lines (a rule under the figure only would split off its `₹`); other
+  candidates as bounds for the vote (they may be wrong). The label edge stays `_label_end` until
+  `todo.md` 47 is decided.
+
 ## Search: scored edges, best first, backtracking
 
 The invariant (Vedant, 2026-11-30): the machine can read every table correctly, however long the

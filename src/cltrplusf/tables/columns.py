@@ -13,6 +13,7 @@ from cltrplusf.config import (
     TABLE_COLUMN_BREAK_MIN,
     TABLE_COLUMN_RULE_SHARE,
     TABLE_GUTTER_MIN,
+    TABLE_GUTTER_MIN_CHARS,
     TABLE_GUTTER_SHARE,
     TABLE_PHRASE_GAP,
     TABLE_RULE_JOIN,
@@ -26,6 +27,17 @@ from cltrplusf.tables.states import unit_line
 def _height(lines: Iterable[Sequence[Piece]]) -> float:
     heights = [p.box[3] - p.box[1] for line in lines for p in line]
     return statistics.median(heights) if heights else 1.0
+
+
+def _char_width(lines: Iterable[Sequence[Piece]]) -> float:
+    """The median printed character's width: each piece's width over its non-space characters."""
+    widths = [
+        (p.box[2] - p.box[0]) / n
+        for line in lines
+        for p in line
+        if (n := len(p.text.replace(" ", "")))
+    ]
+    return statistics.median(widths) if widths else 1.0
 
 
 def _crossings(lines: Sequence[Sequence[Piece]], left: float, right: float) -> int:
@@ -64,9 +76,10 @@ def _header_gaps(line: Sequence[Piece]) -> list[Extent]:
     ]
 
 
-def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]:
-    """Where a region holding two printed figure columns or more splits: just left of a later
-    column's leftmost figure, where all of its figures start right of the column before's."""
+def _figure_gaps(region: Extent, body: Sequence[Sequence[Piece]]) -> list[Extent]:
+    """The gaps between neighbouring printed figure columns in a region, left to right: from the
+    earlier column's rightmost figure end to the later's leftmost figure start, where all of the
+    later's figures start right of the earlier's."""
     inside = [[p for p in line if region[0] <= p.box[0] and p.box[2] <= region[1]] for line in body]
     found = bands(inside)
     if len(found) < 2:
@@ -75,13 +88,30 @@ def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]
     by_band: dict[float, list[Piece]] = {}
     for p in figures:
         by_band.setdefault(min(found, key=lambda x: abs(p.box[2] - x)), []).append(p)
-    cuts: list[float] = []
+    out: list[Extent] = []
     for e, f in zip(found, found[1:], strict=False):
         before, after = by_band.get(e, []), by_band.get(f, [])
         start = min((p.box[0] for p in after), default=f)
-        if before and start > max(p.box[2] for p in before):
-            cuts.append(start)
-    return cuts
+        if before and start > (end := max(p.box[2] for p in before)):
+            out.append((end, start))
+    return out
+
+
+def _split_bands(region: Extent, body: Sequence[Sequence[Piece]]) -> list[float]:
+    """Where a region holding two printed figure columns or more splits: just left of a later
+    column's leftmost figure (`_figure_gaps`)."""
+    return [g[1] for g in _figure_gaps(region, body)]
+
+
+def _candidates(part: Extent, body: Sequence[Sequence[Piece]]) -> list[Extent]:
+    """A drawn part's candidate gutters, left to right: body gaps no body text crosses,
+    `TABLE_GUTTER_MIN_CHARS` character widths or wider, and gaps between printed figure columns
+    (`_figure_gaps`) no body text crosses, of any width; none against the part's edges."""
+    a, b = part
+    wide = TABLE_GUTTER_MIN_CHARS * _char_width(body)
+    found = [g for g in _gaps(body, a, b, share=0.0) if g[1] - g[0] >= wide]
+    found += [g for g in _figure_gaps(part, body) if not _crossings(body, *g)]
+    return [g for g in sorted(found) if a < g[0] and g[1] < b]  # margins are no gutters
 
 
 def _crossed(body: Sequence[Sequence[Piece]], a: float, b: float) -> bool:
@@ -340,16 +370,14 @@ def _formalised(
     head: Sequence[Sequence[Piece]],
     rules: Sequence[Rule],
 ) -> list[float]:
-    """The body gutters inside a drawn part made column lines, left to right: each one no body
-    text crosses, cut where the least header text does (`cut_in`). The line climbs the header
+    """A drawn part's candidate gutters (`_candidates`) made column lines, left to right, each cut
+    where the least header text crosses it (`cut_in`). The line climbs the header
     from the body, band by band (parted by horizontal rules crossing it), until text it would
     cross: it is made, up to the first band printing text wholly on each side of it in the part
     (a unit line no text); none, no line."""
     a, b = part
     out: list[float] = []
-    for g0, g1 in _gaps(body, a, b, share=0.0):
-        if not a < g0 or not g1 < b:
-            continue  # a margin against the drawn line, not a gutter
+    for g0, g1 in _candidates(part, body):
         x = cut_in((g0, g1), head, least=True)
         if x is None:
             continue
