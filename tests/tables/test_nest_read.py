@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf.tables import Cell, Row, keys, read_table, read_tables
-from cltrplusf.tables.model import Table
+from cltrplusf.tables import Cell, Row, keys, read_table, read_tables, sections
+from cltrplusf.tables.model import Kind, Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
 from cltrplusf.tables.render import Rows, grid_rows
 from cltrplusf.testing import Grid, docling, printed_pdf
@@ -246,6 +246,90 @@ def test_keys_are_the_innermost_sections_and_a_parents_own_rows(tmp_path: Path) 
         (("T", "Equity", "Reserves"), ["General"]),
         (("T", "Equity"), ["Share capital"]),
     ]
+
+
+def _sec(label: str, *kids: Row, value: float | None = None, total: Row | None = None) -> Row:
+    row = _row(label) if value is None else _row(label, value)
+    row.children, row.total = list(kids), total
+    return row
+
+
+def _indexed(kind: Kind, *top: Row) -> list[tuple[str, tuple[str, ...], list[str]]]:
+    table = Table(1, (0, 0, 1, 1), [], 0, 0.0, [], _sec("", *top), kind)
+    return [(f.index, f.path, [r.label for r in f.rows]) for f in sections(table, "T")]
+
+
+@pytest.mark.parametrize(
+    ("kind", "top", "expected"),
+    [
+        pytest.param(
+            "figures",
+            [_row("Revenue", 1), _row("Cost", 2)],
+            [("", ("T",), ["Revenue", "Cost"])],
+            id="a flat table has only the top level, unnumbered",
+        ),
+        pytest.param(
+            "figures",
+            [
+                _sec("Equity", _sec("Reserves", _row("General", 1)), _row("Share capital", 2)),
+                _sec("Liabilities", _row("Loans", 3)),
+            ],
+            [
+                ("1.1", ("T", "Equity", "Reserves"), ["General"]),
+                ("1", ("T", "Equity"), ["Share capital"]),
+                ("2", ("T", "Liabilities"), ["Loans"]),
+            ],
+            id="sections number by their place in the tree",
+        ),
+        pytest.param(
+            "figures",
+            [
+                _row("Revenue", 1),
+                _sec("Secured:", _row("Term loans", 2)),
+                _row("Other", 3),
+                _sec("Unsecured:", _row("Deposits", 4)),
+            ],
+            [
+                ("1", ("T", "Secured:"), ["Term loans"]),
+                ("2", ("T", "Unsecured:"), ["Deposits"]),
+                ("", ("T",), ["Revenue", "Other"]),
+            ],
+            id="rows between sections take no number",
+        ),
+        pytest.param(
+            "figures",
+            [_sec("Secured:", _row("Term loans", 2)), _sec("Unsecured:", total=_row("Total", 0))],
+            [
+                ("1", ("T", "Secured:"), ["Term loans"]),
+                ("2", ("T", "Unsecured:"), ["Total"]),
+            ],
+            id="a heading closed by its total at once is a section holding the total",
+        ),
+        pytest.param(
+            "figures",
+            [_sec("Secured:", _row("Term loans", 2)), _sec("Unsecured:")],
+            [("1", ("T", "Secured:"), ["Term loans"]), ("2", ("T", "Unsecured:"), [])],
+            id="a heading with nothing under it is still numbered",
+        ),
+        pytest.param(
+            "figures",
+            [_sec("Revenue", _row("Domestic", 6), value=10)],
+            [("1", ("T", "Revenue"), ["Domestic"])],
+            id="a value row with rows under it is a section",
+        ),
+        pytest.param(
+            "text",
+            [_row("Name of the director"), _row("Meetings", 4)],
+            [("", ("T",), ["Name of the director", "Meetings"])],
+            id="a text table's wordy rows are not headings",
+        ),
+        pytest.param("figures", [], [], id="an empty table has no sections"),
+    ],
+)
+def test_sections_carry_a_dotted_index(
+    kind: Kind, top: list[Row], expected: list[tuple[str, tuple[str, ...], list[str]]]
+) -> None:
+    assert _indexed(kind, *top) == expected
 
 
 def test_read_tables_reads_each_of_doclings_tables_from_the_pdf(tmp_path: Path) -> None:

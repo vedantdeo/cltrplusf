@@ -205,3 +205,11 @@ is its ranked list).
 50. **Index sections in the table** (Vedant, 2026-12-02): each section and subsection gets an index
     from its place in the tree (1, 1.1, 1.2, 2, …), separate from printed marks, which stay text;
     each row carries its path ("2.1 Workers › Permanent › Male") for retrieval.
+    Done (2026-12-02): `read.sections` numbers each heading in print order among its siblings, and
+    `Section.index` carries it, kept out of `key` (the embedder gains nothing from numbers). In a
+    table of figures every heading counts, even with no rows under it; "" at the top level.
+51. **Nesting chains and empty headings** (found with 50): prose read as a table of figures makes
+    `nest` put each wrapped line one level under the last (477 verify tables 5+ deep, up to 43);
+    most empty headings (739 verify, 165 holdout) are misreads, 756 of them the table's last row.
+    Separately, the mixed-cell metrics count noise (prose, ranges, IDs, units, lists, dates: about
+    60% of mixed cells); split it before scoring column work on them.

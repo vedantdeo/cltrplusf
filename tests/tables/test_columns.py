@@ -265,6 +265,22 @@ def _grid(*xs: float) -> list[Rule]:
             id="lines with only header text between them part",
         ),
         pytest.param(
+            [_v(105, 32, 38), _v(160, 0, 100)],
+            [105, 160],
+            id="a short line and a long one with figures between them where the long one runs part",
+        ),
+        pytest.param(
+            [_v(155, 20, 100), _v(178, 20, 100)],
+            [155, 178],
+            id="lines with text between them only above where they are drawn part",
+        ),
+        pytest.param(
+            _grid(95, 98, 180), [96.5, 180], id="text printed across both lines leaves them one gap"
+        ),
+        pytest.param(
+            _grid(158, 165), [158, 165], id="text starting inside the gap and running past parts"
+        ),
+        pytest.param(
             [*_grid(110, 152), _v(180, 0, 12), _v(180, 45, 55)],
             [110, 152, 180],
             id="a line drawn in the header, then in the body, parts what the header prints between",

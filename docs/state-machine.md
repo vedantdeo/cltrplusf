@@ -123,6 +123,29 @@ table without them is one part. Everything inferred is a candidate, judged by on
   "18 (1)" schedule marks and offset subtotals). Until `todo.md` 47, a table the page draws column
   lines in ends its labels at the first cut, one without at `_label_end`.
 
+### Two drawn lines, one gap (Vedant, 2026-12-02)
+
+`_one_gap` merges two drawn column lines into one cut at their middle only when they are drawn
+side by side somewhere and no piece anywhere in the table, header or body, prints between them. A
+piece printed across both (starting left of the left line, ending right of the right one) is over
+them, not between them. Replaced "no piece between them at a height where both are drawn", which
+merged ITC FY25 p156's band edge (235.7) and panel edge (264.0) into a cut through the note
+numbers. Without the across-both exception, headings like "As at 31st March" over the white strip
+between two shaded panels kept its edges apart as an empty sliver column (KOTAK FY26 p95, BAJAJ
+FY25 p269). Measured against the old rule: verify mixed figures 2,472 → 2,376, mixed words
+3,100 → 2,968, piled 265 → 198, headless 255 → 280; holdout mixed figures 331 → 295; gold tune
+0.920 → 0.913 (ITC FY26 p259 #1 1.0 → 0.75: two empty columns, headings already whole; left as
+is). A heading a drawn line runs through stays one cell in rendering only where the line misses
+its band; the text is not a wormhole for anything else.
+
+### Section index (Vedant, 2026-12-02)
+
+Each section of a read table carries a dotted index from its place in the row tree (1, 1.1, 2),
+separate from printed marks, which stay text, and kept out of the reranker key: the embedder gains
+no meaning from the numbers. In a table of figures every heading is numbered, even one with
+nothing under it ("Unsecured borrowings" with no rows is still part of the list); "Notes" and
+other text-table rows take none.
+
 ## Search: scored edges, best first, backtracking
 
 The invariant (Vedant, 2026-11-30): the machine can read every table correctly, however long the

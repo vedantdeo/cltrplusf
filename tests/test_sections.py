@@ -83,10 +83,10 @@ def _sections(report: Report, max_chars: int = 2000) -> tuple[Inventory, list[Se
 
 def test_each_innermost_section_and_the_top_levels_own_rows_is_a_section(report: Report) -> None:
     _, found = _sections(report)
-    assert [(s.path, [r.label for r in s.rows], s.checked) for s in found] == [
-        (("15. Borrowings", "Secured:"), ["Term loans", "Debentures"], "layout"),
-        (("15. Borrowings", "Unsecured:"), ["Deposits", "Commercial paper"], "layout"),
-        (("15. Borrowings",), ["Total"], None),
+    assert [(s.index, s.path, [r.label for r in s.rows], s.checked) for s in found] == [
+        ("1", ("15. Borrowings", "Secured:"), ["Term loans", "Debentures"], "layout"),
+        ("2", ("15. Borrowings", "Unsecured:"), ["Deposits", "Commercial paper"], "layout"),
+        ("", ("15. Borrowings",), ["Total"], None),
     ]
     secured = found[0]
     assert secured.key == "15. Borrowings › Secured: · 2025, 2024"
@@ -152,7 +152,7 @@ def _row(key: str, chunk: str) -> SectionRow:
 
 
 def _section(n: int, key: str, *rows: SectionRow) -> Section:
-    return Section(f"R#s{n}", "R", 1, ("T", key), (), None, rows, key)
+    return Section(f"R#s{n}", "R", 1, ("T", key), "", (), None, rows, key)
 
 
 @dataclass
@@ -306,3 +306,19 @@ def test_a_section_under_a_mid_table_header_takes_that_headers_years(report: Rep
     years = {s.path[-1]: (s.years, s.key) for s in build_sections(report.document, chunks, pairs)}
     assert years["Unsecured:"] == (("2023", "2022"), "15. Borrowings › Unsecured: · 2023, 2022")
     assert years["Secured:"][0] == ("2025", "2024")
+
+
+def test_an_empty_heading_is_a_section_with_its_blocks_years(report: Report) -> None:
+    chunks = Inventory.build("t", [report.document], by_element())
+    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    reading = pairs[0][1]
+    reading.lines.append(
+        [tables.Piece("2023", (150, 0, 170, 8)), tables.Piece("2022", (230, 0, 250, 8))]
+    )
+    reading.blocks = [(0, 1), (len(reading.lines) - 1, len(reading.lines))]
+    [unsecured] = [r for r in reading.root.children if r.label == "Unsecured:"]
+    unsecured.children, unsecured.block = [], 1
+    found = {s.path[-1]: s for s in build_sections(report.document, chunks, pairs)}
+    empty = found["Unsecured:"]
+    assert (empty.index, empty.rows, empty.years) == ("2", (), ("2023", "2022"))
+    assert empty.key == "15. Borrowings › Unsecured: · 2023, 2022"

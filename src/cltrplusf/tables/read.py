@@ -6,6 +6,7 @@ import hashlib
 import inspect
 import sys
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
@@ -35,6 +36,17 @@ from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
 Key = tuple[tuple[str, ...], list[Row]]
+
+
+@dataclass(frozen=True)
+class Found:
+    """A section of a table: its dotted index ("" at the top level), its path, the row opening it
+    (the table's root at the top level) and the rows it holds."""
+
+    index: str
+    path: tuple[str, ...]
+    node: Row
+    rows: list[Row]
 
 
 def read_table(
@@ -332,20 +344,25 @@ def keys(table: Table, title: str) -> list[Key]:
 
     A section whose own sections hold rows gets no key of its own; the rows printed directly
     under it, beside those sections, form a section at its path."""
-    return [(path, rows) for path, _, rows in sections(table, title)]
+    return [(found.path, found.rows) for found in sections(table, title)]
 
 
-def sections(table: Table, title: str) -> list[tuple[tuple[str, ...], Row, list[Row]]]:
-    """`keys`, each with the row opening its section (the table's root at the top level)."""
-    return list(_walk(table.root, (title,)))
+def sections(table: Table, title: str) -> list[Found]:
+    """`keys`, each with its dotted index and the row opening it. In a table of figures every
+    heading is a section, numbered in print order among its siblings, even with no rows under it."""
+    return list(_walk(table.root, (title,), "", table.kind == "figures"))
 
 
-def _walk(node: Row, path: tuple[str, ...]) -> Iterator[tuple[tuple[str, ...], Row, list[Row]]]:
-    inner = [c for c in node.children if c.children]
-    own = [c for c in node.children if not c.children]
+def _opens(row: Row, figures: bool) -> bool:
+    return bool(row.children) or (figures and row.section)
+
+
+def _walk(node: Row, path: tuple[str, ...], index: str, figures: bool) -> Iterator[Found]:
+    inner = [c for c in node.children if _opens(c, figures)]
+    own = [c for c in node.children if not _opens(c, figures)]
     if node.total is not None:
         own.append(node.total)
-    for c in inner:
-        yield from _walk(c, (*path, c.label))
-    if own:
-        yield path, node, own
+    for k, c in enumerate(inner, 1):
+        yield from _walk(c, (*path, c.label), f"{index}.{k}" if index else str(k), figures)
+    if own or (index and not node.children):  # a heading with nothing under it still counts
+        yield Found(index, path, node, own)

@@ -264,17 +264,11 @@ def _along(group: Sequence[Rule], drawn: Sequence[Rule]) -> list[Rule]:
 
 def _one_gap(left: Sequence[Rule], right: Sequence[Rule], lines: Sequence[Sequence[Piece]]) -> bool:
     """Whether two drawn lines bound one gap: drawn side by side somewhere, and no piece printed
-    between them, header or body, at a height where both are drawn."""
+    between them anywhere in the table, header or body; a piece printed across both is not."""
     a, b = max(r.at for r in left), min(r.at for r in right)
-
-    def both(y: float) -> bool:
-        return any(r.start <= y <= r.end for r in left) and any(
-            r.start <= y <= r.end for r in right
-        )
-
     beside = any(min(r.end, s.end) > max(r.start, s.start) for r in left for s in right)
     return beside and not any(
-        p.box[0] < b and p.box[2] > a and both((p.box[1] + p.box[3]) / 2)
+        p.box[0] < b and p.box[2] > a and not (p.box[0] <= a and p.box[2] >= b)
         for line in lines
         for p in line
     )
