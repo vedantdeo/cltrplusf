@@ -14,7 +14,7 @@ from cltrplusf.config import (
     TABLE_PHRASE_GAP,
 )
 from cltrplusf.printed import is_figure
-from cltrplusf.tables.model import Piece
+from cltrplusf.tables.model import Piece, Rule
 
 _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
 _YEAR = re.compile(r"^(?:FY\s?)?(?:19|20)\d{2}(?:[-–/]\d{2,4})?$", re.I)
@@ -113,6 +113,20 @@ def overlaps(upper: Sequence[Piece], lower: Sequence[Piece]) -> bool:
     return max(p.box[3] for p in upper) > min(p.box[1] for p in lower)
 
 
+def walls(line: Sequence[Piece], rules: Iterable[Rule]) -> list[float]:
+    """The x of the vertical lines drawn through a line's height: no phrase crosses one."""
+    if not line:
+        return []
+    middle = (min(p.box[1] for p in line) + max(p.box[3] for p in line)) / 2
+    return [r.at for r in rules if not r.horizontal and r.start < middle < r.end]
+
+
+def apart(a: Piece, b: Piece, join: float, walls: Sequence[float] = ()) -> bool:
+    """Whether two neighbouring pieces, `a` left of `b`, are in different phrases: more than `join`
+    apart, or a drawn line (`walls`) between them."""
+    return b.box[0] - a.box[2] > join or any(a.box[2] <= x <= b.box[0] for x in walls)
+
+
 def gutter_floor(lines: Iterable[Sequence[Piece]]) -> float:
     """The narrowest gap a column line passes through: `TABLE_GUTTER_MIN_CHARS` median character
     widths; a narrower one is a word space."""
@@ -125,12 +139,17 @@ def phrase_gap(line: Sequence[Piece]) -> float:
 
 
 def section_row(
-    line: Sequence[Piece], label_right: float | None, set_off: bool = False, floor: float = 0.0
+    line: Sequence[Piece],
+    label_right: float | None,
+    set_off: bool = False,
+    floor: float = 0.0,
+    walls: Sequence[float] = (),
 ) -> bool:
-    """A section row: one phrase. Finding the header (`label_right` given): pieces at most its
-    `phrase_gap` apart, leading numbering marks printed together set aside; starting in the label
-    column or `set_off` in a band of its own; no row of column numbers nor of period headings.
-    Finding columns (None): the header is known, so pieces at most `floor` apart, anywhere."""
+    """A section row: one phrase, no drawn line (`walls`, the x of lines drawn through it)
+    between its pieces. Finding the header (`label_right` given): pieces at most its `phrase_gap`
+    apart, leading numbering marks printed together set aside; starting in the label column or
+    `set_off` in a band of its own; no row of column numbers nor of period headings. Finding
+    columns (None): the header is known, so pieces at most `floor` apart, anywhere."""
     if not line:
         return False
     rest = sorted(line, key=lambda p: p.box[0])
@@ -142,17 +161,17 @@ def section_row(
             return False
         join = phrase_gap(line)
         marks = rest[: len(rest) - len(kept := unnumbered(rest))]
-        if all(b.box[0] - a.box[2] <= join for a, b in zip(marks, marks[1:], strict=False)):
+        if not any(apart(a, b, join, walls) for a, b in zip(marks, marks[1:], strict=False)):
             rest = kept
-    return all(b.box[0] - a.box[2] <= join for a, b in zip(rest, rest[1:], strict=False))
+    return not any(apart(a, b, join, walls) for a, b in zip(rest, rest[1:], strict=False))
 
 
-def phrases(line: Sequence[Piece]) -> list[list[Piece]]:
-    """A line's pieces in phrases: neighbours apart by at most its `phrase_gap`."""
+def phrases(line: Sequence[Piece], walls: Sequence[float] = ()) -> list[list[Piece]]:
+    """A line's pieces in phrases: neighbours not `apart` by its `phrase_gap` or a drawn line."""
     gap = phrase_gap(line)
     out: list[list[Piece]] = []
     for p in sorted(line, key=lambda p: p.box[0]):
-        if out and p.box[0] - out[-1][-1].box[2] <= gap:
+        if out and not apart(out[-1][-1], p, gap, walls):
             out[-1].append(p)
         else:
             out.append([p])
@@ -202,7 +221,10 @@ def label_right(lines: Sequence[Sequence[Piece]]) -> float | None:
 
 
 def header_rows(
-    lines: Sequence[Sequence[Piece]], label_right: float, set_off: Sequence[bool] = ()
+    lines: Sequence[Sequence[Piece]],
+    label_right: float,
+    set_off: Sequence[bool] = (),
+    drawn: Sequence[Sequence[float]] = (),
 ) -> int | None:
     """How many lines are header: those before the first body line, less the section rows
     (`section_row`) right above it, a line `set_off` in a band of its own anywhere, none overlapping
@@ -212,7 +234,12 @@ def header_rows(
         return None
     while (
         n
-        and section_row(lines[n - 1], label_right, n - 1 < len(set_off) and set_off[n - 1])
+        and section_row(
+            lines[n - 1],
+            label_right,
+            n - 1 < len(set_off) and set_off[n - 1],
+            walls=drawn[n - 1] if n - 1 < len(drawn) else (),
+        )
         and not (n > 1 and overlaps(lines[n - 2], lines[n - 1]))
     ):
         n -= 1

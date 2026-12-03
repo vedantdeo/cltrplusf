@@ -222,7 +222,15 @@ is its ranked list).
       refusing on any crossing (measured: verify mixed figures +188) drops inner sub-column lines
       that stop above a total ("Carried over" 4887.19) or a lower block (Power Grid FY24 p79,
       Tata tables). The refusal needs refining first; a share of voting lines was not measured.
-    - SBIN FY26 p405/406: "As on reporting date", the header's second shaded row, is read as body
-      (header split, see 46), so its column lines look drawn into the body, are not carried down,
-      and merge across the labels (76.5 and 321.0 into 198.8). Fixes itself with the header.
+    - SBIN FY26 p405/406: fixed 2026-12-03 (a phrase never crosses a drawn line).
+53. **The first value row** (found with 46, 2026-12-03): what opens the body when the header split
+    has no clean exit.
+    - Value detection with drawn lines: a figure in its own drawn cell is a value (Tata FY24 p323),
+      but a heading split across cells (Sun Pharma FY26 p301) or a footnote mark ("(3)", Infosys
+      FY26 p290, Wipro FY24 p271) is not. Needs a guard before `value_row` takes walls.
+    - A value row in the header's style above more header lines (Bajaj FY26 p349's "10% | 10%"
+      over "Increase/decrease"): 641 verify tables print their first value row in a non-body
+      style, most of them likely bold first rows; sample before any rule.
+    - Staggered heading lines that each overlap the next (Wipro FY24 p271) pull the first value
+      row up through the whole header (`first_value`'s overlap walk).
 

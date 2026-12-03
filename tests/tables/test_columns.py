@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 
 from cltrplusf.tables.columns import (
+    _candidates,
+    _voters,
     detect,
     docling_disagrees,
     drawn_cuts,
@@ -657,3 +659,19 @@ def test_detect_makes_gutters_in_drawn_parts_lines(
         [*head, *body], len(head), _BOX, 100.0, rules=[_v(110, 0, 320), Rule(True, -9.5, 110, 300)]
     )
     assert [b for _, b in found[:-1]] == expected, found
+
+
+@pytest.mark.parametrize("rules", [[], [_v(160, 0, 100)]], ids=["nothing drawn", "a line drawn"])
+def test_a_line_parted_by_a_drawn_line_votes(rules: list[Rule]) -> None:
+    body = [[_p("Other than", 120, 158, top=20), _p("Permanent", 162, 200, top=20)]]
+    assert len(_voters(body, 6.0, rules)) == len(rules)
+
+
+@pytest.mark.parametrize("rules", [[], [_v(170, 0, 400)]], ids=["nothing drawn", "a line drawn"])
+def test_a_sign_parted_from_its_figure_by_a_drawn_line_vetoes_no_gutter(rules: list[Rule]) -> None:
+    body = [
+        [_p("Item", 50, 90, top=t), _p("₹", 130, 136, top=t), _p("549.31", 197, 220, top=t)]
+        for t in range(20, 260, 20)
+    ]
+    found = _candidates((40, 300), body, rules, 6.0)
+    assert any(a < 170 < b for a, b in found) is bool(rules), found

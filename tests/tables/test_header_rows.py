@@ -5,12 +5,14 @@ from __future__ import annotations
 import pytest
 
 from cltrplusf.tables.header import (
+    apart,
     block_heads,
     body_line,
     gutter_floor,
     header_rows,
     headerish,
     label_right,
+    phrases,
     section_row,
 )
 from cltrplusf.tables.model import Piece
@@ -556,3 +558,40 @@ _UNITS = [piece("(No.)", 150, 170), piece("(%)", 205, 220)]
 )
 def test_block_heads(body: list[list[Piece]], expected: list[tuple[int, int]]) -> None:
     assert block_heads(body, EDGE) == expected
+
+
+@pytest.mark.parametrize(
+    ("walls", "join", "expected"),
+    [
+        pytest.param([], 6.0, False, id="close, nothing drawn between"),
+        pytest.param([], 2.0, True, id="further apart than the join"),
+        pytest.param([22.0], 6.0, True, id="a line drawn between them"),
+        pytest.param([10.0], 6.0, False, id="a line drawn through the left piece is not between"),
+    ],
+)
+def test_apart(walls: list[float], join: float, expected: bool) -> None:
+    assert apart(piece("As at", 0, 20), piece("2025", 24, 40), join, walls) is expected
+
+
+@pytest.mark.parametrize("walls", [[], [38.5]], ids=["nothing drawn", "a line drawn between"])
+def test_phrases_part_at_a_drawn_line(walls: list[float]) -> None:
+    line = [piece("As on", 0, 20), piece("date", 22, 37), piece("As on", 40, 60)]
+    assert len(phrases(line, walls)) == 1 + len(walls)
+
+
+@pytest.mark.parametrize("label_right", [EDGE, None], ids=["finding the header", "finding columns"])
+def test_a_section_row_never_crosses_a_drawn_line(label_right: float | None) -> None:
+    line = [piece("As on", 0, 20), piece("date", 22, 37), piece("As on", 40, 60)]
+    assert section_row(line, label_right, floor=6.0)
+    assert not section_row(line, label_right, floor=6.0, walls=[38.5])
+
+
+@pytest.mark.parametrize("drawn", [[], [[], [], [72.5], []]], ids=["nothing drawn", "a line drawn"])
+def test_header_rows_never_take_two_cells_for_a_section_label(drawn: list[list[float]]) -> None:
+    lines = [
+        [piece("(₹ in crore)", 200, 240)],
+        [piece("Particulars", 0, 40), piece("2025", 150, 170), piece("2024", 200, 220)],
+        [piece("As on", 45, 70), piece("As on", 75, 100)],
+        [piece("Male", 0, 20), piece("1,000", 150, 170), piece("900", 205, 220)],
+    ]
+    assert header_rows(_stacked(lines), EDGE, drawn=drawn) == (2 if not drawn else 3)

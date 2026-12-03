@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 
 from cltrplusf.tables import Cell, Row, keys, read_table, read_tables, sections
-from cltrplusf.tables.model import Kind, Table
+from cltrplusf.tables.model import Kind, Piece, Rule, Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
+from cltrplusf.tables.read import _lead
 from cltrplusf.tables.render import Rows, grid_rows
 from cltrplusf.testing import Grid, docling, printed_pdf
 
@@ -584,3 +585,14 @@ def test_a_row_of_words_in_its_columns_prints_them_all(tmp_path: Path) -> None:
     _, body = _grid(tmp_path, printed, _CELLS)
     assert ("Notice period", "NA", "NA") in body, body
     assert ("Secured:", "", "") in body, "a title still prints whole in its label"
+
+
+@pytest.mark.parametrize(
+    "rules", [[], [Rule(False, 152.0, 0.0, 30.0)]], ids=["nothing drawn", "drawn"]
+)
+def test_a_blocks_title_never_crosses_a_drawn_line(rules: list[Rule]) -> None:
+    lines = [
+        [Piece("Major", (120, 0, 150, 10)), Piece("holders", (154, 0, 190, 10))],
+        [Piece("As at", (200, 14, 230, 24)), Piece("As at", (250, 14, 280, 24))],
+    ]
+    assert _lead(lines, 6.0, 0, 1, rules) == len(rules)

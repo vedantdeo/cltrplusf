@@ -7,6 +7,7 @@ import re
 from collections.abc import Sequence
 
 from cltrplusf.tables.bands import figure
+from cltrplusf.tables.header import apart
 from cltrplusf.tables.model import Extent, Piece
 
 SYMBOLS = ("$", "U.S.$", "£", "€", "₹")  # sorted
@@ -193,22 +194,28 @@ _UNIT = rf"{_NUM}(?:{_TO}{_NUM})?\s+(?:years?|months?|days?|weeks?|hours?|times)
 BOUND = re.compile(rf"{_UNIT}|{_POINT}{_TO}{_POINT}|{_DATE}", re.IGNORECASE)
 
 
-def spans(line: Sequence[Piece], join: float) -> list[Extent]:
+def spans(line: Sequence[Piece], join: float, walls: Sequence[float] = ()) -> list[Extent]:
     """A line's bound phrases as x-ranges, left to right: pieces no more than `join` points apart
     whose text, joined, is a figure and its unit, a range or a date (`BOUND`), longest first; and a
-    currency sign with the figure printed next after it, at any distance."""
+    currency sign with the figure printed next after it, at any distance; none across a drawn
+    line (`walls`)."""
     ordered = sorted(line, key=lambda p: p.box[0])
     out: list[Extent] = []
     i = 0
     while i < len(ordered):
         first = ordered[i]
-        if first.text.strip() in SIGNS and i + 1 < len(ordered) and figure(ordered[i + 1].text):
+        if (
+            first.text.strip() in SIGNS
+            and i + 1 < len(ordered)
+            and figure(ordered[i + 1].text)
+            and not apart(first, ordered[i + 1], float("inf"), walls)
+        ):
             out.append((first.box[0], ordered[i + 1].box[2]))
             i += 2
             continue
         end = None
         for j in range(i + 1, min(i + _MOST, len(ordered))):
-            if ordered[j].box[0] - ordered[j - 1].box[2] > join:
+            if apart(ordered[j - 1], ordered[j], join, walls):
                 break
             if BOUND.fullmatch(" ".join(p.text.strip() for p in ordered[i : j + 1])):
                 end = j

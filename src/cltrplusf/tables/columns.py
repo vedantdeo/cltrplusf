@@ -17,7 +17,7 @@ from cltrplusf.config import (
     TABLE_SPAN_VETO_SHARE,
 )
 from cltrplusf.tables.bands import bands, docling_columns, figure
-from cltrplusf.tables.header import char_width, gutter_floor, section_row, value
+from cltrplusf.tables.header import char_width, gutter_floor, section_row, value, walls
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Rule
 from cltrplusf.tables.phrases import spans
 from cltrplusf.tables.states import unit_line
@@ -84,7 +84,7 @@ def _candidates(
     edges, and none the part's bound phrases veto (`_vetoed`)."""
     a, b = part
     wide = gutter_floor(body)
-    body = _voters(body, join)
+    body = _voters(body, join, rules)
     allowed = int(TABLE_GUTTER_SHARE * len(body))
     found = [g for g in _gaps(body, a, b) if g[1] - g[0] >= wide]
     found += [
@@ -97,14 +97,18 @@ def _candidates(
         else:
             merged.append((g0, g1))
     inside = [[p for p in line if a <= p.box[0] and p.box[2] <= b] for line in body]
-    bound = [spans(line, wide) for line in inside]
+    bound = [spans(line, wide, walls(line, rules)) for line in inside]
     return [g for g in merged if not _vetoed(g, inside, bound)]
 
 
-def _voters(body: Sequence[Sequence[Piece]], join: float) -> list[Sequence[Piece]]:
+def _voters(
+    body: Sequence[Sequence[Piece]], join: float, rules: Sequence[Rule] = ()
+) -> list[Sequence[Piece]]:
     """The body lines that can block a column line: all but its section rows (`section_row`), which
     lines pass through; under a header already found, a section row may print anywhere."""
-    return [line for line in body if not section_row(line, None, floor=join)]
+    return [
+        line for line in body if not section_row(line, None, floor=join, walls=walls(line, rules))
+    ]
 
 
 def _vetoed(
@@ -216,7 +220,7 @@ def drawn_cuts(
     right = max(p.box[2] for line in lines for p in line) - TABLE_RULE_JOIN
     top = min(p.box[1] for line in body for p in line)
     bottom = max(p.box[3] for line in body for p in line)
-    voters = _voters(body, gutter_floor(lines))
+    voters = _voters(body, gutter_floor(lines), rules)
     drawn = segments(rules, lines)
     kept = sorted(
         (s for s in drawn if left < s.at < right and not cuts_text(_reach(s, top, bottom), voters)),

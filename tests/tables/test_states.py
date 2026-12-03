@@ -9,10 +9,13 @@ from cltrplusf.tables import states
 from cltrplusf.tables.header import header_rows
 from cltrplusf.tables.model import Box, Piece, Rule, Style
 from cltrplusf.tables.states import (
+    Evidence,
     Trace,
+    body_columns,
     header_extent,
     line_style,
     shaded_lines,
+    title_in,
     unit_line,
     value_row,
 )
@@ -345,3 +348,30 @@ def test_shaded_lines_skip_a_fill_behind_the_whole_table() -> None:
 def test_a_lines_style_is_its_commonest_by_characters() -> None:
     line = _line(0, [("Revenue from operations", 10.0)], BOLD) + _line(0, [("1,000", 200.0)])
     assert line_style(line) == BOLD
+
+
+def _wall(x: float) -> Rule:
+    """A column line drawn at x through the first two lines."""
+    return Rule(False, x, -5.0, 30.0)
+
+
+@pytest.mark.parametrize(
+    "rules", [[], [_wall(154)]], ids=["nothing drawn", "a line drawn through it"]
+)
+def test_a_line_crossing_a_drawn_line_is_no_section_row(rules: list[Rule]) -> None:
+    lines = _lines(_rows([([("As on", 120.0), ("As on", 158.0)], PLAIN), (VALUES, PLAIN)]))
+    assert Evidence.of(lines, EDGE, rules, []).section(0) is (not rules)
+
+
+@pytest.mark.parametrize("rules", [[], [_wall(164)]], ids=["nothing drawn", "a line drawn between"])
+def test_the_body_columns_begin_at_a_drawn_line(rules: list[Rule]) -> None:
+    lines = _lines(_rows([([("Revenue", 120.0), ("1,000", 166.0)], PLAIN)]))
+    assert body_columns(lines, 0, rules) == (166.0 if rules else None)
+
+
+@pytest.mark.parametrize(
+    "rules", [[], [_wall(153)]], ids=["nothing drawn", "a line drawn through it"]
+)
+def test_a_title_never_crosses_a_drawn_line(rules: list[Rule]) -> None:
+    lines = _lines(_rows([([("Notes", 120.0), ("to", 156.0)], PLAIN), (VALUES, PLAIN)]))
+    assert (title_in(lines, EDGE, 1, rules) is None) is bool(rules)

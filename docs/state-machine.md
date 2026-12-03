@@ -187,6 +187,28 @@ the rest, so the readers cannot drift apart.
   now clean. The worse tables are right cuts exposing `todo.md` 47 (a serial or share-count column
   first, Reliance FY24 p80, HDFC FY24 p366) and one-column Docling disagreements.
 
+### A phrase never crosses a drawn line (Vedant, 2026-12-03)
+
+Two pieces with a vertical line drawn through their line's height between them are in different
+cells, so never in one phrase (`header.apart`, the lines from `header.walls`). It holds wherever
+the reader groups pieces into phrases: section rows in both phases (header exits, the text rule,
+gutter voters, block leads), `phrases` where the body's columns start and in the title, and bound
+phrases (`spans`). SBIN FY26 p405/406's "As on reporting date | As on reporting date", 9 points
+apart across the line at 406.8, read as one phrase in the label column, so a section row; the
+header ended above it and its column lines, no longer header-only, merged across the labels.
+Measured against the commit before: holdout mixed words 624 → 607 (SBIN), verify headless 277 →
+275, disagree 2,512 → 2,507; gold unchanged.
+
+- **Not in value detection** (`value_row`, `label_right`): there a phrase tells a figure inside
+  words from a value, and a line between them makes the figure stand alone. Right for Tata FY24
+  p323's "233.43 | The loan is secured…", wrong for a heading split across cells (Sun Pharma FY26
+  p301's "01, 2025 | during the year*"), a footnote mark ("(3)", Infosys FY26 p290) and garbled
+  pages (Power Grid FY25 p300, FY26 p204): verify mixed figures +14, headless +7. `todo.md` 53.
+- **Not in render**: by then the columns and header are decided.
+- **Exit ranking left alone**: ranking a shading change above a font change would also have fixed
+  SBIN, but moves 206 verify tables, most of them ITC section bands shaded like the header, where
+  the font exit is right.
+
 ### Section index (Vedant, 2026-12-02)
 
 Each section of a read table carries a dotted index from its place in the row tree (1, 1.1, 2),
