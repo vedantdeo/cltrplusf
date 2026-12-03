@@ -139,6 +139,18 @@ FY25 p269). Measured against the old rule: verify mixed figures 2,472 → 2,376,
 is). A heading a drawn line runs through stays one cell in rendering only where the line misses
 its band; the text is not a wormhole for anything else.
 
+**The sliver** (Vedant, 2026-12-03): what prints between the two lines is judged only in the
+sliver both reach (`_sliver`): each line from where it is drawn up to the first line above
+printing across its x (else the table's top), and down as it is formalised (a line drawn in the
+header alone carried to the body's foot). Text elsewhere does not keep them apart: a merged
+heading centred over shaded sub-cells that ends a point past one edge (Wipro FY24 p304, HDFC FY25
+p551, Bajaj FY24 p318's "than"), or another block's figures (Bajaj FY24 p289). Of 463 empty
+columns between drawn lines in verify, 354 were these; 77 remain, with 103 lines never drawn side
+by side left as they were. Measured against the commit before: verify disagree 2,674 → 2,512,
+headless 281 → 277, mixed figures 2,159 → 2,152; gold tune 0.916 → 0.920. Known regressions in
+`todo.md` 52: ITC FY24–26's stub in a section band now pairs with the label column's edge, and
+SBIN FY26 p405/406's header lines, read as reaching the body, merge across the labels.
+
 ### One section row, two phases (Vedant, 2026-12-03)
 
 Every reader asking whether a line is a section row calls `header.section_row`: the gutter vote and

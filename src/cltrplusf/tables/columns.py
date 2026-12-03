@@ -211,7 +211,7 @@ def drawn_cuts(
     """Where drawn segments part the body's columns: each strictly inside the table's printed
     text, cutting no body line that votes (`_voters`) within its own height, or, drawn in the
     header alone, none below it down to the body's foot; one x per gap, lines bounding one gap
-    (`_one_gap`, judged over all they draw, above the body too) cut at its middle."""
+    (`_one_gap`) cut at its middle."""
     left = min(p.box[0] for line in lines for p in line) + TABLE_RULE_JOIN
     right = max(p.box[2] for line in lines for p in line) - TABLE_RULE_JOIN
     top = min(p.box[1] for line in body for p in line)
@@ -219,14 +219,7 @@ def drawn_cuts(
     voters = _voters(body, gutter_floor(lines))
     drawn = segments(rules, lines)
     kept = sorted(
-        (
-            s
-            for s in drawn
-            if left < s.at < right
-            and not cuts_text(
-                s if s.end > top + TABLE_RULE_JOIN else Rule(False, s.at, s.start, bottom), voters
-            )
-        ),
+        (s for s in drawn if left < s.at < right and not cuts_text(_reach(s, top, bottom), voters)),
         key=lambda s: s.at,
     )
     groups: list[list[Rule]] = []
@@ -237,7 +230,7 @@ def drawn_cuts(
             groups.append([s])
     gaps: list[list[Rule]] = []  # each the lines bounding one gap, left to right
     for g in groups:
-        if gaps and _one_gap(_along(gaps[-1], drawn), _along(g, drawn), lines):
+        if gaps and _one_gap(_along(gaps[-1], drawn), _along(g, drawn), lines, top, bottom):
             gaps[-1].extend(g)
         else:
             gaps.append(list(g))
@@ -249,16 +242,54 @@ def _along(group: Sequence[Rule], drawn: Sequence[Rule]) -> list[Rule]:
     return [s for s in drawn if any(abs(s.at - r.at) <= TABLE_RULE_JOIN for r in group)]
 
 
-def _one_gap(left: Sequence[Rule], right: Sequence[Rule], lines: Sequence[Sequence[Piece]]) -> bool:
+def _one_gap(
+    left: Sequence[Rule],
+    right: Sequence[Rule],
+    lines: Sequence[Sequence[Piece]],
+    top: float,
+    bottom: float,
+) -> bool:
     """Whether two drawn lines bound one gap: drawn side by side somewhere, and no piece printed
-    between them anywhere in the table, header or body; a piece printed across both is not."""
+    between them in the sliver both reach (`_sliver`); a piece printed across both is not."""
     a, b = max(r.at for r in left), min(r.at for r in right)
     beside = any(min(r.end, s.end) > max(r.start, s.start) for r in left for s in right)
+    (t0, t1), (u0, u1) = _sliver(a, left, lines, top, bottom), _sliver(b, right, lines, top, bottom)
+    high, low = max(t0, u0), min(t1, u1)
     return beside and not any(
-        p.box[0] < b and p.box[2] > a and not (p.box[0] <= a and p.box[2] >= b)
+        p.box[0] < b
+        and p.box[2] > a
+        and not (p.box[0] <= a and p.box[2] >= b)
+        and p.box[1] < low
+        and p.box[3] > high
         for line in lines
         for p in line
     )
+
+
+def _sliver(
+    x: float, drawn: Sequence[Rule], lines: Sequence[Sequence[Piece]], top: float, bottom: float
+) -> Extent:
+    """How far a drawn line at x reaches, top to bottom: up from where it is drawn to the first
+    line above printing across x, else the table's top; down as formalised (`_reach`)."""
+    start = min(s.start for s in drawn)
+    end = max(_reach(s, top, bottom).end for s in drawn)
+    crossing = [
+        max(p.box[3] for p in line)
+        for line in lines
+        if line
+        and max(p.box[3] for p in line) <= start + 0.5
+        and any(p.box[0] < x - 0.5 and p.box[2] > x + 0.5 for p in line)
+    ]
+    first = min(p.box[1] for line in lines for p in line)
+    return max(crossing, default=first), end
+
+
+def _reach(segment: Rule, top: float, bottom: float) -> Rule:
+    """The height a drawn segment is formalised over: its own, or drawn in the header alone (ending
+    above the body's `top`), carried down to the body's `bottom`."""
+    if segment.end > top + TABLE_RULE_JOIN:
+        return segment
+    return Rule(False, segment.at, segment.start, bottom)
 
 
 def _formalised(

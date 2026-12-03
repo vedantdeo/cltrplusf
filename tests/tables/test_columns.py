@@ -281,6 +281,11 @@ def _grid(*xs: float) -> list[Rule]:
             _grid(158, 165), [158, 165], id="text starting inside the gap and running past parts"
         ),
         pytest.param(
+            [_v(158, 15, 100), _v(165, 15, 100)],
+            [161.5],
+            id="a heading crossing one line above where the lines are drawn leaves them one gap",
+        ),
+        pytest.param(
             [*_grid(110, 152), _v(180, 0, 12), _v(180, 45, 55)],
             [110, 152, 180],
             id="a line drawn in the header, then in the body, parts what the header prints between",
@@ -344,6 +349,17 @@ def test_drawn_cuts_pass_section_rows(
         crossing,
     ]
     assert drawn_cuts(rules, lines, lines[1:]) == expected
+
+
+def test_lines_drawn_in_the_header_alone_judge_the_body_they_reach() -> None:
+    lines = [
+        [_p("Particulars", 50, 95, top=0), _p("2025", 165, 185, top=0)],
+        *[
+            [_p("Item", 50, 90, top=t), _p("note", 110, 140, top=t), _p("1,234", 160, 185, top=t)]
+            for t in (20, 40, 60)
+        ],
+    ]
+    assert drawn_cuts([_v(100, 0, 12), _v(150, 0, 12)], lines, lines[1:]) == [100, 150]
 
 
 _FIGURES = [

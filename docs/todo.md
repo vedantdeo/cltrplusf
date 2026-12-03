@@ -213,3 +213,16 @@ is its ranked list).
     most empty headings (739 verify, 165 holdout) are misreads, 756 of them the table's last row.
     Separately, the mixed-cell metrics count noise (prose, ranges, IDs, units, lists, dates: about
     60% of mixed cells); split it before scoring column work on them.
+52. **Known regressions of the sliver (2026-12-03), to come back to** (Vedant): two drawn lines
+    are judged one gap by what prints in the sliver both reach (`columns._sliver`).
+    - ITC FY24 p226, FY25 p269, FY26 p273: short marks drawn inside the shaded band "4.
+      Non-current investments" (157.0, 197.0) are wrong cuts already; the one at 197.0 now pairs
+      with the label column's edge (268.7) and the cut moves to 232.9, through the labels. A
+      drawn line should reach the body's foot and be refused when it cuts what it reaches, but
+      refusing on any crossing (measured: verify mixed figures +188) drops inner sub-column lines
+      that stop above a total ("Carried over" 4887.19) or a lower block (Power Grid FY24 p79,
+      Tata tables). The refusal needs refining first; a share of voting lines was not measured.
+    - SBIN FY26 p405/406: "As on reporting date", the header's second shaded row, is read as body
+      (header split, see 46), so its column lines look drawn into the body, are not carried down,
+      and merge across the labels (76.5 and 321.0 into 198.8). Fixes itself with the header.
+
