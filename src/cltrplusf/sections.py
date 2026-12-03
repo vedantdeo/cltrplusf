@@ -39,14 +39,16 @@ class SectionRow:
 
 @dataclass(frozen=True)
 class Section:
-    """An innermost section of one table: its path from the table's title, the years its columns
-    name (its own block's, under a header printed mid-table), how its total was placed (None at a
-    table's top level), and its rows in print order."""
+    """An innermost section of one table: its path from the table's title, its dotted index in the
+    table's tree ("" at the top level; never in `key`, which the models read), the years its
+    columns name (its own block's, under a header printed mid-table), how its total was placed
+    (None at a table's top level), and its rows in print order, none for an empty heading."""
 
     id: str
     doc_id: str
     page: int
     path: tuple[str, ...]
+    index: str
     years: tuple[str, ...]
     checked: Checked | None
     rows: tuple[SectionRow, ...]
@@ -120,16 +122,18 @@ def build_sections(
         printed = [squeeze(piece.text) for piece in pieces]
         title = table_context(pieces[0].text.split("\n", 1)[0]) or f"Table p.{reading.page}"
         table_years = tuple(years_in(column_headers(table)))
-        for path, node, rows in tables.sections(reading, title):
-            years = _years(reading, rows[0].block) or table_years
+        for found in tables.sections(reading, title):
+            path, rows = found.path, found.rows
+            years = _years(reading, rows[0].block if rows else found.node.block) or table_years
             out.append(
                 Section(
                     id=f"{document.doc_id}#s{len(out):05d}",
                     doc_id=document.doc_id,
                     page=reading.page,
                     path=path,
+                    index=found.index,
                     years=years,
-                    checked=None if node is reading.root else node.checked,
+                    checked=None if found.node is reading.root else found.node.checked,
                     rows=tuple(
                         SectionRow(
                             row.label,

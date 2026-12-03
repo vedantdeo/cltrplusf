@@ -99,3 +99,15 @@ def test_spans(line: list[Piece], expected: list[Extent]) -> None:
 @pytest.mark.parametrize("listed", [CODES, SYMBOLS], ids=["codes", "symbols"])
 def test_currency_lists_stay_sorted_and_unique(listed: tuple[str, ...]) -> None:
     assert list(listed) == sorted(set(listed)), listed
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param(_line(("₹", 0, 6), ("549.31", 12, 40)), id="a currency sign and its figure"),
+        pytest.param(_line(("1", 0, 5), ("to", 8, 16), ("3", 19, 24)), id="a range"),
+    ],
+)
+def test_a_bound_phrase_never_crosses_a_drawn_line(line: list[Piece]) -> None:
+    middle = (line[0].box[2] + line[1].box[0]) / 2
+    assert spans(line, _JOIN) and not spans(line, _JOIN, [middle])

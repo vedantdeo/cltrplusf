@@ -205,3 +205,32 @@ is its ranked list).
 50. **Index sections in the table** (Vedant, 2026-12-02): each section and subsection gets an index
     from its place in the tree (1, 1.1, 1.2, 2, …), separate from printed marks, which stay text;
     each row carries its path ("2.1 Workers › Permanent › Male") for retrieval.
+    Done (2026-12-02): `read.sections` numbers each heading in print order among its siblings, and
+    `Section.index` carries it, kept out of `key` (the embedder gains nothing from numbers). In a
+    table of figures every heading counts, even with no rows under it; "" at the top level.
+51. **Nesting chains and empty headings** (found with 50): prose read as a table of figures makes
+    `nest` put each wrapped line one level under the last (477 verify tables 5+ deep, up to 43);
+    most empty headings (739 verify, 165 holdout) are misreads, 756 of them the table's last row.
+    Separately, the mixed-cell metrics count noise (prose, ranges, IDs, units, lists, dates: about
+    60% of mixed cells); split it before scoring column work on them.
+52. **Known regressions of the sliver (2026-12-03), to come back to** (Vedant): two drawn lines
+    are judged one gap by what prints in the sliver both reach (`columns._sliver`).
+    - ITC FY24 p226, FY25 p269, FY26 p273: short marks drawn inside the shaded band "4.
+      Non-current investments" (157.0, 197.0) are wrong cuts already; the one at 197.0 now pairs
+      with the label column's edge (268.7) and the cut moves to 232.9, through the labels. A
+      drawn line should reach the body's foot and be refused when it cuts what it reaches, but
+      refusing on any crossing (measured: verify mixed figures +188) drops inner sub-column lines
+      that stop above a total ("Carried over" 4887.19) or a lower block (Power Grid FY24 p79,
+      Tata tables). The refusal needs refining first; a share of voting lines was not measured.
+    - SBIN FY26 p405/406: fixed 2026-12-03 (a phrase never crosses a drawn line).
+53. **The first value row** (found with 46, 2026-12-03): what opens the body when the header split
+    has no clean exit.
+    - Value detection with drawn lines: a figure in its own drawn cell is a value (Tata FY24 p323),
+      but a heading split across cells (Sun Pharma FY26 p301) or a footnote mark ("(3)", Infosys
+      FY26 p290, Wipro FY24 p271) is not. Needs a guard before `value_row` takes walls.
+    - A value row in the header's style above more header lines (Bajaj FY26 p349's "10% | 10%"
+      over "Increase/decrease"): 641 verify tables print their first value row in a non-body
+      style, most of them likely bold first rows; sample before any rule.
+    - Staggered heading lines that each overlap the next (Wipro FY24 p271) pull the first value
+      row up through the whole header (`first_value`'s overlap walk).
+

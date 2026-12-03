@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 
 from cltrplusf.tables.columns import (
+    _candidates,
+    _voters,
     detect,
     docling_disagrees,
     drawn_cuts,
@@ -265,6 +267,27 @@ def _grid(*xs: float) -> list[Rule]:
             id="lines with only header text between them part",
         ),
         pytest.param(
+            [_v(105, 32, 38), _v(160, 0, 100)],
+            [105, 160],
+            id="a short line and a long one with figures between them where the long one runs part",
+        ),
+        pytest.param(
+            [_v(155, 20, 100), _v(178, 20, 100)],
+            [155, 178],
+            id="lines with text between them only above where they are drawn part",
+        ),
+        pytest.param(
+            _grid(95, 98, 180), [96.5, 180], id="text printed across both lines leaves them one gap"
+        ),
+        pytest.param(
+            _grid(158, 165), [158, 165], id="text starting inside the gap and running past parts"
+        ),
+        pytest.param(
+            [_v(158, 15, 100), _v(165, 15, 100)],
+            [161.5],
+            id="a heading crossing one line above where the lines are drawn leaves them one gap",
+        ),
+        pytest.param(
             [*_grid(110, 152), _v(180, 0, 12), _v(180, 45, 55)],
             [110, 152, 180],
             id="a line drawn in the header, then in the body, parts what the header prints between",
@@ -294,6 +317,51 @@ def test_drawn_cuts(rules: list[Rule], expected: list[float]) -> None:
         ],
     ]
     assert drawn_cuts(rules, lines, lines[1:]) == expected
+
+
+@pytest.mark.parametrize(
+    ("crossing", "rules", "expected"),
+    [
+        pytest.param(
+            [_p("Other than", 150, 190, top=100), _p("Permanent", 193, 230, top=100)],
+            [_v(185, 0, 12)],
+            [185],
+            id="a line drawn in the header alone passes a section row below it",
+        ),
+        pytest.param(
+            [_p("Other than", 150, 190, top=100), _p("Permanent", 193, 230, top=100)],
+            [_v(185, 0, 110)],
+            [185],
+            id="a line drawn through the body passes a section row",
+        ),
+        pytest.param(
+            [_p("Total", 50, 90, top=100), _p("carried over", 150, 230, top=100)],
+            [_v(185, 0, 12)],
+            [],
+            id="a line drawn in the header alone that a row of two phrases crosses is no cut",
+        ),
+    ],
+)
+def test_drawn_cuts_pass_section_rows(
+    crossing: list[Piece], rules: list[Rule], expected: list[float]
+) -> None:
+    lines = [
+        [_p("Particulars", 50, 100, top=0), _p("Note", 160, 175, top=0)],
+        *[[_p("Item", 50, 90, top=20 * k), _p("1,234", 125, 150, top=20 * k)] for k in range(1, 5)],
+        crossing,
+    ]
+    assert drawn_cuts(rules, lines, lines[1:]) == expected
+
+
+def test_lines_drawn_in_the_header_alone_judge_the_body_they_reach() -> None:
+    lines = [
+        [_p("Particulars", 50, 95, top=0), _p("2025", 165, 185, top=0)],
+        *[
+            [_p("Item", 50, 90, top=t), _p("note", 110, 140, top=t), _p("1,234", 160, 185, top=t)]
+            for t in (20, 40, 60)
+        ],
+    ]
+    assert drawn_cuts([_v(100, 0, 12), _v(150, 0, 12)], lines, lines[1:]) == [100, 150]
 
 
 _FIGURES = [
@@ -448,6 +516,33 @@ def _tight() -> list[list[Piece]]:
         ),
         pytest.param(
             [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("2", 50, 55, top=t), _p("Expansion carried over", 120, 210, top=t)]
+                    for t in (300, 320)
+                ],
+            ],
+            [110],
+            id="a serial number printed apart from its label is a phrase: the line votes",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("carried", 120, 160, top=t), _p("over", 174, 210, top=t)]
+                    for t in (300, 320)
+                ],
+                *[
+                    [_p("brought", 120, 180, top=t), _p("in", 194, 210, top=t)] for t in (340, 360)
+                ],  # each pair's gap under the other's words
+            ],
+            [110],
+            id="words wider apart than the gutter floor are two phrases: the line votes",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
             [*_FIGURES, *[[_p("FY 2023-24", 140, 200, top=t)] for t in (300, 320)]],
             [110, 172.5],
             id="a lone year across a gutter lets it through",
@@ -564,3 +659,19 @@ def test_detect_makes_gutters_in_drawn_parts_lines(
         [*head, *body], len(head), _BOX, 100.0, rules=[_v(110, 0, 320), Rule(True, -9.5, 110, 300)]
     )
     assert [b for _, b in found[:-1]] == expected, found
+
+
+@pytest.mark.parametrize("rules", [[], [_v(160, 0, 100)]], ids=["nothing drawn", "a line drawn"])
+def test_a_line_parted_by_a_drawn_line_votes(rules: list[Rule]) -> None:
+    body = [[_p("Other than", 120, 158, top=20), _p("Permanent", 162, 200, top=20)]]
+    assert len(_voters(body, 6.0, rules)) == len(rules)
+
+
+@pytest.mark.parametrize("rules", [[], [_v(170, 0, 400)]], ids=["nothing drawn", "a line drawn"])
+def test_a_sign_parted_from_its_figure_by_a_drawn_line_vetoes_no_gutter(rules: list[Rule]) -> None:
+    body = [
+        [_p("Item", 50, 90, top=t), _p("₹", 130, 136, top=t), _p("549.31", 197, 220, top=t)]
+        for t in range(20, 260, 20)
+    ]
+    found = _candidates((40, 300), body, rules, 6.0)
+    assert any(a < 170 < b for a, b in found) is bool(rules), found

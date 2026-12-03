@@ -94,9 +94,26 @@ class Evidence:
         s = self.styles[i]
         return self.body_style is not None and s is not None and s != self.body_style
 
+    def set_off(self, i: int) -> bool:
+        """Whether line `i` is set off from the text above it: a line drawn or the shading changing
+        between them."""
+        return i > 0 and (self.drawn(i) or self.shaded[i - 1] != self.shaded[i])
+
+    def banded(self, i: int) -> bool:
+        """Whether line `i` prints in a band of its own: set off from the lines above and below."""
+        return self.set_off(i) and i + 1 < len(self.lines) and self.set_off(i + 1)
+
+    def walls(self, i: int) -> list[float]:
+        """The x of vertical lines drawn through line `i`'s height (`header.walls`)."""
+        return header.walls(self.lines[i], self.rules)
+
+    def section(self, i: int) -> bool:
+        """Whether line `i` is a section row (`header.section_row`) while the header is found."""
+        return header.section_row(self.lines[i], self.edge, self.banded(i), walls=self.walls(i))
+
     def overlaps(self, i: int) -> bool:
         """Whether line `i` overlaps the line above it: no state changes between them."""
-        return max(p.box[3] for p in self.lines[i - 1]) > min(p.box[1] for p in self.lines[i])
+        return header.overlaps(self.lines[i - 1], self.lines[i])
 
 
 def line_style(line: Line) -> Style | None:
@@ -141,35 +158,12 @@ def _on(box: Box, fill: Box) -> bool:
     return fill[0] - 0.5 <= x <= fill[2] + 0.5 and fill[1] - 0.5 <= y <= fill[3] + 0.5
 
 
-def unnumbered(line: Line) -> list[Piece]:
-    """A line less its leading numbering marks ("A. I.", "(a) (i)"), for judging it only."""
-    rest = list(line)
-    while len(rest) > 1 and header.NUMBERING.match(rest[0].text.strip()):
-        rest = rest[1:]
-    return rest
-
-
 def unit_line(line: Line) -> bool:
     """A line stating only the figures' unit: "(₹ in Crores)", "₹ in Million", once or more."""
     text = rest = " ".join(p.text for p in line)
     while (found := scale_of(rest)) is not None:
         rest = rest.replace(found, "", 1)
     return rest != text and not any(c.isalnum() for c in rest)
-
-
-def column_number_row(line: Line) -> bool:
-    """A line of column numbers alone: "1 2 3", "1 234567"."""
-    return all(
-        header.column_numbers(p.text.strip()) or header.SMALL.fullmatch(p.text.strip())
-        for p in line
-    )
-
-
-def section_row(line: Line, edge: float) -> bool:
-    """A single phrase set in the label column, numbering aside; never a column-number row."""
-    if column_number_row(line):
-        return False
-    return line[0].box[0] <= edge and len(header.phrases(unnumbered(line))) == 1
 
 
 def value_row(line: Line, edge: float) -> bool:
@@ -202,11 +196,13 @@ def top_border(e: Evidence) -> int:
     return 0
 
 
-def body_columns(lines: Sequence[Line], start: int) -> float | None:
+def body_columns(lines: Sequence[Line], start: int, rules: Sequence[Rule] = ()) -> float | None:
     """Where the body's columns beyond the label begin: on each line from `start`, the start of
     its second phrase (numbering aside); the median of them."""
     starts = sorted(
-        ph[1][0].box[0] for line in lines[start:] if len(ph := header.phrases(unnumbered(line))) > 1
+        ph[1][0].box[0]
+        for line in lines[start:]
+        if len(ph := header.phrases(header.unnumbered(line), header.walls(line, rules))) > 1
     )
     return starts[len(starts) // 2] if starts else None
 
@@ -219,12 +215,12 @@ def reaches(lines: Sequence[Line], first: float | None) -> list[bool]:
 def section_start(e: Evidence, top: int, n0: int) -> int | None:
     """The section row opening the body: after the last line reaching the body's columns, every
     line up to the first value row a section row; None when there is none."""
-    reach = reaches(e.lines[top:n0], body_columns(e.lines, n0))
+    reach = reaches(e.lines[top:n0], body_columns(e.lines, n0, e.rules))
     last = max((top + i for i, r in enumerate(reach) if r), default=None)
     if last is None or last + 1 >= n0:
         return None
     start = last + 1
-    return start if all(section_row(line, e.edge) for line in e.lines[start:n0]) else None
+    return start if all(e.section(i) for i in range(start, n0)) else None
 
 
 def opens(e: Evidence, at: int, n0: int) -> Into | None:
@@ -232,7 +228,7 @@ def opens(e: Evidence, at: int, n0: int) -> Into | None:
     it (section); None when anything else lies between, which no exit may leave behind."""
     if at == n0:
         return "rows"
-    if all(section_row(line, e.edge) for line in e.lines[at:n0]):
+    if all(e.section(i) for i in range(at, n0)):
         return "section"
     return None
 
@@ -308,18 +304,21 @@ def split_unit(line: Line) -> tuple[list[Piece], str]:
     return list(line), ""
 
 
-def title_in(own: Sequence[Line], edge: float, own_header: int) -> tuple[str, str] | None:
+def title_in(
+    own: Sequence[Line], edge: float, own_header: int, rules: Sequence[Rule] = ()
+) -> tuple[str, str] | None:
     """The table's title printed as the first line of its header: one phrase set in the label
     column, not a heading word, its unit aside, reaching none of the body's columns; with that
     unit. None when the header opens on anything else. A copy: the line stays the header's."""
     if own_header < 1:
         return None
     rest, unit = split_unit(own[0])
-    if not rest or rest[0].box[0] > edge or len(header.phrases(unnumbered(rest))) != 1:
+    parted = header.phrases(header.unnumbered(rest), header.walls(rest, rules)) if rest else []
+    if not rest or rest[0].box[0] > edge or len(parted) != 1:
         return None
     if header.HEADING_WORDS.match(rest[0].text.strip()):
         return None
-    if any(reaches([rest], body_columns(own, own_header))):
+    if any(reaches([rest], body_columns(own, own_header, rules))):
         return None
     return " ".join(p.text for p in rest), unit
 
@@ -365,11 +364,16 @@ def header_extent(
     """How many lines are header: the unit lines above the top border, then the header, ending at
     the best exit that keeps every constraint; only the unit lines when the header found does not
     reach the body's columns. None for a table printing no value (a table of text)."""
-    fallback = header.header_rows(lines, edge)
+    e = Evidence.of(lines, edge, rules, fills)
+    fallback = header.header_rows(
+        lines,
+        edge,
+        [e.banded(i) for i in range(len(lines))],
+        [e.walls(i) for i in range(len(lines))],
+    )
     if fallback is None:
         return None
     t = trace or Trace()
-    e = Evidence.of(lines, edge, rules, fills)
     t.top = top = top_border(e)
     n0 = first_value(e)
     end: int | None = None
@@ -388,7 +392,7 @@ def header_extent(
     if end is None:
         end = fallback  # the first value row, less the section labels above it
         t.tried.append((Exit(end, _into(e, end, n0), 0.0, "no exit: the text rule"), "kept"))
-    if not any(reaches(lines[top:end], body_columns(lines, end))):
+    if not any(reaches(lines[top:end], body_columns(lines, end, rules))):
         why = "header does not reach the body's columns"
         t.tried.append((Exit(top, _into(e, top, n0), 0.0, why), "headerless"))
         end = top

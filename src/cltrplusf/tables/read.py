@@ -6,6 +6,7 @@ import hashlib
 import inspect
 import sys
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
@@ -15,7 +16,7 @@ from docling_core.types.doc.items.table.table import TableItem
 from cltrplusf import filed, line_rows
 from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
-from cltrplusf.tables.header import block_heads, label_right, one_phrase
+from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
@@ -35,6 +36,17 @@ from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
 Key = tuple[tuple[str, ...], list[Row]]
+
+
+@dataclass(frozen=True)
+class Found:
+    """A section of a table: its dotted index ("" at the top level), its path, the row opening it
+    (the table's root at the top level) and the rows it holds."""
+
+    index: str
+    path: tuple[str, ...]
+    node: Row
+    rows: list[Row]
 
 
 def read_table(
@@ -144,7 +156,9 @@ def _read_table(
     found = label_right(own)
     edge = label_edge(own, box) if found is None else found
     n = header_extent(own, edge, rules, fills)
-    named = title_in(own, edge, n) if n is not None else None  # copied: the line stays the header's
+    named = (
+        title_in(own, edge, n, rules) if n is not None else None
+    )  # copied: the line stays the header's
     carried: list[list[Piece]] = []
     if n is not None and inherits(own, edge, n, context, page):
         assert context is not None
@@ -165,7 +179,7 @@ def _read_table(
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
     spans = detect(lines, n, box, edge, skip, rules=rules)
-    table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps)
+    table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules)
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
     table.inherited = len(carried)
@@ -194,12 +208,14 @@ def _figures_table(
     edge: float,
     prior: bool = False,
     gaps: Sequence[Gap] = (),
+    rules: Sequence[Rule] = (),
 ) -> Table:
     columns = place(lines, spans)
     prior_width = _width(columns, prior)
     blocks = [(0, n), *heads]
     pairs = zip(blocks, blocks[1:], strict=False)
-    leads = [n] + [_lead(lines, edge, end, head) for (_, end), (head, _) in pairs]
+    join = gutter_floor(lines)
+    leads = [n] + [_lead(lines, join, end, head, rules) for (_, end), (head, _) in pairs]
     rows: list[Row] = []
     root = Row("", {}, {}, 0.0, False, [])
     for k, (lead, (head, start)) in enumerate(zip(leads, blocks, strict=True)):
@@ -223,10 +239,15 @@ def _figures_table(
     return Table(page, box, lines, n, edge, rows, root, "figures", blocks, spans)
 
 
-def _lead(lines: Sequence[Sequence[Piece]], edge: float, floor: int, head: int) -> int:
-    """Where a block begins: its header line, less the one-phrase labels right above it."""
+def _lead(
+    lines: Sequence[Sequence[Piece]], join: float, floor: int, head: int, rules: Sequence[Rule] = ()
+) -> int:
+    """Where a block begins: its header line, less the section rows (`section_row`) right above it,
+    in the body under the table's header, so anywhere."""
     lead = head
-    while lead > floor and one_phrase(lines[lead - 1], edge):
+    while lead > floor and section_row(
+        lines[lead - 1], None, floor=join, walls=walls(lines[lead - 1], rules)
+    ):
         lead -= 1
     return lead
 
@@ -332,20 +353,25 @@ def keys(table: Table, title: str) -> list[Key]:
 
     A section whose own sections hold rows gets no key of its own; the rows printed directly
     under it, beside those sections, form a section at its path."""
-    return [(path, rows) for path, _, rows in sections(table, title)]
+    return [(found.path, found.rows) for found in sections(table, title)]
 
 
-def sections(table: Table, title: str) -> list[tuple[tuple[str, ...], Row, list[Row]]]:
-    """`keys`, each with the row opening its section (the table's root at the top level)."""
-    return list(_walk(table.root, (title,)))
+def sections(table: Table, title: str) -> list[Found]:
+    """`keys`, each with its dotted index and the row opening it. In a table of figures every
+    heading is a section, numbered in print order among its siblings, even with no rows under it."""
+    return list(_walk(table.root, (title,), "", table.kind == "figures"))
 
 
-def _walk(node: Row, path: tuple[str, ...]) -> Iterator[tuple[tuple[str, ...], Row, list[Row]]]:
-    inner = [c for c in node.children if c.children]
-    own = [c for c in node.children if not c.children]
+def _opens(row: Row, figures: bool) -> bool:
+    return bool(row.children) or (figures and row.section)
+
+
+def _walk(node: Row, path: tuple[str, ...], index: str, figures: bool) -> Iterator[Found]:
+    inner = [c for c in node.children if _opens(c, figures)]
+    own = [c for c in node.children if not _opens(c, figures)]
     if node.total is not None:
         own.append(node.total)
-    for c in inner:
-        yield from _walk(c, (*path, c.label))
-    if own:
-        yield path, node, own
+    for k, c in enumerate(inner, 1):
+        yield from _walk(c, (*path, c.label), f"{index}.{k}" if index else str(k), figures)
+    if own or (index and not node.children):  # a heading with nothing under it still counts
+        yield Found(index, path, node, own)

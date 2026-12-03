@@ -105,7 +105,8 @@ table without them is one part. Everything inferred is a candidate, judged by on
   A suggestion for the columns, not a section decision: which rows open sections stays with the
   body state. In the 397 verify tables losing a gutter to crossing lines, a one-phrase line was
   the crosser in most (193 gaps in small tables crossed by one alone; Bajaj FY24 p318's centred
-  "Other than Permanent", "Workers").
+  "Other than Permanent", "Workers"). Since 2026-12-03 the test is `header.section_row`, shared
+  with the header split, and drawn lines pass section rows too (below).
 - **Where the line goes: passing ranges** (Vedant, 2026-12-02): the gap is parted at header pieces'
   edges; each stretch is tested by the band climb; neighbouring passing stretches join into
   ranges; a range under `TABLE_HEADER_RANGE_MIN_CHARS` (1) wide is dropped unless it is the whole
@@ -122,6 +123,99 @@ table without them is one part. Everything inferred is a candidate, judged by on
   candidates as bounds for the vote (they may be wrong); figure gaps skipping the climb (splits
   "18 (1)" schedule marks and offset subtotals). Until `todo.md` 47, a table the page draws column
   lines in ends its labels at the first cut, one without at `_label_end`.
+
+### Two drawn lines, one gap (Vedant, 2026-12-02)
+
+`_one_gap` merges two drawn column lines into one cut at their middle only when they are drawn
+side by side somewhere and no piece anywhere in the table, header or body, prints between them. A
+piece printed across both (starting left of the left line, ending right of the right one) is over
+them, not between them. Replaced "no piece between them at a height where both are drawn", which
+merged ITC FY25 p156's band edge (235.7) and panel edge (264.0) into a cut through the note
+numbers. Without the across-both exception, headings like "As at 31st March" over the white strip
+between two shaded panels kept its edges apart as an empty sliver column (KOTAK FY26 p95, BAJAJ
+FY25 p269). Measured against the old rule: verify mixed figures 2,472 → 2,376, mixed words
+3,100 → 2,968, piled 265 → 198, headless 255 → 280; holdout mixed figures 331 → 295; gold tune
+0.920 → 0.913 (ITC FY26 p259 #1 1.0 → 0.75: two empty columns, headings already whole; left as
+is). A heading a drawn line runs through stays one cell in rendering only where the line misses
+its band; the text is not a wormhole for anything else.
+
+**The sliver** (Vedant, 2026-12-03): what prints between the two lines is judged only in the
+sliver both reach (`_sliver`): each line from where it is drawn up to the first line above
+printing across its x (else the table's top), and down as it is formalised (a line drawn in the
+header alone carried to the body's foot). Text elsewhere does not keep them apart: a merged
+heading centred over shaded sub-cells that ends a point past one edge (Wipro FY24 p304, HDFC FY25
+p551, Bajaj FY24 p318's "than"), or another block's figures (Bajaj FY24 p289). Of 463 empty
+columns between drawn lines in verify, 354 were these; 77 remain, with 103 lines never drawn side
+by side left as they were. Measured against the commit before: verify disagree 2,674 → 2,512,
+headless 281 → 277, mixed figures 2,159 → 2,152; gold tune 0.916 → 0.920. Known regressions in
+`todo.md` 52: ITC FY24–26's stub in a section band now pairs with the label column's edge, and
+SBIN FY26 p405/406's header lines, read as reaching the body, merge across the labels.
+
+### One section row, two phases (Vedant, 2026-12-03)
+
+Every reader asking whether a line is a section row calls `header.section_row`: the gutter vote and
+drawn lines (`columns._voters`), a block's lead (`read._lead`), the header machine's exits
+(`Evidence.section`) and the text rule (`header_rows`). Its core is one phrase; the phase decides
+the rest, so the readers cannot drift apart.
+
+- **Finding the header** (`label_right` given): pieces within the line's `phrase_gap`, numbering
+  marks printed together set aside; set in the label column, or anywhere in a band of its own (a
+  drawn line or a shading change both above and below it, `Evidence.banded`); never a row of
+  column numbers nor of period headings (two periods, no prose: "from … to …" is a sentence).
+  The text rule never moves a line overlapping the one above it into the body.
+- **Finding columns** (`label_right` None): the header is known, so one phrase within the gutter
+  floor (`gutter_floor`, the narrowest gap a column line passes through), anywhere; a number
+  printed apart is a column of its own, and column numbers or periods in the body are plain text.
+- **Drawn lines pass section rows**: a column line, drawn through the body or in the header alone
+  and carried to the body's foot, is judged only against the lines that vote (`_voters`).
+- **Why**: BRSR tables centre their section bands ("Employees", "Permanent", "Other than
+  Permanent"). The label-column test kept them in the header, where the band climb stopped on them
+  (21 verify tables, 100 mixed figures); a header-only drawn line carried down was dropped where
+  they crossed it (21 tables, 122). Of 1,351 one-phrase lines ending a header right of the label
+  column, about 140 are such bands and most a wrapped heading's tail ("years", "(in ₹)"): a band
+  of its own is what tells them apart, not position.
+- **Found while measuring**: set off above only took a shaded header's top edge for a section
+  (Sun Pharma FY25 p192); one join for both phases split justified labels ("Sales tax deferral…",
+  Bajaj FY24 p194) or, looser, swept close value pairs into sections; two periods alone refused
+  "granted from 1st April, 2021 to 31st March, 2026" (Reliance FY26 p116); numbering set aside
+  while finding columns hid serial-number columns (Bajaj FY25 p348).
+- **Measured** (verify, against 2026-12-02): mixed figures 2,376 → 2,159, mixed words 2,968 →
+  2,969, disagree 2,697 → 2,674, piled 198 → 196, headless 280 → 281; gold tune 0.913 → 0.916;
+  holdout mixed figures 295 → 293, disagree 423 → 415, no table worse. Nesting gold for Sun Pharma
+  FY26 p123 now opens on its section row "Permanent employees"; the reader nests only the first
+  row under it (holdout nesting 110/122 → 109/123). Of the 42 tables these two causes merged, 38
+  now clean. The worse tables are right cuts exposing `todo.md` 47 (a serial or share-count column
+  first, Reliance FY24 p80, HDFC FY24 p366) and one-column Docling disagreements.
+
+### A phrase never crosses a drawn line (Vedant, 2026-12-03)
+
+Two pieces with a vertical line drawn through their line's height between them are in different
+cells, so never in one phrase (`header.apart`, the lines from `header.walls`). It holds wherever
+the reader groups pieces into phrases: section rows in both phases (header exits, the text rule,
+gutter voters, block leads), `phrases` where the body's columns start and in the title, and bound
+phrases (`spans`). SBIN FY26 p405/406's "As on reporting date | As on reporting date", 9 points
+apart across the line at 406.8, read as one phrase in the label column, so a section row; the
+header ended above it and its column lines, no longer header-only, merged across the labels.
+Measured against the commit before: holdout mixed words 624 → 607 (SBIN), verify headless 277 →
+275, disagree 2,512 → 2,507; gold unchanged.
+
+- **Not in value detection** (`value_row`, `label_right`): there a phrase tells a figure inside
+  words from a value, and a line between them makes the figure stand alone. Right for Tata FY24
+  p323's "233.43 | The loan is secured…", wrong for a heading split across cells (Sun Pharma FY26
+  p301's "01, 2025 | during the year*"), a footnote mark ("(3)", Infosys FY26 p290) and garbled
+  pages (Power Grid FY25 p300, FY26 p204): verify mixed figures +14, headless +7. `todo.md` 53.
+- **Not in render**: by then the columns and header are decided.
+- **Exit ranking left alone**: ranking a shading change above a font change would also have fixed
+  SBIN, but moves 206 verify tables, most of them ITC section bands shaded like the header, where
+  the font exit is right.
+
+### Section index (Vedant, 2026-12-02)
+
+Each section of a read table carries a dotted index from its place in the row tree (1, 1.1, 2),
+separate from printed marks, which stay text, and kept out of the reranker key: the embedder gains
+no meaning from the numbers. In a table of figures every heading is numbered, even one with
+nothing under it ("Unsecured borrowings" with no rows is still part of the list); "Notes" and
+other text-table rows take none.
 
 ## Search: scored edges, best first, backtracking
 
@@ -162,7 +256,8 @@ Per line:
   commonest on its value rows
 - **value row**: prints a value standing in a phrase of values (a figure inside a phrase of words,
   "Of 6, number of complaints", is not one)
-- **section row**: a single phrase set in the label column
+- **section row**: a single phrase set in the label column, or anywhere in a band of its own
+  (`header.section_row`)
 - **unit line**: states only the figures' unit
 - **column-number row**: only column numbers ("1 2 3 4", "234567")
 - **reaches the columns**: some text ends right of where the body's non-label columns begin
