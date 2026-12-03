@@ -105,7 +105,8 @@ table without them is one part. Everything inferred is a candidate, judged by on
   A suggestion for the columns, not a section decision: which rows open sections stays with the
   body state. In the 397 verify tables losing a gutter to crossing lines, a one-phrase line was
   the crosser in most (193 gaps in small tables crossed by one alone; Bajaj FY24 p318's centred
-  "Other than Permanent", "Workers").
+  "Other than Permanent", "Workers"). Since 2026-12-03 the test is `header.section_row`, shared
+  with the header split, and drawn lines pass section rows too (below).
 - **Where the line goes: passing ranges** (Vedant, 2026-12-02): the gap is parted at header pieces'
   edges; each stretch is tested by the band climb; neighbouring passing stretches join into
   ranges; a range under `TABLE_HEADER_RANGE_MIN_CHARS` (1) wide is dropped unless it is the whole
@@ -137,6 +138,42 @@ FY25 p269). Measured against the old rule: verify mixed figures 2,472 → 2,376,
 0.920 → 0.913 (ITC FY26 p259 #1 1.0 → 0.75: two empty columns, headings already whole; left as
 is). A heading a drawn line runs through stays one cell in rendering only where the line misses
 its band; the text is not a wormhole for anything else.
+
+### One section row, two phases (Vedant, 2026-12-03)
+
+Every reader asking whether a line is a section row calls `header.section_row`: the gutter vote and
+drawn lines (`columns._voters`), a block's lead (`read._lead`), the header machine's exits
+(`Evidence.section`) and the text rule (`header_rows`). Its core is one phrase; the phase decides
+the rest, so the readers cannot drift apart.
+
+- **Finding the header** (`label_right` given): pieces within the line's `phrase_gap`, numbering
+  marks printed together set aside; set in the label column, or anywhere in a band of its own (a
+  drawn line or a shading change both above and below it, `Evidence.banded`); never a row of
+  column numbers nor of period headings (two periods, no prose: "from … to …" is a sentence).
+  The text rule never moves a line overlapping the one above it into the body.
+- **Finding columns** (`label_right` None): the header is known, so one phrase within the gutter
+  floor (`gutter_floor`, the narrowest gap a column line passes through), anywhere; a number
+  printed apart is a column of its own, and column numbers or periods in the body are plain text.
+- **Drawn lines pass section rows**: a column line, drawn through the body or in the header alone
+  and carried to the body's foot, is judged only against the lines that vote (`_voters`).
+- **Why**: BRSR tables centre their section bands ("Employees", "Permanent", "Other than
+  Permanent"). The label-column test kept them in the header, where the band climb stopped on them
+  (21 verify tables, 100 mixed figures); a header-only drawn line carried down was dropped where
+  they crossed it (21 tables, 122). Of 1,351 one-phrase lines ending a header right of the label
+  column, about 140 are such bands and most a wrapped heading's tail ("years", "(in ₹)"): a band
+  of its own is what tells them apart, not position.
+- **Found while measuring**: set off above only took a shaded header's top edge for a section
+  (Sun Pharma FY25 p192); one join for both phases split justified labels ("Sales tax deferral…",
+  Bajaj FY24 p194) or, looser, swept close value pairs into sections; two periods alone refused
+  "granted from 1st April, 2021 to 31st March, 2026" (Reliance FY26 p116); numbering set aside
+  while finding columns hid serial-number columns (Bajaj FY25 p348).
+- **Measured** (verify, against 2026-12-02): mixed figures 2,376 → 2,159, mixed words 2,968 →
+  2,969, disagree 2,697 → 2,674, piled 198 → 196, headless 280 → 281; gold tune 0.913 → 0.916;
+  holdout mixed figures 295 → 293, disagree 423 → 415, no table worse. Nesting gold for Sun Pharma
+  FY26 p123 now opens on its section row "Permanent employees"; the reader nests only the first
+  row under it (holdout nesting 110/122 → 109/123). Of the 42 tables these two causes merged, 38
+  now clean. The worse tables are right cuts exposing `todo.md` 47 (a serial or share-count column
+  first, Reliance FY24 p80, HDFC FY24 p366) and one-column Docling disagreements.
 
 ### Section index (Vedant, 2026-12-02)
 
@@ -185,7 +222,8 @@ Per line:
   commonest on its value rows
 - **value row**: prints a value standing in a phrase of values (a figure inside a phrase of words,
   "Of 6, number of complaints", is not one)
-- **section row**: a single phrase set in the label column
+- **section row**: a single phrase set in the label column, or anywhere in a band of its own
+  (`header.section_row`)
 - **unit line**: states only the figures' unit
 - **column-number row**: only column numbers ("1 2 3 4", "234567")
 - **reaches the columns**: some text ends right of where the body's non-label columns begin

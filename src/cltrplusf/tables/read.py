@@ -16,7 +16,7 @@ from docling_core.types.doc.items.table.table import TableItem
 from cltrplusf import filed, line_rows
 from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
-from cltrplusf.tables.header import block_heads, label_right, one_phrase
+from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row
 from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
@@ -211,7 +211,8 @@ def _figures_table(
     prior_width = _width(columns, prior)
     blocks = [(0, n), *heads]
     pairs = zip(blocks, blocks[1:], strict=False)
-    leads = [n] + [_lead(lines, edge, end, head) for (_, end), (head, _) in pairs]
+    join = gutter_floor(lines)
+    leads = [n] + [_lead(lines, join, end, head) for (_, end), (head, _) in pairs]
     rows: list[Row] = []
     root = Row("", {}, {}, 0.0, False, [])
     for k, (lead, (head, start)) in enumerate(zip(leads, blocks, strict=True)):
@@ -235,10 +236,11 @@ def _figures_table(
     return Table(page, box, lines, n, edge, rows, root, "figures", blocks, spans)
 
 
-def _lead(lines: Sequence[Sequence[Piece]], edge: float, floor: int, head: int) -> int:
-    """Where a block begins: its header line, less the one-phrase labels right above it."""
+def _lead(lines: Sequence[Sequence[Piece]], join: float, floor: int, head: int) -> int:
+    """Where a block begins: its header line, less the section rows (`section_row`) right above it,
+    in the body under the table's header, so anywhere."""
     lead = head
-    while lead > floor and one_phrase(lines[lead - 1], edge):
+    while lead > floor and section_row(lines[lead - 1], None, floor=join):
         lead -= 1
     return lead
 

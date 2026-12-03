@@ -12,7 +12,6 @@ from cltrplusf.tables.states import (
     Trace,
     header_extent,
     line_style,
-    section_row,
     shaded_lines,
     unit_line,
     value_row,
@@ -91,7 +90,7 @@ _RAISED: list[Spec] = [
     (12.0, [("*", 226.0)], PLAIN),  # a footnote mark printed raised, into the row below
     (13.0, VALUES, PLAIN),
 ]
-# numbering the text rule cannot see past (a wide gap after "I."), the machine can: a section row
+# numbering with a wide gap after "I.": set aside, a section row
 _NUMBERED = [("A.", 10.0), ("I.", 20.0), ("Long heading running past the columns", 60.0)]
 _TWO_STYLES = [
     (0.0, [("As at 2025", 200.0)], PLAIN),
@@ -161,7 +160,7 @@ _HEADER_BAND: Box = (0.0, -2.0, 300.0, 21.0)  # shading behind lines 0 and 1
             [_gap(1), _gap(2)],
             [],
             2,
-            1,
+            2,
             id="a row of column numbers is header",
         ),
         pytest.param(
@@ -194,14 +193,19 @@ def test_header_extent(
 
 
 @pytest.mark.parametrize(
-    ("spec", "rules", "expected"),
+    ("spec", "rules", "expected", "text_rule"),
     [
         pytest.param(
-            _TWO_STYLES, [_gap(1)], 2, id="in a table of two styles, an unconfirmed line is no exit"
+            _TWO_STYLES,
+            [_gap(1)],
+            1,
+            1,
+            id="in a table of two styles, an unconfirmed line is no exit: the text rule decides",
         ),
         pytest.param(
             [(t, p, None if s == PLAIN else s) for t, p, s in _TWO_STYLES],
             [_gap(1)],
+            1,
             1,
             id="a body printing no style read: no font evidence, the line taken",
         ),
@@ -209,18 +213,66 @@ def test_header_extent(
             [(0.0, [("As at 2025", 200.0)], PLAIN), (6.0, _NUMBERED, PLAIN), (24.0, VALUES, PLAIN)],
             [_rule(7.0)],
             2,
+            2,
             id="no line exit between overlapping lines",
         ),
-        pytest.param(_STAGGERED, [], 2, id="no section exit between overlapping lines"),
+        pytest.param(
+            _STAGGERED,
+            [],
+            2,
+            2,
+            id="no section exit, nor the text rule's, between overlapping lines",
+        ),
     ],
 )
 def test_header_extent_against_the_text_rule(
-    spec: list[Spec], rules: list[Rule], expected: int
+    spec: list[Spec], rules: list[Rule], expected: int, text_rule: int
 ) -> None:
     lines = _lines(spec)
     trace = Trace()
     assert header_extent(lines, EDGE, rules, [], trace) == expected, trace
-    assert header_rows(lines, EDGE) == 2  # the text rule keeps the numbered line in the header
+    assert header_rows(lines, EDGE) == text_rule  # the text rule sees past numbering too
+
+
+_CENTRED = [  # BAJAJ FY24 p318: a section band centred over the columns, ruled and shaded
+    (0.0, [("Particulars", 10.0), ("2025", 200.0)], PLAIN),
+    (12.0, [("Permanent employees", 170.0)], PLAIN),
+    (24.0, VALUES, PLAIN),
+]
+_TOP_BAND = [  # SUNPHARMA FY25 p192: a heading under the band's top edge, open below
+    (0.0, [("Particulars", 10.0)], PLAIN),
+    (12.0, [("Outstanding for periods", 170.0)], PLAIN),
+    (24.0, VALUES, PLAIN),
+]
+
+
+@pytest.mark.parametrize(
+    ("spec", "rules", "fills", "expected"),
+    [
+        pytest.param(
+            _CENTRED,
+            [_gap(1), _gap(2)],
+            [(0.0, 10.0, 300.0, 21.0)],
+            1,
+            id="a centred row in a band of its own opens the body",
+        ),
+        pytest.param(
+            _CENTRED, [_gap(2)], [], 2, id="a centred row nothing sets off above stays header"
+        ),
+        pytest.param(
+            _TOP_BAND,
+            [_gap(1)],
+            [(0.0, 10.0, 300.0, 33.0)],
+            2,
+            id="a centred heading set off above only stays header",
+        ),
+    ],
+)
+def test_header_extent_takes_a_section_band_wherever_it_prints(
+    spec: list[Spec], rules: list[Rule], fills: list[Box], expected: int
+) -> None:
+    trace = Trace()
+    assert header_extent(_lines(spec), EDGE, rules, fills, trace) == expected, trace
 
 
 def test_a_table_printing_no_value_has_no_header() -> None:
@@ -264,22 +316,6 @@ def test_past_the_step_cap_the_text_rule_decides(monkeypatch: pytest.MonkeyPatch
 )
 def test_unit_line(texts: list[str], expected: bool) -> None:
     assert unit_line(_line(0, [(t, 200.0 + 80 * i) for i, t in enumerate(texts)])) is expected
-
-
-@pytest.mark.parametrize(
-    ("pieces", "expected"),
-    [
-        pytest.param([("ASSETS", 10.0)], True, id="one phrase in the label column"),
-        pytest.param(
-            [("A.", 10.0), ("I.", 22.0), ("Demand deposits", 40.0)], True, id="numbering aside"
-        ),
-        pytest.param([("1", 10.0), ("234567", 200.0)], False, id="column numbers"),
-        pytest.param([("2025", 200.0)], False, id="outside the label column"),
-        pytest.param(VALUES, False, id="two phrases"),
-    ],
-)
-def test_section_row(pieces: list[tuple[str, float]], expected: bool) -> None:
-    assert section_row(_line(0, pieces), EDGE) is expected
 
 
 @pytest.mark.parametrize(

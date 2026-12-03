@@ -4,9 +4,15 @@ section labels printed right above the body."""
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+import statistics
+from collections.abc import Iterable, Sequence
 
-from cltrplusf.config import TABLE_BAND_GAP, TABLE_BAND_MIN_LINES, TABLE_PHRASE_GAP
+from cltrplusf.config import (
+    TABLE_BAND_GAP,
+    TABLE_BAND_MIN_LINES,
+    TABLE_GUTTER_MIN_CHARS,
+    TABLE_PHRASE_GAP,
+)
 from cltrplusf.printed import is_figure
 from cltrplusf.tables.model import Piece
 
@@ -78,25 +84,75 @@ def body_line(line: Sequence[Piece], label_right: float) -> bool:
     return labelled and bool(right) and all(DASH.match(t.strip()) for t in right)
 
 
-def one_phrase(line: Sequence[Piece], label_right: float) -> bool:
-    """Whether a line is one phrase set from the label column: no column-sized gap inside it, a
-    hanging number ("5.", "(ii)") allowed its tab."""
-    if line[0].box[0] > label_right:
+def char_width(lines: Iterable[Sequence[Piece]]) -> float:
+    """The median printed character's width: each piece's width over its non-space characters."""
+    widths = [
+        (p.box[2] - p.box[0]) / n
+        for line in lines
+        for p in line
+        if (n := len(p.text.replace(" ", "")))
+    ]
+    return statistics.median(widths) if widths else 1.0
+
+
+def unnumbered(line: Sequence[Piece]) -> list[Piece]:
+    """A line less its leading numbering marks ("A. I.", "(a) (i)"), for judging it only."""
+    rest = list(line)
+    while len(rest) > 1 and NUMBERING.match(rest[0].text.strip()):
+        rest = rest[1:]
+    return rest
+
+
+def column_number_row(line: Sequence[Piece]) -> bool:
+    """A line of column numbers alone: "1 2 3", "1 234567"."""
+    return all(column_numbers(p.text.strip()) or SMALL.fullmatch(p.text.strip()) for p in line)
+
+
+def overlaps(upper: Sequence[Piece], lower: Sequence[Piece]) -> bool:
+    """Whether a line overlaps the line above it: no state changes between them."""
+    return max(p.box[3] for p in upper) > min(p.box[1] for p in lower)
+
+
+def gutter_floor(lines: Iterable[Sequence[Piece]]) -> float:
+    """The narrowest gap a column line passes through: `TABLE_GUTTER_MIN_CHARS` median character
+    widths; a narrower one is a word space."""
+    return TABLE_GUTTER_MIN_CHARS * char_width(lines)
+
+
+def phrase_gap(line: Sequence[Piece]) -> float:
+    """The widest break inside a phrase of a line: `TABLE_PHRASE_GAP` of its height."""
+    return TABLE_PHRASE_GAP * (max((p.box[3] - p.box[1] for p in line), default=1.0) or 1.0)
+
+
+def section_row(
+    line: Sequence[Piece], label_right: float | None, set_off: bool = False, floor: float = 0.0
+) -> bool:
+    """A section row: one phrase. Finding the header (`label_right` given): pieces at most its
+    `phrase_gap` apart, leading numbering marks printed together set aside; starting in the label
+    column or `set_off` in a band of its own; no row of column numbers nor of period headings.
+    Finding columns (None): the header is known, so pieces at most `floor` apart, anywhere."""
+    if not line:
         return False
-    height = max(p.box[3] - p.box[1] for p in line) or 1.0
-    rest = list(line[1:]) if len(line) > 1 and NUMBERING.match(line[0].text.strip()) else list(line)
-    return all(
-        b.box[0] - a.box[2] <= TABLE_PHRASE_GAP * height
-        for a, b in zip(rest, rest[1:], strict=False)
-    )
+    rest = sorted(line, key=lambda p: p.box[0])
+    join = floor
+    if label_right is not None:
+        if column_number_row(line) or _period_headings(line):
+            return False
+        if rest[0].box[0] > label_right and not set_off:
+            return False
+        join = phrase_gap(line)
+        marks = rest[: len(rest) - len(kept := unnumbered(rest))]
+        if all(b.box[0] - a.box[2] <= join for a, b in zip(marks, marks[1:], strict=False)):
+            rest = kept
+    return all(b.box[0] - a.box[2] <= join for a, b in zip(rest, rest[1:], strict=False))
 
 
 def phrases(line: Sequence[Piece]) -> list[list[Piece]]:
-    """A line's pieces in phrases: neighbours apart by at most `TABLE_PHRASE_GAP` line heights."""
-    height = max((p.box[3] - p.box[1] for p in line), default=1.0) or 1.0
+    """A line's pieces in phrases: neighbours apart by at most its `phrase_gap`."""
+    gap = phrase_gap(line)
     out: list[list[Piece]] = []
     for p in sorted(line, key=lambda p: p.box[0]):
-        if out and p.box[0] - out[-1][-1].box[2] <= TABLE_PHRASE_GAP * height:
+        if out and p.box[0] - out[-1][-1].box[2] <= gap:
             out[-1].append(p)
         else:
             out.append([p])
@@ -145,13 +201,20 @@ def label_right(lines: Sequence[Sequence[Piece]]) -> float | None:
     return min(left for g in (columns or groups) for _, left in g) - 1
 
 
-def header_rows(lines: Sequence[Sequence[Piece]], label_right: float) -> int | None:
-    """How many lines are header: those before the first body line, less the one-phrase label
-    lines right above it. None when no line prints a value, a table of text."""
+def header_rows(
+    lines: Sequence[Sequence[Piece]], label_right: float, set_off: Sequence[bool] = ()
+) -> int | None:
+    """How many lines are header: those before the first body line, less the section rows
+    (`section_row`) right above it, a line `set_off` in a band of its own anywhere, none overlapping
+    the line above (`overlaps`). None when no line prints a value, a table of text."""
     n = next((i for i, line in enumerate(lines) if body_line(line, label_right)), None)
     if n is None:
         return None
-    while n and one_phrase(lines[n - 1], label_right) and not _names_periods(lines[n - 1]):
+    while (
+        n
+        and section_row(lines[n - 1], label_right, n - 1 < len(set_off) and set_off[n - 1])
+        and not (n > 1 and overlaps(lines[n - 2], lines[n - 1]))
+    ):
         n -= 1
     return n
 
@@ -169,12 +232,16 @@ _PERIOD = re.compile(
 _PROSE = re.compile(r"^(?:to|and|from|till|until|or|of|between)$", re.I)
 
 
-def _period_line(line: Sequence[Piece], label_right: float) -> bool:
-    """A line of column headings naming at least two periods, and no prose: no joining word
-    ("April 2025 to May 2029"), no full stop at its end."""
-    periods = sum(_PERIOD.search(p.text.strip()) is not None for p in line)
+def _period_headings(line: Sequence[Piece]) -> bool:
+    """Whether a line names at least two periods, and no prose: no joining word ("April 2025 to
+    May 2029"), no full stop at its end; as column headings do and a row label never."""
     prose = any(_PROSE.match(p.text.strip()) for p in line) or line[-1].text.rstrip().endswith(".")
-    return periods >= 2 and not prose and _heading_only(line, label_right)
+    return _names_periods(line) and not prose
+
+
+def _period_line(line: Sequence[Piece], label_right: float) -> bool:
+    """A line of column headings naming at least two periods (`_period_headings`)."""
+    return _period_headings(line) and _heading_only(line, label_right)
 
 
 def _heading_only(line: Sequence[Piece], label_right: float) -> bool:

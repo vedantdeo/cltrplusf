@@ -394,10 +394,10 @@ def _block_cells() -> list[Cell]:
     return out
 
 
-def _blocked(tmp_path: Path) -> Table:
+def _blocked(tmp_path: Path, blocks: list[tuple[int, int, str]] = _BLOCKS) -> Table:
     from cltrplusf import filed
 
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _BLOCKS), [1])[1]
+    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", blocks), [1])[1]
     table = read_table(1, (50, 85, 310, 215), _block_cells(), words)
     assert table is not None
     return table
@@ -431,6 +431,23 @@ def test_a_blocks_title_holds_its_rows_its_figure_kept_as_words(tmp_path: Path) 
             ["Promoter", "Public"],
         ),
         (("T",), ["Revenue", "Cost"]),
+    ]
+
+
+@pytest.mark.parametrize(
+    "left",
+    [
+        pytest.param(55, id="set in the label column"),
+        pytest.param(120, id="centred over the columns"),
+    ],
+)
+def test_a_blocks_title_leads_its_block_wherever_it_prints(tmp_path: Path, left: int) -> None:
+    title = (left, 645, "Major shareholders")
+    table = _blocked(tmp_path, [title if t.startswith("B. ") else (x, y, t) for x, y, t in _BLOCKS])
+    assert [(r.label, r.block) for r in table.rows][2:] == [
+        ("Major shareholders", 1),
+        ("Promoter", 1),
+        ("Public", 1),
     ]
 
 

@@ -7,10 +7,11 @@ import pytest
 from cltrplusf.tables.header import (
     block_heads,
     body_line,
+    gutter_floor,
     header_rows,
     headerish,
     label_right,
-    one_phrase,
+    section_row,
 )
 from cltrplusf.tables.model import Piece
 from cltrplusf.tables.rows import Line, read_line, rows_of, wrap
@@ -67,25 +68,127 @@ def test_body_line(line: list[Piece], expected: bool) -> None:
     assert body_line(line, EDGE) is expected
 
 
+def _phrase(*words: tuple[str, float, float]) -> list[Piece]:
+    return [piece(t, left, right) for t, left, right in words]
+
+
+_JUSTIFIED = _phrase(("Sales", 0, 20), ("tax", 29, 41), ("deferral", 50, 82))  # 9-point spaces
+
+
 @pytest.mark.parametrize(
-    ("line", "expected"),
+    ("line", "finding", "set_off", "expected"),
     [
-        pytest.param([piece("Trade", 0, 20), piece("payables", 22, 50)], True, id="one phrase"),
         pytest.param(
-            [piece("21.", 0, 8), piece("Trade", 30, 50), piece("payables", 52, 80)],
+            _phrase(("Trade", 0, 20), ("payables", 22, 50)),
+            "header",
+            False,
+            True,
+            id="one phrase in the label column",
+        ),
+        pytest.param(
+            _phrase(("21.", 0, 8), ("Trade", 30, 50), ("payables", 52, 80)),
+            "header",
+            False,
             True,
             id="a hanging number's tab",
         ),
         pytest.param(
-            [piece("Particulars", 0, 40), piece("2025", 90, 110)],
+            _phrase(("A.", 0, 8), ("I.", 10, 16), ("Demand deposits", 40, 100)),
+            "header",
+            False,
+            True,
+            id="numbering marks printed together, set aside",
+        ),
+        pytest.param(
+            _phrase(("64", 0, 8), ("2", 40, 44), ("resolved", 80, 110)),
+            "header",
+            False,
+            False,
+            id="figures printed apart are no numbering",
+        ),
+        pytest.param(
+            _phrase(("Particulars", 0, 40), ("2025", 90, 110)),
+            "header",
+            False,
             False,
             id="a gap the width of a column",
         ),
-        pytest.param([piece("2025", 90, 110)], False, id="starting right of the label column"),
+        pytest.param(
+            _phrase(("2025", 90, 110)),
+            "header",
+            False,
+            False,
+            id="starting right of the label column",
+        ),
+        pytest.param(
+            _phrase(("Permanent", 90, 130), ("employees", 132, 170)),
+            "header",
+            True,
+            True,
+            id="right of the label column, in a band of its own",
+        ),
+        pytest.param(
+            _phrase(("1", 0, 4), ("234567", 8, 40)),
+            "header",
+            True,
+            False,
+            id="column numbers, even in a band",
+        ),
+        pytest.param(
+            _phrase(("As at 31 March 2026", 0, 45), ("As at 31 March 2025", 50, 95)),
+            "header",
+            False,
+            False,
+            id="period headings",
+        ),
+        pytest.param(
+            _phrase(
+                ("granted", 0, 28),
+                ("from", 30, 45),
+                ("April 2021", 47, 85),
+                ("to", 87, 94),
+                ("March 2026", 96, 135),
+            ),
+            "header",
+            False,
+            True,
+            id="a sentence naming two periods",
+        ),
+        pytest.param(
+            _JUSTIFIED, "header", False, True, id="a justified label, judged in line heights"
+        ),
+        pytest.param(
+            _JUSTIFIED, "columns", False, False, id="a justified label, judged by the gutter floor"
+        ),
+        pytest.param(
+            _phrase(("Other than", 120, 160), ("Permanent", 163, 200)),
+            "columns",
+            False,
+            True,
+            id="anywhere once the header is known",
+        ),
+        pytest.param(_phrase(("2", 200, 204)), "columns", False, True, id="a lone subscript"),
+        pytest.param(
+            _phrase(("2", 0, 4), ("Expansion", 40, 80)),
+            "columns",
+            False,
+            False,
+            id="a serial number printed apart is a column",
+        ),
+        pytest.param(
+            _phrase(("ESOS", 0, 20), ("2022", 22, 40), ("(08-03-2026)", 42, 90)),
+            "columns",
+            False,
+            True,
+            id="two periods, once the header is known",
+        ),
     ],
 )
-def test_one_phrase(line: list[Piece], expected: bool) -> None:
-    assert one_phrase(line, EDGE) is expected
+def test_section_row(line: list[Piece], finding: str, set_off: bool, expected: bool) -> None:
+    if finding == "header":
+        assert section_row(line, EDGE, set_off) is expected
+    else:
+        assert section_row(line, None, floor=gutter_floor([line])) is expected
 
 
 @pytest.mark.parametrize(
@@ -180,6 +283,14 @@ def test_label_right(lines: list[list[Piece]], edge: float | None) -> None:
     assert label_right(lines) == edge, lines
 
 
+def _stacked(lines: list[list[Piece]]) -> list[list[Piece]]:
+    """Lines one under the other, 12 points apart, as a page prints them."""
+    return [
+        [piece(p.text, p.box[0], p.box[2], 12.0 * i, p.bold) for p in line]
+        for i, line in enumerate(lines)
+    ]
+
+
 _TABLE = [
     [piece("(₹ in crore)", 200, 240)],
     [piece("Particulars", 0, 40), piece("2025", 150, 170), piece("2024", 200, 220)],
@@ -194,7 +305,7 @@ _TABLE = [
 
 
 def test_header_rows_stop_at_the_first_value_line_less_its_section_label() -> None:
-    assert header_rows(_TABLE, EDGE) == 2
+    assert header_rows(_stacked(_TABLE), EDGE) == 2
 
 
 def test_header_rows_never_take_a_line_naming_two_periods_for_a_label() -> None:
@@ -204,7 +315,28 @@ def test_header_rows_never_take_a_line_naming_two_periods_for_a_label() -> None:
         [piece("Contribution", 0, 40)],
         [piece("Pension", 0, 30), piece("1,090.08", 150, 170), piece("956.91", 200, 220)],
     ]
-    assert header_rows(lines, EDGE) == 2
+    assert header_rows(_stacked(lines), EDGE) == 2
+
+
+@pytest.mark.parametrize(
+    ("set_off", "expected"),
+    [
+        pytest.param([], 3, id="a centred line, nothing setting it off, stays header"),
+        pytest.param(
+            [False, False, True, False], 2, id="a centred line in a band of its own opens the body"
+        ),
+    ],
+)
+def test_header_rows_take_a_banded_line_for_a_section_wherever_it_prints(
+    set_off: list[bool], expected: int
+) -> None:
+    lines = [
+        [piece("(₹ in crore)", 200, 240)],
+        [piece("Particulars", 0, 40), piece("2025", 150, 170), piece("2024", 200, 220)],
+        [piece("Permanent", 100, 140), piece("employees", 142, 180)],
+        [piece("Male", 0, 20), piece("1,000", 150, 170), piece("900", 205, 220)],
+    ]
+    assert header_rows(_stacked(lines), EDGE, set_off) == expected
 
 
 def test_a_table_printing_no_value_has_no_header_to_find() -> None:

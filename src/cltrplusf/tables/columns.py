@@ -10,7 +10,6 @@ from collections.abc import Iterable, Sequence
 
 from cltrplusf.config import (
     TABLE_COLUMN_BREAK_MIN,
-    TABLE_GUTTER_MIN_CHARS,
     TABLE_GUTTER_SHARE,
     TABLE_HEADER_RANGE_MIN_CHARS,
     TABLE_LABEL_GUTTER_MIN,
@@ -18,7 +17,7 @@ from cltrplusf.config import (
     TABLE_SPAN_VETO_SHARE,
 )
 from cltrplusf.tables.bands import bands, docling_columns, figure
-from cltrplusf.tables.header import value
+from cltrplusf.tables.header import char_width, gutter_floor, section_row, value
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Rule
 from cltrplusf.tables.phrases import spans
 from cltrplusf.tables.states import unit_line
@@ -27,17 +26,6 @@ from cltrplusf.tables.states import unit_line
 def _height(lines: Iterable[Sequence[Piece]]) -> float:
     heights = [p.box[3] - p.box[1] for line in lines for p in line]
     return statistics.median(heights) if heights else 1.0
-
-
-def _char_width(lines: Iterable[Sequence[Piece]]) -> float:
-    """The median printed character's width: each piece's width over its non-space characters."""
-    widths = [
-        (p.box[2] - p.box[0]) / n
-        for line in lines
-        for p in line
-        if (n := len(p.text.replace(" ", "")))
-    ]
-    return statistics.median(widths) if widths else 1.0
 
 
 def _crossings(lines: Sequence[Sequence[Piece]], left: float, right: float) -> int:
@@ -87,17 +75,16 @@ def _figure_gaps(region: Extent, body: Sequence[Sequence[Piece]]) -> list[Extent
 
 
 def _candidates(
-    part: Extent, body: Sequence[Sequence[Piece]], rules: Sequence[Rule]
+    part: Extent, body: Sequence[Sequence[Piece]], rules: Sequence[Rule], join: float
 ) -> list[Extent]:
     """A part's candidate gutters, left to right, overlapping ones as one: body gaps
     `TABLE_GUTTER_MIN_CHARS` character widths or wider, gaps between printed figure columns
     (`_figure_gaps`) of any width, and breaks recurring in row rules (`_breaks`); each crossed by
-    at most `TABLE_GUTTER_SHARE` of the voting body lines, none against the part's edges, and none
-    the part's bound phrases veto (`_vetoed`). A line printing one phrase only (`_one_phrase`: a
-    section header, a lone year, a wrapped label) does not vote: gutters pass through it."""
+    at most `TABLE_GUTTER_SHARE` of the voting body lines (`_voters`), none against the part's
+    edges, and none the part's bound phrases veto (`_vetoed`)."""
     a, b = part
-    wide = TABLE_GUTTER_MIN_CHARS * _char_width(body)
-    body = [line for line in body if not _one_phrase(line, wide)]
+    wide = gutter_floor(body)
+    body = _voters(body, join)
     allowed = int(TABLE_GUTTER_SHARE * len(body))
     found = [g for g in _gaps(body, a, b) if g[1] - g[0] >= wide]
     found += [
@@ -114,10 +101,10 @@ def _candidates(
     return [g for g in merged if not _vetoed(g, inside, bound)]
 
 
-def _one_phrase(line: Sequence[Piece], join: float) -> bool:
-    """Whether a line prints one phrase only: its pieces at most `join` apart."""
-    ordered = sorted(line, key=lambda p: p.box[0])
-    return all(q.box[0] - p.box[2] <= join for p, q in zip(ordered, ordered[1:], strict=False))
+def _voters(body: Sequence[Sequence[Piece]], join: float) -> list[Sequence[Piece]]:
+    """The body lines that can block a column line: all but its section rows (`section_row`), which
+    lines pass through; under a header already found, a section row may print anywhere."""
+    return [line for line in body if not section_row(line, None, floor=join)]
 
 
 def _vetoed(
@@ -222,14 +209,14 @@ def drawn_cuts(
     rules: Sequence[Rule], lines: Sequence[Sequence[Piece]], body: Sequence[Sequence[Piece]]
 ) -> list[float]:
     """Where drawn segments part the body's columns: each strictly inside the table's printed
-    text, cutting no body text within its own height, or, drawn in the header alone, none below it
-    down to the body's foot; one x per gap,
-    lines bounding one gap (`_one_gap`, judged over all they draw, above the body too) cut at its
-    middle."""
+    text, cutting no body line that votes (`_voters`) within its own height, or, drawn in the
+    header alone, none below it down to the body's foot; one x per gap, lines bounding one gap
+    (`_one_gap`, judged over all they draw, above the body too) cut at its middle."""
     left = min(p.box[0] for line in lines for p in line) + TABLE_RULE_JOIN
     right = max(p.box[2] for line in lines for p in line) - TABLE_RULE_JOIN
     top = min(p.box[1] for line in body for p in line)
     bottom = max(p.box[3] for line in body for p in line)
+    voters = _voters(body, gutter_floor(lines))
     drawn = segments(rules, lines)
     kept = sorted(
         (
@@ -237,7 +224,7 @@ def drawn_cuts(
             for s in drawn
             if left < s.at < right
             and not cuts_text(
-                s if s.end > top + TABLE_RULE_JOIN else Rule(False, s.at, s.start, bottom), body
+                s if s.end > top + TABLE_RULE_JOIN else Rule(False, s.at, s.start, bottom), voters
             )
         ),
         key=lambda s: s.at,
@@ -279,12 +266,13 @@ def _formalised(
     body: Sequence[Sequence[Piece]],
     head: Sequence[Sequence[Piece]],
     rules: Sequence[Rule],
+    join: float,
 ) -> list[float]:
     """A part's candidate gutters (`_candidates`) made column lines, left to right: at each one's
     middle in a table with no header, else where the header lets a line through (`_cut`)."""
-    least = TABLE_HEADER_RANGE_MIN_CHARS * _char_width(body)
+    least = TABLE_HEADER_RANGE_MIN_CHARS * char_width(body)
     out: list[float] = []
-    for gap in _candidates(part, body, rules):
+    for gap in _candidates(part, body, rules, join):
         x = (gap[0] + gap[1]) / 2 if not head else _cut(gap, part, head, rules, least)
         if x is not None:
             out.append(x)
@@ -367,11 +355,12 @@ def detect(
         return [(left, right)] if flat else [(left, label_right), (label_right, right)]
     head = lines[:header]
     drawn = drawn_cuts(rules, lines, body)
+    join = gutter_floor(lines)
     edges = [left, *drawn, right]
     made = [
         x
         for a, b in zip(edges, edges[1:], strict=False)
-        for x in _formalised((a, b), body, head, rules)
+        for x in _formalised((a, b), body, head, rules, join)
     ]
     cuts = sorted({*drawn, *made})
     if flat:

@@ -312,6 +312,40 @@ def test_drawn_cuts(rules: list[Rule], expected: list[float]) -> None:
     assert drawn_cuts(rules, lines, lines[1:]) == expected
 
 
+@pytest.mark.parametrize(
+    ("crossing", "rules", "expected"),
+    [
+        pytest.param(
+            [_p("Other than", 150, 190, top=100), _p("Permanent", 193, 230, top=100)],
+            [_v(185, 0, 12)],
+            [185],
+            id="a line drawn in the header alone passes a section row below it",
+        ),
+        pytest.param(
+            [_p("Other than", 150, 190, top=100), _p("Permanent", 193, 230, top=100)],
+            [_v(185, 0, 110)],
+            [185],
+            id="a line drawn through the body passes a section row",
+        ),
+        pytest.param(
+            [_p("Total", 50, 90, top=100), _p("carried over", 150, 230, top=100)],
+            [_v(185, 0, 12)],
+            [],
+            id="a line drawn in the header alone that a row of two phrases crosses is no cut",
+        ),
+    ],
+)
+def test_drawn_cuts_pass_section_rows(
+    crossing: list[Piece], rules: list[Rule], expected: list[float]
+) -> None:
+    lines = [
+        [_p("Particulars", 50, 100, top=0), _p("Note", 160, 175, top=0)],
+        *[[_p("Item", 50, 90, top=20 * k), _p("1,234", 125, 150, top=20 * k)] for k in range(1, 5)],
+        crossing,
+    ]
+    assert drawn_cuts(rules, lines, lines[1:]) == expected
+
+
 _FIGURES = [
     [
         _p("Item", 50, 90, top=20 * k),
@@ -461,6 +495,33 @@ def _tight() -> list[list[Piece]]:
             ],
             [110, 172.5],
             id="section headers across a gutter let it through",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("2", 50, 55, top=t), _p("Expansion carried over", 120, 210, top=t)]
+                    for t in (300, 320)
+                ],
+            ],
+            [110],
+            id="a serial number printed apart from its label is a phrase: the line votes",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _p("2024", 200, 220)]],
+            [
+                *_FIGURES,
+                *[
+                    [_p("carried", 120, 160, top=t), _p("over", 174, 210, top=t)]
+                    for t in (300, 320)
+                ],
+                *[
+                    [_p("brought", 120, 180, top=t), _p("in", 194, 210, top=t)] for t in (340, 360)
+                ],  # each pair's gap under the other's words
+            ],
+            [110],
+            id="words wider apart than the gutter floor are two phrases: the line votes",
         ),
         pytest.param(
             [[_p("2025", 130, 150), _p("2024", 200, 220)]],
