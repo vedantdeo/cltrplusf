@@ -132,6 +132,7 @@ TABLE_GAP_SLACK = 1.5  # points: a drawn line this far past a gap's text still l
 TABLE_EXIT_LINE_SHADED = 4.0  # header to body: a drawn line where the shading changes
 TABLE_EXIT_LINE_FONT = 4.0  # header to body: a drawn line under header-styled text
 TABLE_EXIT_SECTION = 3.0  # header to body: a section row after the last column heading
+TABLE_SPLIT_VALUE_COST = 0.5  # header to body: each unlabelled header-styled value row kept
 TABLE_EXIT_LINE = 2.0  # header to body: a drawn line, in a table printing in one style only
 TABLE_STATE_STEPS = 200  # edges the search tries per table before giving up
 TABLE_INHERIT_ALIGN = 3.0  # points: a table's value columns line up under another's

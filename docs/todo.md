@@ -228,9 +228,16 @@ is its ranked list).
     - Value detection with drawn lines: a figure in its own drawn cell is a value (Tata FY24 p323),
       but a heading split across cells (Sun Pharma FY26 p301) or a footnote mark ("(3)", Infosys
       FY26 p290, Wipro FY24 p271) is not. Needs a guard before `value_row` takes walls.
-    - A value row in the header's style above more header lines (Bajaj FY26 p349's "10% | 10%"
-      over "Increase/decrease"): 641 verify tables print their first value row in a non-body
-      style, most of them likely bold first rows; sample before any rule.
+    - A value row in the header's style above more header lines (Bajaj FY26 p349's "10% | 10%"):
+      done 2026-12-03 (`states.heading_value`, a signal in the header search). Of the 720 verify
+      tables printing their first value row in another style, 646 are labelled bold body rows.
     - Staggered heading lines that each overlap the next (Wipro FY24 p271) pull the first value
       row up through the whole header (`first_value`'s overlap walk).
+54. **Tables printed level on a page turned upright** (Vedant, 2026-12-03, next after the header
+    search): `upright` turns a page by the angle most of its characters print at, so on a page
+    holding a sideways table and a level one the level table is laid on its side (Power Grid FY26
+    p325 #1, 1,091 level characters to 2,069 sideways). 314 pages are turned across verify and
+    holdout; 26 keep at least 10% of their characters at the other orientation, 16 at least 20%
+    (Power Grid FY24–26 mostly; Reliance FY25 p106, FY26 p146; Sun Pharma FY26 p7). Each table
+    should be read in the turn where its own characters are level, Docling's parse included.
 

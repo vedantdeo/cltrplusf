@@ -5,15 +5,19 @@ from __future__ import annotations
 
 import pytest
 
+from cltrplusf.config import TABLE_EXIT_LINE_FONT, TABLE_SPLIT_VALUE_COST
 from cltrplusf.tables import states
 from cltrplusf.tables.header import header_rows
 from cltrplusf.tables.model import Box, Piece, Rule, Style
 from cltrplusf.tables.states import (
+    TEXT_RULE,
     Evidence,
+    Exit,
     Trace,
     body_columns,
     header_extent,
     line_style,
+    refused,
     shaded_lines,
     title_in,
     unit_line,
@@ -375,3 +379,105 @@ def test_the_body_columns_begin_at_a_drawn_line(rules: list[Rule]) -> None:
 def test_a_title_never_crosses_a_drawn_line(rules: list[Rule]) -> None:
     lines = _lines(_rows([([("Notes", 120.0), ("to", 156.0)], PLAIN), (VALUES, PLAIN)]))
     assert (title_in(lines, EDGE, 1, rules) is None) is bool(rules)
+
+
+_HEADING = [([("Particulars", 10.0), ("2025", 200.0)], BOLD)]
+_BODY = [(VALUES, PLAIN)] * 3  # a body printed plain
+# a body of figures inside phrases: no value row among them
+_WORDY = [([("Grounds", 10.0), ("Of", 200.0), ("6,", 214.0), ("number", 228.0)], PLAIN)] * 3
+
+
+@pytest.mark.parametrize(
+    ("spec", "at", "why", "expected"),
+    [
+        pytest.param(
+            _HEADING + [(VALUES, PLAIN)], 1, "line", None, id="a header reaching the columns"
+        ),
+        pytest.param(
+            [([("Note 5", 10.0)], BOLD), (VALUES, PLAIN)],
+            1,
+            "line",
+            "the header does not reach the body's columns",
+            id="a header not reaching the columns",
+        ),
+        pytest.param(
+            [([("Note 5", 10.0)], BOLD), (VALUES, PLAIN)],
+            1,
+            TEXT_RULE,
+            "the header does not reach the body's columns",
+            id="the text rule answers to the columns too",
+        ),
+        pytest.param(
+            _HEADING + [(UNIT, BOLD), (VALUES, PLAIN)],
+            1,
+            "line",
+            "the body opens on a unit line",
+            id="an exit onto a unit line",
+        ),
+        pytest.param(
+            _HEADING + [(UNIT, BOLD), (VALUES, PLAIN)],
+            1,
+            TEXT_RULE,
+            None,
+            id="the text rule, the last resort, may open on a unit line",
+        ),
+    ],
+)
+def test_refused(
+    spec: list[tuple[list[tuple[str, float]], Style]], at: int, why: str, expected: str | None
+) -> None:
+    lines = _lines(_rows(spec))
+    e = Evidence.of(lines, EDGE, [], [])
+    assert refused(e, Exit(at, "rows", 0.0, why), 0, []) == expected
+
+
+def test_a_refused_split_backs_up_to_the_next() -> None:
+    lines = _lines(_rows([*_HEADING, ([("(₹ in crore)", 10.0)], BOLD), (VALUES, PLAIN)]))
+    trace = Trace()
+    assert header_extent(lines, EDGE, [_gap(1), _gap(2)], [], trace) == 2, trace
+    assert [w for _, w in trace.tried] == ["refused: the body opens on a unit line", "kept"]
+
+
+@pytest.mark.parametrize(
+    ("spec", "rules", "expected", "kept"),
+    [
+        pytest.param(
+            [*_HEADING, ([("10%", 200.0)], BOLD), *_BODY],
+            [_gap(2)],
+            2,
+            1,
+            id="a value row printed as a heading stays in the header, at a cost",
+        ),
+        pytest.param(
+            [*_HEADING, ([("10%", 200.0)], BOLD), *_WORDY],
+            [_gap(1)],
+            1,
+            0,
+            id="the only value row opens the body, however it prints",
+        ),
+        pytest.param(
+            [*_HEADING, ([("Revenue", 10.0), ("1,000", 200.0)], BOLD), *_BODY],
+            [_gap(1)],
+            1,
+            0,
+            id="a labelled value row in bold opens the body",
+        ),
+        pytest.param(
+            [*_HEADING, ([("10%", 200.0)], PLAIN), *_BODY],
+            [_gap(1)],
+            1,
+            0,
+            id="an unlabelled value row in the body's style opens the body",
+        ),
+    ],
+)
+def test_value_rows_printed_as_headings(
+    spec: list[tuple[list[tuple[str, float]], Style]],
+    rules: list[Rule],
+    expected: int,
+    kept: int,
+) -> None:
+    trace = Trace()
+    assert header_extent(_lines(_rows(spec)), EDGE, rules, [], trace) == expected, trace
+    chosen = next(x for x, w in trace.tried if w == "kept")
+    assert chosen.score == TABLE_EXIT_LINE_FONT - TABLE_SPLIT_VALUE_COST * kept, trace

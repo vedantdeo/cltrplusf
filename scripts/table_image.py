@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from pathlib import Path
 
-import pypdfium2 as pdfium
 import table_eval as te
 from PIL import Image, ImageDraw, ImageFont
 
+from cltrplusf import filed
 from cltrplusf.tables.columns import segments
 from cltrplusf.tables.header import gutter_floor, section_row
 from cltrplusf.tables.model import Extent, Rule, Table
@@ -33,9 +34,10 @@ def inked(x: float, drawn: Sequence[Rule]) -> list[Extent]:
     return sorted((s.start, s.end) for s in drawn if abs(s.at - x) <= INK_NEAR)
 
 
-def draw(table: Table, pdf_path: str, out: str) -> None:
-    """Render `table`'s page area from `pdf_path` with its cuts, drawn lines and section rows."""
-    page = pdfium.PdfDocument(pdf_path)[table.page - 1].render(scale=SCALE).to_pil()
+def draw(table: Table, pdf_path: Path, out: str) -> None:
+    """Render `table`'s page area from `pdf_path`, opened as the reader opens it (sideways pages
+    upright, `filed._opened`), with its cuts, drawn lines and section rows."""
+    page = filed._opened(pdf_path)[table.page - 1].render(scale=SCALE).to_pil()
     image = page.convert("RGB")
     pen = ImageDraw.Draw(image, "RGBA")
     pieces = [p for line in table.lines for p in line]
@@ -86,16 +88,16 @@ def main() -> None:
     args = parser.parse_args()
     te.use(args.set)
     name, page, k = args.table.split(":")
-    filed = next(
+    name_in_set = next(
         n
         for n in sorted(p.relative_to(te.VERIFY).as_posix() for p in te.VERIFY.rglob(f"{name}.pdf"))
     )
-    found = te.doc_inputs(filed) or []
+    found = te.doc_inputs(name_in_set) or []
     inputs = next(i for i in found if i.key[1:] == (int(page), int(k)))
     table = te.read(inputs)
     if table is None:
         raise SystemExit(f"{args.table}: no table read")
-    draw(table, str(te.VERIFY / filed), args.out)
+    draw(table, te.VERIFY / name_in_set, args.out)
     print(args.out)
 
 
