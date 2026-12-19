@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import tables
+from cltrplusf import tables, upright
 from cltrplusf.chunk import Document, Inventory, by_element
 from cltrplusf.corpus import assembled, elements_of
 from cltrplusf.hits import Hit
@@ -322,3 +322,27 @@ def test_an_empty_heading_is_a_section_with_its_blocks_years(report: Report) -> 
     empty = found["Unsecured:"]
     assert (empty.index, empty.rows, empty.years) == ("2", (), ("2023", "2022"))
     assert empty.key == "15. Borrowings › Unsecured: · 2023, 2022"
+
+
+def test_a_twins_table_pairs_at_the_page_it_prints_on(
+    report: Report, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def grid(first: str) -> Grid:
+        return Grid(
+            rows=((first, "2025", "2024"), *_ROWS[1:]), header_rows=1, box=(50, 580, 300, 712)
+        )
+
+    parsed = docling([[grid("On page 1")], [grid("On page 2")], [grid("On the twin of page 1")]])
+    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    document = assembled(
+        "R-FY25", upright.on_printed(elements_of(parsed), report.path), source=str(report.path)
+    )
+    [first] = tables.read_tables(report.path, report.parsed)
+    readings = [replace(first, page=p) for p in (1, 1, 2)]  # in the order they print in
+    pairs, skipped = paired(document, parsed, readings)
+    assert skipped == 0
+    assert [table.rows[0][0] for table, _ in pairs] == [
+        "On page 1",
+        "On the twin of page 1",
+        "On page 2",
+    ]

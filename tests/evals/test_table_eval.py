@@ -1,4 +1,4 @@
-"""`scripts/table_eval.py`: a full run's inputs kept per document, and its documents read in
+"""`scripts/te.py`: a full run's inputs kept per document, and its documents read in
 worker processes into one run."""
 
 from __future__ import annotations
@@ -11,6 +11,9 @@ from typing import cast
 import pytest
 import table_eval as te
 from samples import COUNTS, Inputs, Record, read_run
+
+from cltrplusf import filed, upright
+from cltrplusf.testing import Grid, docling
 
 
 def _inputs(name: str, pages: tuple[int, ...]) -> list[Inputs]:
@@ -125,3 +128,37 @@ def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
     monkeypatch.setattr(te, "doc_inputs", lambda name: None)
     with pytest.raises(LookupError):
         te.labelled()
+
+
+@pytest.mark.parametrize(
+    ("pages", "keys"),
+    [
+        pytest.param(
+            None, [1, 1, 2], id="a twin's table keyed on the page it prints on, after its own"
+        ),
+        pytest.param({1}, [1, 1], id="asking for a printed page brings its twin's tables too"),
+    ],
+)
+def test_inputs_on_keys_a_twins_tables_by_their_printed_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pages: set[int] | None, keys: list[int]
+) -> None:
+    (tmp_path / "r.pdf").write_bytes(b"%PDF")
+    monkeypatch.setattr(te, "VERIFY", tmp_path)
+    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    for reader in ("read_glyphs", "read_rules", "read_fills"):
+        monkeypatch.setattr(te, reader, lambda p, wanted: {})
+    monkeypatch.setattr(filed, "read_words", lambda p, wanted: {})
+    grid = Grid(
+        rows=(("Particulars", "2025"), ("Sales", "10")), header_rows=1, box=(50, 600, 300, 700)
+    )
+    found = list(te.inputs_on("r.pdf", pages, docling([[grid], [grid], [grid]])))
+    assert [i.key[1] for i in found] == keys
+    assert [i.key[2] for i in found][:2] == [0, 1], "a twin's table counted after its page's own"
+
+
+def test_the_inputs_fingerprint_moves_with_the_placing_rules(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    before = te.inputs_fingerprint()
+    monkeypatch.setattr(upright, "_PLACING_FINGERPRINT", "another placing rule")
+    assert te.inputs_fingerprint() != before

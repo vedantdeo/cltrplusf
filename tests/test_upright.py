@@ -6,9 +6,13 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 import pytest
+from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
+from docling_core.types.doc.common.reference import ProvenanceItem
+from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.labels import DocItemLabel
 
-from cltrplusf import upright
-from cltrplusf.testing import printed_pdf
+from cltrplusf import corpus, filed, upright
+from cltrplusf.testing import docling, printed_pdf
 
 _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in range(6)]
 
@@ -90,3 +94,163 @@ def test_the_key_moves_with_the_pre_parse_fingerprint(
     monkeypatch.setattr(upright, "_FINGERPRINT", "another rule or copy")
     assert upright.key(path) != before
     assert upright.key(flat) == plain, "a PDF with nothing to turn keeps its key"
+
+
+_LEVEL = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
+_SIDEWAYS = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
+
+
+def _mixed(tmp_path: Path, level: list[tuple[float, float, str]] = _LEVEL) -> Path:
+    """A page printing a few lines level and more sideways: turned, the level ones read twice."""
+    return printed_pdf(tmp_path / "m.pdf", level, turned=_SIDEWAYS)
+
+
+def _region(path: Path, page: int, marks: tuple[str, ...]) -> tuple[float, float, float, float]:
+    """The box, on a page of the copy as displayed, round the words holding any of `marks`."""
+    boxes = [
+        b for text, b, _ in filed.read_words(path, [page])[page] if any(m in text for m in marks)
+    ]
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
+
+
+@pytest.mark.parametrize(
+    ("level", "twins"),
+    [
+        pytest.param(_LEVEL, [0], id="a quarter of its characters still level: twinned"),
+        pytest.param(_LEVEL[:1], [], id="a running head's worth level: not"),
+    ],
+)
+def test_twins_of(tmp_path: Path, level: list[tuple[float, float, str]], twins: list[int]) -> None:
+    path = _mixed(tmp_path, level)
+    assert upright.twins_of(path, upright.turns_of(path)) == twins
+
+
+def test_a_twinned_page_is_appended_as_printed(tmp_path: Path) -> None:
+    path = _mixed(tmp_path)
+    pdf = pdfium.PdfDocument(str(upright.upright(path)))
+    assert len(pdf) == 2
+    assert pdf[0].get_rotation() == upright.turns(path)[0], "the page itself is turned"
+    assert pdf[1].get_rotation() == 0, "its twin is as printed"
+    assert upright.printed_pages(path) == {2: 1}
+
+
+@pytest.mark.parametrize(
+    ("fingerprint", "parse_moves"),
+    [
+        pytest.param("_COPY_FINGERPRINT", True, id="the copy's rules: every cache moves"),
+        pytest.param("_PLACING_FINGERPRINT", False, id="the placing rules: the parse stays"),
+    ],
+)
+def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fingerprint: str, parse_moves: bool
+) -> None:
+    mixed = _mixed(tmp_path)
+    turned = printed_pdf(tmp_path / "t.pdf", _LINES, angle=90)
+
+    def names() -> dict[str, str]:
+        return {
+            "parse": corpus.parse_file(mixed, "m").name,
+            "words": filed.words_file(mixed, "m").name,
+            "rendered": corpus.cache_file(mixed, "m").name,
+            "lines": filed.lines_file(mixed, "m").name,
+            "untwinned": upright.reading_key(turned),
+        }
+
+    before = names()
+    monkeypatch.setattr(upright, fingerprint, "another rule")
+    after = names()
+    moved = {name for name in before if before[name] != after[name]}
+    built_on_parse = {"parse", "words"} if parse_moves else set()
+    assert moved == built_on_parse | {"rendered", "lines"}, moved
+    assert upright.reading_key(turned) == upright.key(turned), "no twin, nothing placed"
+
+
+@pytest.mark.parametrize(
+    ("page", "marks", "share"),
+    [
+        pytest.param(1, ("Income",), 1.0, id="sideways lines, read on the turned page"),
+        pytest.param(1, ("Revenue",), 0.0, id="level lines, read on the turned page"),
+        pytest.param(2, ("Revenue",), 1.0, id="level lines, read on the twin"),
+        pytest.param(2, ("Income",), 0.0, id="sideways lines, read on the twin"),
+    ],
+)
+def test_level_share(tmp_path: Path, page: int, marks: tuple[str, ...], share: float) -> None:
+    path = _mixed(tmp_path)
+    copy = pdfium.PdfDocument(str(upright.upright(path)))
+    assert upright.level_share(copy[page - 1], _region(path, page, marks)) == share
+
+
+def test_no_character_inside_a_box_is_no_share(tmp_path: Path) -> None:
+    path = _mixed(tmp_path)
+    copy = pdfium.PdfDocument(str(upright.upright(path)))
+    assert upright.level_share(copy[1], (0.0, 0.0, 5.0, 5.0)) is None
+
+
+def _document(
+    path: Path, items: list[tuple[str, int, tuple[float, float, float, float]]]
+) -> DoclingDocument:
+    document = DoclingDocument(name="m")
+    for number in (1, 2):
+        document.add_page(page_no=number, size=Size(width=792, height=792))
+    for text, number, (left, top, right, bottom) in items:
+        box = BoundingBox(l=left, t=top, r=right, b=bottom, coord_origin=CoordOrigin.TOPLEFT)
+        prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))
+        document.add_text(label=DocItemLabel.TEXT, text=text, prov=prov)
+    return document
+
+
+def test_levelled_keeps_each_item_from_the_copy_it_reads_level_in(tmp_path: Path) -> None:
+    path = _mixed(tmp_path)
+    document = _document(
+        path,
+        [
+            ("level lines, turned page", 1, _region(path, 1, ("Revenue",))),
+            ("sideways lines, turned page", 1, _region(path, 1, ("Income",))),
+            ("level lines, twin", 2, _region(path, 2, ("Revenue",))),
+            ("sideways lines, twin", 2, _region(path, 2, ("Income",))),
+            ("nothing printed, turned page", 1, (0.0, 0.0, 5.0, 5.0)),
+            ("nothing printed, twin", 2, (0.0, 0.0, 5.0, 5.0)),
+        ],
+    )
+    kept = [t.text for t in upright.levelled(document, path).texts]
+    assert kept == [
+        "sideways lines, turned page",
+        "level lines, twin",
+        "nothing printed, turned page",
+    ]
+
+
+def test_levelled_leaves_a_pdf_with_no_twin_alone(tmp_path: Path) -> None:
+    path = printed_pdf(tmp_path / "t.pdf", _LINES, angle=90)
+    document = _document(path, [("anything", 1, (0.0, 0.0, 5.0, 5.0))])
+    assert [t.text for t in upright.levelled(document, path).texts] == ["anything"]
+
+
+@pytest.mark.parametrize("on_disk", [True, False], ids=["a twinned PDF", "no PDF at the path"])
+def test_on_printed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, on_disk: bool) -> None:
+    path = tmp_path / "p.pdf"
+    if on_disk:
+        path.write_bytes(b"%PDF")
+    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    pages = [["a"], ["b"], ["c"]]
+    expected = [["a", "c"], ["b"]] if on_disk else pages
+    assert upright.on_printed(pages, path) == expected
+
+
+def test_printed_order_puts_a_twins_items_after_its_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "p.pdf"
+    path.write_bytes(b"%PDF")
+    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    texts = docling([["on page 1"], ["on page 2"], ["on the twin of page 1"]]).texts
+    assert [t.text for t in upright.printed_order(texts, path)] == [
+        "on page 1",
+        "on the twin of page 1",
+        "on page 2",
+    ]

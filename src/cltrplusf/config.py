@@ -98,6 +98,7 @@ PAGE_SEPARATOR = "\n\n"
 DOCLING_OCR = False
 UPRIGHT_MIN_CHARS = 50  # a page printing fewer characters is never turned
 UPRIGHT_SHARE = 0.5  # a page is turned when more of its characters than this sit sideways
+UPRIGHT_TWIN_SHARE = 0.25  # a turned page still printing this share level is read twice
 
 DOCLING_DEVICE = "auto"
 

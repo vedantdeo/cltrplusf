@@ -13,8 +13,9 @@ from pathlib import Path
 
 import table_eval as te
 from PIL import Image, ImageDraw, ImageFont
+from samples import Inputs
 
-from cltrplusf import filed
+from cltrplusf import filed, upright
 from cltrplusf.tables.columns import segments
 from cltrplusf.tables.header import gutter_floor, section_row
 from cltrplusf.tables.model import Extent, Rule, Table
@@ -34,10 +35,21 @@ def inked(x: float, drawn: Sequence[Rule]) -> list[Extent]:
     return sorted((s.start, s.end) for s in drawn if abs(s.at - x) <= INK_NEAR)
 
 
-def draw(table: Table, pdf_path: Path, out: str) -> None:
-    """Render `table`'s page area from `pdf_path`, opened as the reader opens it (sideways pages
-    upright, `filed._opened`), with its cuts, drawn lines and section rows."""
-    page = filed._opened(pdf_path)[table.page - 1].render(scale=SCALE).to_pil()
+def read_on(inputs: Inputs, pdf_path: Path) -> int:
+    """The page of the reader's copy a table was read on: its printed page, or that page's twin
+    when the twin's words are the ones it was read from (`upright.printed_pages`)."""
+    page = inputs.key[1]
+    twins = [t for t, p in upright.printed_pages(pdf_path).items() if p == page]
+    for candidate in twins:
+        if tuple(filed.read_words(pdf_path, [candidate]).get(candidate, [])) == inputs.words:
+            return candidate
+    return page
+
+
+def draw(table: Table, pdf_path: Path, out: str, page_no: int) -> None:
+    """Render `table`'s area of page `page_no` of the reader's copy of `pdf_path` (sideways pages
+    upright, twins appended, `filed._opened`), with its cuts, drawn lines and section rows."""
+    page = filed._opened(pdf_path)[page_no - 1].render(scale=SCALE).to_pil()
     image = page.convert("RGB")
     pen = ImageDraw.Draw(image, "RGBA")
     pieces = [p for line in table.lines for p in line]
@@ -97,7 +109,7 @@ def main() -> None:
     table = te.read(inputs)
     if table is None:
         raise SystemExit(f"{args.table}: no table read")
-    draw(table, te.VERIFY / name_in_set, args.out)
+    draw(table, te.VERIFY / name_in_set, args.out, read_on(inputs, te.VERIFY / name_in_set))
     print(args.out)
 
 

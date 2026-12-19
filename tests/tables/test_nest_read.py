@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf import filed, upright
 from cltrplusf.tables import Cell, Row, keys, read_table, read_tables, sections
+from cltrplusf.tables import read as reading
 from cltrplusf.tables.model import Kind, Piece, Rule, Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
 from cltrplusf.tables.read import _lead
@@ -596,3 +598,32 @@ def test_a_blocks_title_never_crosses_a_drawn_line(rules: list[Rule]) -> None:
         [Piece("As at", (200, 14, 230, 24)), Piece("As at", (250, 14, 280, 24))],
     ]
     assert _lead(lines, 6.0, 0, 1, rules) == len(rules)
+
+
+def test_read_tables_reports_a_twins_table_on_the_page_it_prints_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
+    grid = Grid(rows=(("Particulars", "2025", "2024"),), header_rows=1, box=(50, 600, 300, 712))
+    monkeypatch.setattr(upright, "printed_pages", lambda p: {1: 7})
+    [table] = read_tables(path, docling([[grid]]))
+    assert table.page == 7
+
+
+def test_read_items_reads_a_twins_table_after_its_pages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
+    grid = Grid(rows=(("Particulars", "2025", "2024"),), header_rows=1, box=(50, 600, 300, 712))
+    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    for name in ("read_glyphs", "read_rules", "read_fills"):
+        monkeypatch.setattr(reading, name, lambda p, pages: {})
+    monkeypatch.setattr(filed, "read_words", lambda p, pages: {})
+    called: list[int] = []
+
+    def table(page: int, *rest: object, **named: object) -> None:
+        called.append(page)
+
+    monkeypatch.setattr(reading, "read_table", table)
+    reading.read_items(path, docling([[grid], [grid], [grid]]))
+    assert called == [1, 3, 2]

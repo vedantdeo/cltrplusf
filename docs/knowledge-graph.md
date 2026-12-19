@@ -10,7 +10,7 @@ before reading the tree.
 | `config` | every setting: chunk budgets, models, ranking depths, Docling options, re-rowing gaps | nothing |
 | `printed` | a printed cell as a number (`number`, `is_figure`, `figure_row`) | nothing |
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
-| `upright` | the pre-parse: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy Docling reads (`turns_of`, `preparse`, `upright`); `key` marks a turned PDF's cache key; not cached, held per process | `config` |
+| `upright` | the pre-parse: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy Docling reads (`turns_of`, `preparse`, `upright`); a turned page still printing `UPRIGHT_TWIN_SHARE` level gets a twin appended as printed (`twins_of`, `printed_pages`), each item kept from the copy where most of its characters print level (`levelled`) and a twin's items laid on its printed page (`on_printed`, `printed_order`); `key` marks a turned PDF's cache key, from what decides the copy only; `reading_key` adds the placing rules (`placing_fingerprint`) for caches built from the placed reading; not cached, held per process | `config` |
 | `corpus` | Docling conversion and its cache, keyed by `upright.key` (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
 | `line_rows` | a PDF page's words as displayed; Docling's tables re-rowed by printed line | `config`, `printed` |
 | `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
@@ -50,6 +50,12 @@ before reading the tree.
   and cached parse; one with sideways pages gets a turned key and is parsed again
   (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from the run's
   progress file, `scripts/progress.py`).
+- A page appears once downstream: a twin's items carry their printed page number, so chunks,
+  sections, tables and eval labels never see an appended page (`scripts/twin_audit.py` checks
+  every twinned page's characters: none never read, lost, or kept from both copies).
+- A twinned PDF's Docling parse and words are keyed by the copy alone (`upright.key`); its
+  rendered document, lines and eval inputs also by the placing rules (`upright.reading_key`), so
+  changing which items are kept or where they go never forces a re-parse.
 - A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
   reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
   (`--sample`, seconds) against the latest full run.
