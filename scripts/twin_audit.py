@@ -123,8 +123,9 @@ def audit_page(
         chars = _chars(printed)
         lost, twice, missed = [], [], []
         for char, x, y in chars:
-            anywhere = sum(_inside(x, y, p.box) for p in placed)
-            holders = [p for p in placed if p.kept and _inside(x, y, p.box)]
+            texts = [p for p in placed if p.label != "picture"]  # its text is its children's
+            anywhere = sum(_inside(x, y, p.box) for p in texts)
+            holders = [p for p in texts if p.kept and _inside(x, y, p.box)]
             held = len(holders)
             copies = {p.copy for p in holders}  # one copy nests items (a caption in its table)
             if not anywhere:

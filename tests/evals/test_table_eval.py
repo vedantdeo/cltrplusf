@@ -162,3 +162,18 @@ def test_the_inputs_fingerprint_moves_with_the_placing_rules(
     before = te.inputs_fingerprint()
     monkeypatch.setattr(upright, "_PLACING_FINGERPRINT", "another placing rule")
     assert te.inputs_fingerprint() != before
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        pytest.param("_COPY_FINGERPRINT", id="which pages get a twin"),
+        pytest.param("_PLACING_FINGERPRINT", id="which items are kept and where"),
+    ],
+)
+def test_a_full_runs_stamp_moves_with_the_twin_rules(
+    monkeypatch: pytest.MonkeyPatch, rule: str
+) -> None:
+    before = te.run_fingerprint()
+    monkeypatch.setattr(upright, rule, "another rule")
+    assert te.run_fingerprint() != before

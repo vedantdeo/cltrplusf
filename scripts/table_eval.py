@@ -484,11 +484,13 @@ def make_sample(sample: str, metric: str, n: int) -> None:
 
 
 def run_fingerprint() -> str:
-    """What a full run scores: the tables reading, the pre-parse, parse and words beneath, and the
-    eval code that scores it."""
+    """What a full run scores: the tables reading, the pre-parse and its twins, parse and words
+    beneath, and the eval code that scores it."""
     parts = (
         reading_fingerprint(),
         upright.fingerprint(),
+        upright.copy_fingerprint(),
+        upright.placing_fingerprint(),
         corpus.parse_fingerprint(),
         eval_fingerprint(),
     )

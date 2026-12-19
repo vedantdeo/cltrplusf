@@ -9,6 +9,7 @@ import pytest
 from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
 from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.items.node import NodeItem
 from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import corpus, filed, upright
@@ -223,6 +224,60 @@ def test_levelled_keeps_each_item_from_the_copy_it_reads_level_in(tmp_path: Path
         "level lines, twin",
         "nothing printed, turned page",
     ]
+
+
+_LEVEL_TEXT = ("Revenue",)
+_SIDEWAYS_TEXT = ("Income",)
+
+
+@pytest.mark.parametrize(
+    ("holder", "prints", "depth", "held", "kept"),
+    [
+        pytest.param("picture", None, 1, _LEVEL_TEXT, True, id="a picture holding level text"),
+        pytest.param("picture", None, 1, _SIDEWAYS_TEXT, False, id="one holding sideways text"),
+        pytest.param("picture", None, 1, None, False, id="a picture holding nothing"),
+        pytest.param("picture", None, 2, _LEVEL_TEXT, True, id="nested pictures, level text"),
+        pytest.param("picture", None, 2, None, False, id="a picture holding an empty one"),
+        pytest.param(
+            "picture", _SIDEWAYS_TEXT, 1, _LEVEL_TEXT, True, id="a sideways chart, level title"
+        ),
+        pytest.param("picture", _SIDEWAYS_TEXT, 1, None, False, id="a sideways chart alone"),
+        pytest.param(
+            "text", _SIDEWAYS_TEXT, 1, _LEVEL_TEXT, False, id="sideways text holding level text"
+        ),
+    ],
+)
+def test_on_the_twin_a_picture_or_blank_stays_while_it_holds_an_item_kept_there(
+    tmp_path: Path,
+    holder: str,
+    prints: tuple[str, ...] | None,
+    depth: int,
+    held: tuple[str, ...] | None,
+    kept: bool,
+) -> None:
+    path = _mixed(tmp_path)
+    document = _document(path, [])
+
+    def prov(marks: tuple[str, ...] | None) -> ProvenanceItem:
+        left, top, right, bottom = _region(path, 2, marks) if marks else (0.0, 0.0, 5.0, 5.0)
+        box = BoundingBox(l=left, t=top, r=right, b=bottom, coord_origin=CoordOrigin.TOPLEFT)
+        return ProvenanceItem(page_no=2, bbox=box, charspan=(0, 0))
+
+    parent: NodeItem | None = None
+    for _ in range(depth):
+        if holder == "picture":
+            parent = document.add_picture(prov=prov(prints), parent=parent)
+        else:
+            parent = document.add_text(
+                DocItemLabel.TEXT, "holder", prov=prov(prints), parent=parent
+            )
+    if held:
+        document.add_text(DocItemLabel.TEXT, "held", prov=prov(held), parent=parent)
+    result = upright.levelled(document, path)
+    survivors = [t.text for t in result.texts] + ["picture"] * len(result.pictures)
+    expected = (["holder"] * depth if holder == "text" else []) + ["held"]
+    expected += ["picture"] * depth if holder == "picture" else []
+    assert survivors == (expected if kept else []), survivors
 
 
 def test_levelled_leaves_a_pdf_with_no_twin_alone(tmp_path: Path) -> None:

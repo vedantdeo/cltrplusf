@@ -252,7 +252,19 @@ is its ranked list).
       the sideways half on the right (Power Grid FY26 p325) note 55 lands before notes 53 and 54,
       so a chunk can take the wrong heading. Next: the twin's Docling order as the backbone, the
       turned copy's items placed where the twin's dropped items covering them sat.
-    - **A caption lost with its picture**: Power Grid FY25 p192's signature block (57 characters)
-      is the caption of a text-less picture on the twin; `levelled` drops the picture and its
-      caption with it.
+    - **Text lost with its picture**: done 2026-12-19. Deleting a dropped picture deletes what it
+      holds, so level text inside a picture dropped on the twin was kept in neither copy: Power
+      Grid FY25 p192's signature block (57 characters, the caption of a text-less picture) and Sun
+      Pharma FY26 p7's six chart titles and units (210, in charts whose figures print sideways). A
+      picture, or an item printing nothing, now stays in a copy while it holds an item kept there;
+      a picture's text is its children's, so nothing reads twice. `twin_audit.py` over the 16
+      pages: nothing lost, never read or kept twice (its coverage no longer counts a picture's box).
 
+55. **Sideways headings read as running heads** (Vedant, 2026-12-19, found drafting the twin
+    order reference): on a turned page Docling labels the sideways note heading `page_header`,
+    so it is furniture and never a heading, and the table under it takes the heading before it.
+    Reliance FY25 p106 ("1. Property, Plant and Equipment, Spectrum, ..." up the left edge),
+    Power Grid FY24 p181/262, FY25 p214/301 ("Note 4: ... (Contd.)"). The text says heading
+    plainly: a note number opening it ("1.", "Note 4:"), the heading colour and weight, and it
+    prints once, not on every page as a running head does. Look at what Docling's furniture
+    labelling sees first; any rule here goes on held-out pages too.

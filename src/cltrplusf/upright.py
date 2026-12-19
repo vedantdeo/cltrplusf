@@ -23,6 +23,7 @@ import pypdfium2.raw as pdfium_c
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem, NodeItem
+from docling_core.types.doc.labels import DocItemLabel
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, NumberObject
 
@@ -211,7 +212,8 @@ def level_share(page: pdfium.PdfPage, box: tuple[float, float, float, float]) ->
 def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
     """`document`, Docling's reading of `path`'s pre-parse copy, with each item on a twinned page or
     its twin kept only from the copy where most of its characters print level (`level_share`); an
-    item printing none is kept on the original page. Unchanged for a PDF with no twin."""
+    item printing none is kept on the original page. A picture, or an item printing nothing, is
+    also kept in a copy while it holds an item kept there. Unchanged for a PDF with no twin."""
     printed = printed_pages(path)
     if not printed:
         return document
@@ -219,7 +221,8 @@ def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
     layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
     pdf = pdfium.PdfDocument(str(upright(path)))
     try:
-        dropped: list[NodeItem] = []
+        dropped: dict[str, DocItem] = {}
+        hollow: set[str] = set()
         for item, _ in document.iterate_items(
             traverse_pictures=True, included_content_layers=layers
         ):
@@ -230,13 +233,34 @@ def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
                 continue
             box = item.prov[0].bbox.to_top_left_origin(document.pages[number].size.height)
             share = level_share(pdf[number - 1], box.as_tuple())
+            if share is None or item.label == DocItemLabel.PICTURE:
+                hollow.add(item.self_ref)
             if (share is None and number in printed) or (share is not None and share <= 0.5):
-                dropped.append(item)
-        if dropped:
-            document.delete_items(node_items=dropped)
+                dropped[item.self_ref] = item
+        gone: list[NodeItem] = [
+            item
+            for ref, item in dropped.items()
+            if ref not in hollow or not _holds(document, item, dropped, hollow)
+        ]
+        if gone:
+            document.delete_items(node_items=gone)
         return document
     finally:
         pdf.close()
+
+
+def _holds(
+    document: DoclingDocument, node: NodeItem, dropped: dict[str, DocItem], hollow: set[str]
+) -> bool:
+    """Whether `node` holds, at any depth, an item with text of its own that `levelled` keeps."""
+    for child in (ref.resolve(document) for ref in node.children):
+        ref = child.self_ref
+        if not isinstance(child, DocItem) or ref in hollow:
+            if _holds(document, child, dropped, hollow):
+                return True
+        elif ref not in dropped:
+            return True
+    return False
 
 
 def on_printed[T](pages: Sequence[Sequence[T]], path: Path) -> list[list[T]]:
@@ -267,9 +291,14 @@ _COPY_FINGERPRINT = hashlib.sha256(
 # What decides which items are kept from the copies and where they go; never part of `key`.
 _PLACING_FINGERPRINT = hashlib.sha256(
     "".join(
-        inspect.getsource(f) for f in (level_share, levelled, on_printed, printed_order)
+        inspect.getsource(f) for f in (level_share, levelled, _holds, on_printed, printed_order)
     ).encode()
 ).hexdigest()[:8]
+
+
+def copy_fingerprint() -> str:
+    """The hash of everything deciding which turned pages get a twin and how it is appended."""
+    return _COPY_FINGERPRINT
 
 
 def placing_fingerprint() -> str:
