@@ -21,6 +21,7 @@ from cltrplusf.config import (
     TABLE_FILL_BEHIND,
     TABLE_GAP_SLACK,
     TABLE_INHERIT_ALIGN,
+    TABLE_SPLIT_VALUE_COST,
     TABLE_STATE_STEPS,
     TABLE_TITLE_WORDS,
 )
@@ -178,9 +179,19 @@ def value_row(line: Line, edge: float) -> bool:
     )
 
 
+def heading_value(e: Evidence, i: int) -> bool:
+    """Whether line `i` is a value row printed as a heading: no row label, in a style other than
+    the body's ("2026) | 2025)", "10% | 10%")."""
+    line = e.lines[i]
+    return value_row(line, e.edge) and not header.row_label(line, e.edge) and e.styled(i)
+
+
 def first_value(e: Evidence) -> int | None:
-    """The first value row, with the lines overlapping it."""
-    n = next((i for i, line in enumerate(e.lines) if value_row(line, e.edge)), None)
+    """The first value row that can open the body (`heading_value` rows passed over while a later
+    value row can), with the lines overlapping it."""
+    rows = [i for i, line in enumerate(e.lines) if value_row(line, e.edge)]
+    opening = [i for i in rows if not heading_value(e, i)]
+    n = opening[0] if opening else rows[0] if rows else None
     while n and e.overlaps(n):
         n -= 1
     return n
@@ -252,7 +263,41 @@ def exits(e: Evidence, top: int, n0: int) -> list[Exit]:
     section = section_start(e, top, n0)
     if section is not None and not e.overlaps(section):
         found.append(Exit(section, "section", TABLE_EXIT_SECTION, "a section row opens the body"))
+    found = [
+        Exit(x.at, x.into, x.score - TABLE_SPLIT_VALUE_COST * kept, f"{x.why}, {kept} kept")
+        if (kept := sum(heading_value(e, j) for j in range(top, x.at)))
+        else x
+        for x in found
+    ]
     return sorted(found, key=lambda x: (-x.score, x.at))
+
+
+TEXT_RULE = "no exit: the text rule"
+
+
+def splits(e: Evidence, top: int, n0: int | None, text_rule: int) -> list[Exit]:
+    """Every header-body split the search may take, in the order it tries them: the exits inside
+    the top border, then those from the first line, best first (`exits`), at most
+    `TABLE_STATE_STEPS` of them; the text rule's last, always."""
+    found: list[Exit] = []
+    if n0 is not None:
+        for start in dict.fromkeys((top, 0)):
+            found += [x for x in exits(e, start, n0) if x not in found]
+    rule = Exit(text_rule, _into(e, text_rule, n0), 0.0, TEXT_RULE)
+    return [*found[:TABLE_STATE_STEPS], rule]
+
+
+def refused(e: Evidence, x: Exit, top: int, rules: Sequence[Rule]) -> str | None:
+    """Why splitting header from body at `x` breaks a reading, or None: a header not reaching the
+    body's columns; for an exit, not the text rule (the last resort), also a body opening on a
+    unit line. `splits` never offers a split between overlapping lines, nor one leaving a value
+    row that can open the body (`first_value`) in the header."""
+    lines, at = e.lines, x.at
+    if not any(reaches(lines[top:at], body_columns(lines, at, rules))):
+        return "the header does not reach the body's columns"
+    if x.why != TEXT_RULE and unit_line(lines[at]):
+        return "the body opens on a unit line"
+    return None
 
 
 @dataclass(frozen=True)
@@ -377,24 +422,14 @@ def header_extent(
     t.top = top = top_border(e)
     n0 = first_value(e)
     end: int | None = None
-    if n0 is not None:
-        steps = 0
-        for start in dict.fromkeys((top, 0)):  # inside the top border, then from the first line
-            for x in exits(e, start, n0):
-                steps += 1
-                if steps > TABLE_STATE_STEPS:
-                    break
-                t.tried.append((x, "kept"))
-                end = x.at
-                break
-            if end is not None:
-                break
+    for x in splits(e, top, n0, fallback):
+        why = refused(e, x, top, rules)
+        t.tried.append((x, "kept" if why is None else f"refused: {why}"))
+        if why is None:
+            end = x.at
+            break
     if end is None:
-        end = fallback  # the first value row, less the section labels above it
-        t.tried.append((Exit(end, _into(e, end, n0), 0.0, "no exit: the text rule"), "kept"))
-    if not any(reaches(lines[top:end], body_columns(lines, end, rules))):
-        why = "header does not reach the body's columns"
-        t.tried.append((Exit(top, _into(e, top, n0), 0.0, why), "headerless"))
+        t.tried.append((Exit(top, _into(e, top, n0), 0.0, "every split refused"), "headerless"))
         end = top
     t.end = end
     rows = n0 if n0 is not None and n0 >= end and _into(e, end, n0) == "section" else end

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import filed, tables
+from cltrplusf import filed, tables, upright
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
 from cltrplusf.corpus import CACHE_DIR, parse_file, table_rows
@@ -92,7 +92,7 @@ def paired(
 ) -> tuple[list[tuple[Table, tables.Table]], int]:
     """Each of the document's tables with its reading from the printed words (`read`, in Docling's
     order), and how many found no reading: Docling's rows not in it, or a box holding no word."""
-    items = filed._docling_tables(parsed)
+    items = filed.items_in_print_order(document, parsed)
     out: list[tuple[Table, tables.Table]] = []
     skipped, k = 0, 0
     for table in document.tables:
@@ -175,7 +175,7 @@ class SectionIndex:
 def cached_reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument | None:
     """Docling's cached reading of a PDF, or None when it was never parsed; never parses."""
     kept = parse_file(path, doc_id, cache_dir)
-    return DoclingDocument.load_from_json(kept) if kept.exists() else None
+    return upright.levelled(DoclingDocument.load_from_json(kept), path) if kept.exists() else None
 
 
 def section_search(

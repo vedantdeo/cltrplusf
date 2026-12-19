@@ -59,6 +59,12 @@ def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
     return sorted(found, key=lambda item: item.prov[0].page_no)
 
 
+def items_in_print_order(document: Document, parsed: DoclingDocument) -> list[TableItem]:
+    """Docling's tables of `document`'s PDF in the order its rendered tables print in: by the
+    page each prints on, a twin page's after its page's (`upright.printed_order`)."""
+    return upright.printed_order(_docling_tables(parsed), Path(document.source))
+
+
 def _slice_of(rows: Rows, body: Rows) -> int | None:
     """Where `body` sits inside a rendered table's rows, after its caption lines; None if not."""
     for start in range(len(rows) - len(body) + 1):
@@ -74,7 +80,7 @@ def with_line_rows(
     the words of each page with a table; its captions, footnotes and Docling's header rows kept,
     and a table it cannot re-row left as Docling read it. ValueError when a rendered table
     matches none of Docling's."""
-    items = _docling_tables(parsed)
+    items = items_in_print_order(document, parsed)
     tables: list[Table] = []
     k = 0
     for table in document.tables:
@@ -125,7 +131,7 @@ def with_tables(
     from cltrplusf.tables.prior import states_prior_in_brackets
 
     prior = states_prior_in_brackets(parsed)
-    items = _docling_tables(parsed)
+    items = items_in_print_order(document, parsed)
     tables: list[Table] = []
     k = 0
     for table in document.tables:
@@ -243,7 +249,7 @@ def _reader() -> str:
 
 def lines_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where a filed PDF re-rowed is kept, keyed by its bytes, the reader and its fingerprint."""
-    reader, digest = _reader(), upright.key(path)
+    reader, digest = _reader(), upright.reading_key(path)
     return cache_dir / f"{doc_id}-{reader}-{digest}-{lines_fingerprint()}.json"
 
 
@@ -298,7 +304,7 @@ def load_lines_cached(
         except (json.JSONDecodeError, KeyError, TypeError):
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
-    document = assembled(doc_id, elements_of(reading), source=str(path))
+    document = assembled(doc_id, upright.on_printed(elements_of(reading), path), source=str(path))
     found = words(path, doc_id, reading, cache_dir)
     if _reader() == "lines":
         rebuilt = with_line_rows(document, reading, found)

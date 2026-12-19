@@ -89,19 +89,25 @@ def use(name: str) -> None:
 def reading(name: str) -> DoclingDocument | None:
     """Docling's cached reading of a filed PDF; None when it has none, rather than parse it."""
     kept = corpus.parse_file(VERIFY / name, doc_id_of(name))
-    return DoclingDocument.load_from_json(kept) if kept.exists() else None
+    if not kept.exists():
+        return None
+    return upright.levelled(DoclingDocument.load_from_json(kept), VERIFY / name)
 
 
 def inputs_on(
     name: str, pages: set[int] | None = None, parsed: DoclingDocument | None = None
 ) -> Iterator[Inputs]:
-    """What each Docling table of a PDF (on `pages`, when given) is read from, its index counted
-    among its page's tables; `parsed` its Docling reading, when already loaded."""
+    """What each Docling table of a PDF (on printed `pages`, when given) is read from, keyed by the
+    page it prints on and its index among that page's tables, a twin's after the page's own;
+    `parsed` its Docling reading, when already loaded."""
     parsed = parsed or reading(name)
     if parsed is None:
         raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
+    printed = upright.printed_pages(VERIFY / name)
     items = [
-        i for i in filed._docling_tables(parsed) if pages is None or i.prov[0].page_no in pages
+        i
+        for i in upright.printed_order(filed._docling_tables(parsed), VERIFY / name)
+        if pages is None or printed.get(i.prov[0].page_no, i.prov[0].page_no) in pages
     ]
     wanted = sorted({i.prov[0].page_no for i in items})
     prior = states_prior_in_brackets(parsed)
@@ -112,12 +118,13 @@ def inputs_on(
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
-        k = seen[page]
-        seen[page] += 1
+        shown = printed.get(page, page)
+        k = seen[shown]
+        seen[shown] += 1
         height = parsed.pages[page].size.height
         box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
         yield Inputs(
-            (name, page, k),
+            (name, shown, k),
             box,
             tuple(cells_of(item, height)),
             tuple(words.get(page, [])),
@@ -399,9 +406,11 @@ def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
 
 
 def inputs_fingerprint() -> str:
-    """The code deciding a table's inputs: Docling's parse, the words, the lines and the rules."""
+    """The code deciding a table's inputs: Docling's parse and its twins, the words, the lines, the
+    rules, and how they are gathered (`inputs_on`)."""
     reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
-    return reading + inspect.getsource(rules)
+    gathered = inspect.getsource(inputs_on) + upright.placing_fingerprint()
+    return reading + inspect.getsource(rules) + gathered
 
 
 def kept_inputs(sample: str, body: bytes, keys: list[Key]) -> list[Inputs]:

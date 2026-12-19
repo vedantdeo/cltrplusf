@@ -244,6 +244,30 @@ first complete path that keeps every constraint is the reading.
 - **Trace**: each table keeps its path, every edge's score, and every backtrack with its reason,
   so a wrong reading says which edge won and why.
 
+**Built for the header split (Vedant, 2026-12-03).** `states.splits` lists every split the search
+may take, in order: the exits inside the top border, then those from the first line, best first,
+at most `TABLE_STATE_STEPS`; the text rule last, always. `header_extent` walks the list and takes
+the first split `refused` lets through; every try lands in the trace with its reason, and only
+when all are refused is the table headerless.
+
+- **What fails a path** (`refused`): a header not reaching the body's columns, the text rule
+  included; and for an exit, a body opening on a unit line (Wipro FY24 p59/61/63/64, "(₹ in
+  million)" under the years). A split between overlapping lines (Kotak FY26 p72's "Name of the
+  Subsidiary", centred in a tall cell) or one leaving a row that can open the body in the header
+  is never offered, so it needs no check: `exits` skips the first, the bound below the second.
+- **The bound**: candidates reach down to the first value row that can open the body
+  (`first_value`), passing over value rows printed as headings (`heading_value`: no row label, a
+  style other than the body's: Kotak FY26 p72's "2026) | 2025)", Bajaj FY26 p349's "10% | 10%")
+  while a later value row can open it. Each split pays `TABLE_SPLIT_VALUE_COST` for every such row
+  it keeps in the header, so lines and shading outrank figures without letting them swallow data.
+- **Considered and left out**: column numbers or period headings opening the body (no case in
+  verify: the one hit was a page laid sideways, `todo.md` 54); ranking shading above font (moves
+  206 ITC section bands the font exit reads right).
+- **Measured** against the commit before: verify mixed figures 2,152 → 2,090, mixed words 2,969 →
+  2,943, headless 275 → 206; holdout mixed figures 293 → 289, headless 40 → 38, no table worse;
+  gold unchanged. Of the 52 gold tables with a header to find, the right split is first for 50,
+  second for 1 and the headerless fallback for 1; none is out of reach.
+
 ## Evidence
 
 Worked out once per line or per gap, before the machine runs, so each transition reads data and

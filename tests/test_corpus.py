@@ -11,15 +11,18 @@ from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
+import pypdfium2 as pdfium
 import pytest
 from docling.datamodel.base_models import DocumentStream, InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
-from docling_core.types.doc.base import BoundingBox, CoordOrigin
+from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
+from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.labels import DocItemLabel
 from pypdf import PdfReader
 from pypdf.generic import DictionaryObject, StreamObject
 
-from cltrplusf import corpus
+from cltrplusf import corpus, filed, line_rows
 from cltrplusf.config import DOCLING_QUEUE_MAX_SIZE, PAGE_SEPARATOR
 from cltrplusf.corpus import (
     FY25_REPORTS,
@@ -39,6 +42,7 @@ from cltrplusf.corpus import (
     table_rows,
     to_document,
 )
+from cltrplusf.sections import cached_reading
 from cltrplusf.testing import (
     Footer,
     Grid,
@@ -49,6 +53,7 @@ from cltrplusf.testing import (
     build_pdf,
     docling,
     lines_of,
+    printed_pdf,
 )
 
 pytestmark = pytest.mark.usefixtures("fake_docling")
@@ -805,3 +810,41 @@ def test_a_table_carries_its_footnote_last_and_its_section_rows_past_its_caption
     assert element.rows[0] == ("(₹ crore)",) and element.rows[-1] == ("* Less than ₹ 50 lakh",)
     assert element.header_rows == 1 + TABLE.header_rows, "a footnote is no header"
     assert element.sections == (2,), "a section row counts the caption above it"
+
+
+def _by_word(copy: Path) -> DoclingDocument:
+    """A Docling reading of a pre-parse copy: each printed word a text item, boxed as displayed."""
+    document = DoclingDocument(name="m")
+    pdf = pdfium.PdfDocument(str(copy))
+    for number, page in enumerate(pdf, start=1):
+        left, bottom, right, top = line_rows.crop_box(page)
+        rotation = page.get_rotation()
+        width, height = (right - left, top - bottom)
+        shown = (height, width) if rotation % 180 else (width, height)
+        document.add_page(page_no=number, size=Size(width=shown[0], height=shown[1]))
+        for text, (x0, y0, x1, y1), _ in line_rows.on_display(
+            line_rows.page_words(page), rotation, width, height
+        ):
+            box = BoundingBox(l=x0, t=y0, r=x1, b=y1, coord_origin=CoordOrigin.TOPLEFT)
+            prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))
+            document.add_text(label=DocItemLabel.TEXT, text=text, prov=prov)
+    return document
+
+
+def test_a_page_mixing_level_and_sideways_text_reads_each_line_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    level = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
+    sideways = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
+    path = printed_pdf(tmp_path / "m.pdf", level, turned=sideways)
+    monkeypatch.setattr(corpus, "convert", _by_word)
+    cache = tmp_path / ".cache"
+    for document in (
+        load_pdf_cached(path, cache_dir=cache),
+        filed.load_lines_cached(path, "m", cache),
+    ):
+        assert len(document.page_starts) == 1, "the twin's items land on the page it reprints"
+        assert document.text.count("Revenue") == 6 and document.text.count("Income") == 8
+    for reading in (parse_cached(path, "m", cache), cached_reading(path, "m", cache)):
+        assert reading is not None
+        assert len(reading.texts) == 6 * 2 + 8 * 4, "read again from the cache, still levelled"

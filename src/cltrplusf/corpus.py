@@ -631,11 +631,12 @@ def _queue_capped() -> None:
 
 
 def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument:
-    """`convert`, memoised on disk, so a change to rendering never parses a PDF again."""
+    """`convert`, memoised on disk, so a change to rendering never parses a PDF again; each item of
+    a twinned page kept from the copy where it reads level (`upright.levelled`)."""
     kept = parse_file(path, doc_id, cache_dir)
     if kept.exists():
         try:
-            return DoclingDocument.load_from_json(kept)
+            return upright.levelled(DoclingDocument.load_from_json(kept), path)
         except ValueError:
             kept.unlink(missing_ok=True)
     _queue_capped()
@@ -646,7 +647,7 @@ def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Doclin
     partial = kept.with_suffix(".partial")
     document.save_as_json(partial, indent=0)
     partial.replace(kept)
-    return document
+    return upright.levelled(document, path)
 
 
 def cache_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
@@ -656,7 +657,7 @@ def cache_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     changes the fingerprint. Either one makes this a different filename, so stale text is never
     read back — the cost of being wrong here is silent, and the cost of a spare re-parse is 30s.
     """
-    return cache_dir / f"{doc_id}-{upright.key(path)}-{_INGEST_FINGERPRINT}.json"
+    return cache_dir / f"{doc_id}-{upright.reading_key(path)}-{_INGEST_FINGERPRINT}.json"
 
 
 class StoredTable(TypedDict):
@@ -750,7 +751,7 @@ def load_pdf_cached(path: Path, doc_id: str | None = None, cache_dir: Path = CAC
             cached.unlink(missing_ok=True)
 
     parsed = parse_cached(path, name, cache_dir)
-    document = assembled(name, elements_of(parsed), source=str(path))
+    document = assembled(name, upright.on_printed(elements_of(parsed), path), source=str(path))
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{name}-*.json"):
         stale.unlink(missing_ok=True)
