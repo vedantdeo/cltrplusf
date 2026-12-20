@@ -20,6 +20,7 @@ from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.items.table.table_data import TableData
 from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import corpus, filed, geometry, preparse
@@ -780,3 +781,23 @@ def test_a_table_docling_put_in_the_furniture_renders_nowhere() -> None:
     parsed.tables[0].content_layer = ContentLayer.FURNITURE
     assert corpus.tables_of(parsed) == []
     assert elements_of(parsed) == [[]]
+
+
+@pytest.mark.parametrize(
+    ("caption", "found"),
+    [
+        pytest.param(None, [(1, 0)], id="an empty table rendering nothing matches no table"),
+        pytest.param("Notes", [(0, 0), (1, 0)], id="an empty table with a caption keeps its own"),
+    ],
+)
+def test_matched_pairs_each_rendered_table_with_the_item_it_renders(
+    caption: str | None, found: list[tuple[int, int]]
+) -> None:
+    empty = Grid(rows=(("Gone", "1"),), box=(50, 600, 300, 700), caption=caption)
+    full = Grid(rows=(("Sales", "2025"), ("Revenue", "1")), header_rows=1, box=(50, 300, 300, 400))
+    parsed = docling([[empty, full]])
+    parsed.tables[0].data = TableData(
+        num_rows=0, num_cols=0, table_cells=[]
+    )  # Docling found no rows
+    document = assembled("R-FY25", elements_of(parsed), source="R-FY25.pdf")
+    assert corpus.matched(document.tables, corpus.tables_of(parsed)) == found, document.tables

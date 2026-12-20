@@ -249,13 +249,17 @@ def _slice_of(rows: Sequence[tuple[str, ...]], body: Sequence[tuple[str, ...]]) 
 def matched(tables: Sequence[Table], items: Sequence[TableItem]) -> list[tuple[int, int] | None]:
     """Each rendered table's Docling item, as its index in `items` (in the order they render,
     `tables_of`) and where the item's rows start among the table's; None for a table holding none
-    of the items after the last one matched."""
+    of the items after the last one matched. An item with no rows, caption or footnote renders no
+    table and matches none."""
     out: list[tuple[int, int] | None] = []
     k = 0
     for table in tables:
         j, start = k, None
         while j < len(items):
-            start = _slice_of(table.rows, table_rows(items[j].data))
+            item = items[j]
+            body = table_rows(item.data)
+            if body or item.captions or item.footnotes:
+                start = _slice_of(table.rows, body)
             if start is not None:
                 break
             j += 1

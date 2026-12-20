@@ -283,10 +283,12 @@ is its ranked list).
     SBI FY26. `paired` now walks `corpus.matched` like `with_line_rows` and `with_tables`, its
     own loop gone (test: "a table read as nothing does not hold back the next"). Pairing differs
     on those 7 of 34 cached annual PDFs and no other.
-57. **Empty-body items take the next table's match** (found with 56, 2026-12-20; after 56):
-    Docling sometimes gives a table item with no body rows (Power Grid FY24 items 1, 199–203;
-    Reliance FY24 14; HDFC Bank FY24 30, 435–436; SBI FY26 544–549). It renders no table, but an
-    empty body sits inside any table's rows, so the rendered table after it is matched to it:
-    `with_line_rows`/`with_tables` leave that table as Docling read it instead of re-rowing it,
-    and `paired` skips it. Fix: `corpus.matched` passes over items with an empty body. Changes
-    real output (lines caches, section search): show the render and eval diff before it lands.
+57. **Empty-body items take the next table's match** (found with 56, 2026-12-20): done
+    2026-12-20. Docling sometimes gives a table item with no body rows (34 across the cached
+    annual PDFs, none with a caption or footnote: Power Grid FY24 items 1, 199-203; Reliance FY24
+    14; HDFC Bank FY24 30, 435-436; SBI FY26 544-549). It renders no table, but an empty body sits
+    inside any table's rows, so the rendered table after it was matched to it and left as Docling
+    read it. `corpus.matched` now passes over an item with no rows, caption or footnote. 13 tables
+    in 5 PDFs are now re-rowed (SBI FY26 544-549, Power Grid FY24 202 and FY26 22-24, Reliance FY24
+    14); they are non-financial (board attendance, the GRI index), so the line reader splits wrapped
+    names and labels there as it does on such tables elsewhere.
