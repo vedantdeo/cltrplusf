@@ -19,6 +19,7 @@ before reading the tree.
 | `corpus` | Docling's parse cached, keyed by `preparse.key` and `parse.fingerprint` (`cached_parse`, `parse_file`); the reading, its twins settled (`reading`, or `cached_reading`, which never parses), `rendered` and kept (`cache_file`, `load_pdf_cached`), `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk`, `parse`, `preparse`, `rendering`, `twins` |
 | `line_rows` | Docling's tables re-rowed by printed line (`line_rows`, `layout`), a rendered PDF's tables so re-rowed (`with_line_rows`); hashed whole into `filed`'s lines fingerprint | `geometry`, `config`, `chunk`, `printed`, `rendering` |
 | `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `line_rows.with_line_rows` (default) or `tables.read.with_tables`, each under its own cache stem and fingerprint (`words_fingerprint`: `pages`, `geometry`, the page selection and the parse; `lines_fingerprint`: `line_rows`, `printed`, words and rendering) | `corpus`, `chunk`, `geometry`, `line_rows`, `pages`, `parse`, `preparse`, `printed`, `rendering`, `twins`, `config`, `tables.read` |
+| `refresh` | the parse cache's migrated entries: `migrate` renames parses to a new parse fingerprint and records each in `.cache/migrated.json` (sorted, with the fingerprint it was parsed under); `refresh_one` parses one afresh into `.cache/refresh/staging` and keeps it — `same` (alike but for float jitter, `same`, `REFRESH_FLOAT_TOLERANCE`) or `differ` (replaced, the migrated file kept in `refresh/replaced`, the caches built over it deleted, `derived`), `superseded`, `gone`, `orphan` left alone; `work`, `status`, `worker_pid` for `scripts/cache_refresh.py`; `pdfs`, every PDF the readers parse | `config`, `corpus`, `parse` |
 | `hits` | `Hit`, `rank_ids` | nothing |
 | `embed` | `Embedder`, `LocalEmbedder` | `config` |
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
@@ -61,6 +62,14 @@ before reading the tree.
 - A twinned PDF's Docling parse and words are keyed by the copy alone (`preparse.key`); its
   rendered document, lines and eval inputs also by the placing rules (`twins.reading_key`), so
   changing which items are kept or where they go never forces a re-parse.
+- A parse fingerprint that moves while no key does is migrated, never `mv`'d:
+  `scripts/cache_refresh.py migrate OLD NEW` renames and records; `start` refreshes every migrated
+  parse in the background (a snapshot of the working tree, one PDF at a time at background
+  priority, the Mac kept awake by `caffeinate` until the last), the migrated files read meanwhile;
+  `status`, `stop`. A fresh parse that differs replaces the migrated one and is reported: a
+  migration that was not a no-op, so evals run since want rerunning. Docling's boxes jitter in the
+  fifth digit between two runs on one PDF (2026-12-20, two filed results PDFs: picture boxes
+  ~1e-5 apart, words, lines and documents identical), hence the 0.001-point tolerance.
 - A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
   reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
   (`--sample`, seconds) against the latest full run.

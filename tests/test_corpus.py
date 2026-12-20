@@ -714,7 +714,7 @@ def test_the_uncached_and_cached_readings_hand_docling_the_same_pdf(
 
     monkeypatch.setattr(parse, "convert", _CONVERT)  # the real one, under the module's fake
     monkeypatch.setattr(parse, "converter", Converter)
-    monkeypatch.setattr(corpus, "_queue_capped", lambda: None)
+    monkeypatch.setattr(corpus, "queue_capped", lambda: None)
     corpus.read_elements(path)
     corpus.reading(path, "p", tmp_path / "cache")
     assert handed == [preparse.copy_of(path)] * 2, "the page turned upright both ways"

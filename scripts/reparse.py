@@ -11,7 +11,6 @@ per PDF, and `--status` reads it: pages a minute, pages left, when it should be 
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
 import time
@@ -21,24 +20,9 @@ from pathlib import Path
 import progress
 import pypdfium2 as pdfium
 
-from cltrplusf import corpus, preparse
+from cltrplusf import corpus, preparse, refresh
 
 RUNS = Path(__file__).resolve().parents[1] / "evals" / "reports"
-
-
-def pdfs() -> list[tuple[Path, str]]:
-    """Every PDF the readers parse, with the id its reading is cached under: the retrieval corpus
-    and training reports by stem, filed PDFs as `<set>-<folder>-<stem>`."""
-    root = corpus.CORPUS_DIR
-    out = [(p, p.stem) for p in sorted(root.glob("*.pdf"))]
-    out += [(p, p.stem) for p in sorted((root / "training").glob("*.pdf"))]
-    for filed_set in ("verify", "holdout"):
-        manifest = json.loads((root / filed_set / "manifest.json").read_text())
-        for name, entry in sorted(manifest.items()):
-            if entry.get("format") == "pdf":
-                path = Path(name)
-                out.append((root / filed_set / name, f"{filed_set}-{path.parent.name}-{path.stem}"))
-    return out
 
 
 def stale(path: Path, doc_id: str) -> bool:
@@ -89,7 +73,8 @@ def status(since: datetime | None) -> None:
         started = since.timestamp()
         done = []
         left_pages = []
-        for path, doc_id in pdfs():  # each PDF classified once, so one finishing now counts once
+        # each PDF classified once, so one finishing now counts once
+        for path, doc_id in refresh.pdfs():
             kept = corpus.parse_file(path, doc_id)
             if kept.exists() and kept.stat().st_mtime >= started:
                 done.append(progress.Done(doc_id, pages(path), 0.0, True, kept.stat().st_mtime))
@@ -121,7 +106,7 @@ def main() -> None:
     if args.status:
         status(args.since)
         return
-    todo = [(p, d) for p, d in pdfs() if stale(p, d)]
+    todo = [(p, d) for p, d in refresh.pdfs() if stale(p, d)]
     turned = sum(len(preparse.turns(p)) for p, _ in todo)
     print(f"{len(todo)} PDFs to parse again, {turned} pages turned upright", flush=True)
     for _, doc_id in todo:

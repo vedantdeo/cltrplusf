@@ -29,6 +29,9 @@ beneath. So only deciding code lives in those modules; cache plumbing stays in `
 (`tests/test_fingerprints.py` pins which edit moves which layer). Editing `parse` invalidates the
 parse cache: a Docling re-parse of the whole corpus takes ~92 minutes. Check the fingerprint before
 and after a change, and ask before a long re-run.
+When the parse fingerprint moves but no output does (checked by render and evals), migrate the
+cache with `scripts/cache_refresh.py migrate OLD NEW`, never a hand `mv`, then `start` it: the
+migrated parses stay in use while the refresh checks each in the background.
 
 ## `main` only takes pull requests
 
