@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from cltrplusf import printed
+from cltrplusf.geometry import Box
 from cltrplusf.printed import ENUMERATOR, figure_row, figures_only, is_figure, number
 
 
@@ -98,3 +100,25 @@ def test_enumerator(label: str, opens: bool) -> None:
 )
 def test_figures_only(cell: str, only: bool) -> None:
     assert figures_only(cell) is only
+
+
+def _p(text: str, left: float, right: float) -> tuple[str, Box]:
+    return (text, (left, 0.0, right, 8.0))
+
+
+@pytest.mark.parametrize(
+    ("piece", "split"),
+    [
+        pytest.param(
+            _p("8177.27 5577.73", 100, 250),
+            [_p("8177.27", 100, 170), _p("5577.73", 180, 250)],
+            id="a run of two figures cut where its characters fall",
+        ),
+        pytest.param(
+            _p("Total 5577.73", 100, 230), [_p("Total 5577.73", 100, 230)], id="words kept"
+        ),
+        pytest.param(_p("5577.73", 100, 170), [_p("5577.73", 100, 170)], id="one figure kept"),
+    ],
+)
+def test_split_figures(piece: tuple[str, Box], split: list[tuple[str, Box]]) -> None:
+    assert printed.split_figures([piece]) == split

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.pages import read_words
 from cltrplusf.tables.model import Piece, Rule
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
 from cltrplusf.testing import piece, printed_pdf
@@ -177,9 +178,8 @@ def test_ruled_gaps(rule: Rule, expected: list[Gap]) -> None:
 
 
 def test_a_table_read_from_a_page_splits_its_rows_at_drawn_rules(tmp_path: Path) -> None:
-    from cltrplusf import filed
+    from cltrplusf.pages import read_rules
     from cltrplusf.tables import read_table
-    from cltrplusf.tables.rules import read_rules
 
     printed = [
         (55.0, 700.0, "Particulars"),
@@ -196,7 +196,7 @@ def test_a_table_read_from_a_page_splits_its_rows_at_drawn_rules(tmp_path: Path)
     ]
     drawn = [f"0.5 w 50 {y} m 250 {y} l S" for y in (671.5, 661.5, 651.5)]
     path = printed_pdf(tmp_path / "t.pdf", printed, drawn=drawn)
-    words = filed.read_words(path, [1])[1]
+    words = read_words(path, [1])[1]
     box = (45.0, 84.0, 260.0, 152.0)
     ruled = read_table(1, box, [], words, rules=read_rules(path, [1])[1])
     plain = read_table(1, box, [], words)

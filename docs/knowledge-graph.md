@@ -8,28 +8,34 @@ before reading the tree.
 | Module | Holds | Imports (internal) |
 |---|---|---|
 | `config` | every setting: chunk budgets, models, ranking depths, Docling options, re-rowing gaps | nothing |
-| `printed` | a printed cell as a number (`number`, `is_figure`, `figure_row`) | nothing |
+| `geometry` | where things sit on a PDF page: boxes in the page's own space and as displayed (`crop_box`, `displayed`, `raw_of`, `displayer`, `printed_box` from a turned page to the page as printed), its words (`split_runs`, `page_words`, `on_display`) and characters (`page_chars`, with the quarter turn each prints at), words into printed lines (`printed_lines`, `joined`), a Docling item's box (`box_of`), a drawn line (`Rule`); the lowest module | nothing |
+| `printed` | a printed cell as a number (`number`, `is_figure`, `figure_row`); a run printing several figures cut into one a figure (`split_figures`) | `geometry` |
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
-| `upright` | the pre-parse: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy Docling reads (`turns_of`, `preparse`, `upright`); a turned page still printing `UPRIGHT_TWIN_SHARE` level gets a twin appended as printed (`twins_of`, `printed_pages`), each item kept from the copy where most of its characters print level (`levelled`) and a twin's items laid on its printed page (`on_printed`, `printed_order`); `key` marks a turned PDF's cache key, from what decides the copy only; `reading_key` adds the placing rules (`placing_fingerprint`) for caches built from the placed reading; not cached, held per process | `config` |
-| `corpus` | Docling conversion and its cache, keyed by `upright.key` (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
-| `line_rows` | a PDF page's words as displayed; Docling's tables re-rowed by printed line | `config`, `printed` |
-| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
+| `preparse` | the PDF as Docling reads it, worked out before the parse and held per process: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy (`turns_of`, `turns`, `copy_of`); a turned page still printing `UPRIGHT_TWIN_SHARE` level gets a twin appended as printed (`twins_of`, `printed_pages`); rupee fonts read as ₹ (`rupees_decoded`, `rupee_fingerprint`); `docling_input` what Docling parses and `opened` what every reader of a page's words, glyphs and drawings opens; `key` names a PDF's caches by its bytes and, for a turned PDF, what decides the copy (`copy_fingerprint`) | `config` |
+| `twins` | Docling's reading of a twinned PDF settled: each item kept from the copy where most of its characters print level, a picture or an item printing nothing also wherever it holds one kept (`levelled`), the turned copy's items placed in the twin's reading order, before the twin's dropped item covering most of each (`_order_twin`); `reading_key` adds the placing rules (`placing_fingerprint`) to `preparse.key` for caches built from the placed reading | `geometry`, `preparse` |
+| `parse` | Docling's parse of `preparse.docling_input` (`convert`, `converter`), the captions its cell matching dropped restored (`captions_restored`, `notes`); `fingerprint` hashes this module whole, with Docling's version, OCR and the ₹ rules, so nothing but parse-deciding code may live here | `config`, `preparse` |
+| `pages` | what a page prints and draws, as displayed through `preparse.opened`: words (`read_words`), glyphs with weight, size and colour (`read_glyphs`, `Glyph`), rules (`read_rules`: `edges`, `joined`, `TABLE_RULE_*`) and shaded areas (`read_fills`); curves and white fills left out; hashed whole into `filed`'s words fingerprint | `config`, `geometry`, `preparse` |
+| `rendering` | a reading rendered as a `Document`: `elements_of` with a twin's elements on the page it prints on, and `tables_of` Docling's tables in that order, from one walk; `matched` each rendered table's Docling item; `table_rows`, `header_rows`, `section_rows`; `normalise`, furniture, `to_document`, `assembled`, `rendered`; `fingerprint` hashes this module whole over the parse's | `config`, `chunk`, `parse`, `preparse` |
+| `corpus` | Docling's parse cached, keyed by `preparse.key` and `parse.fingerprint` (`cached_parse`, `parse_file`); the reading, its twins settled (`reading`, or `cached_reading`, which never parses), `rendered` and kept (`cache_file`, `load_pdf_cached`), `load_corpus`; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk`, `parse`, `preparse`, `rendering`, `twins` |
+| `line_rows` | Docling's tables re-rowed by printed line (`line_rows`, `layout`), a rendered PDF's tables so re-rowed (`with_line_rows`); hashed whole into `filed`'s lines fingerprint | `geometry`, `config`, `chunk`, `printed`, `rendering` |
+| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `line_rows.with_line_rows` (default) or `tables.read.with_tables`, each under its own cache stem and fingerprint (`words_fingerprint`: `pages`, `geometry`, the page selection and the parse; `lines_fingerprint`: `line_rows`, `printed`, words and rendering) | `corpus`, `chunk`, `geometry`, `line_rows`, `pages`, `parse`, `preparse`, `printed`, `rendering`, `twins`, `config`, `tables.read` |
+| `refresh` | the parse cache's migrated entries: `migrate` renames parses to a new parse fingerprint and records each in `.cache/migrated.json` (sorted, with the fingerprint it was parsed under); `refresh_one` parses one afresh into `.cache/refresh/staging` and keeps it — `same` (alike but for float jitter, `same`, `REFRESH_FLOAT_TOLERANCE`) or `differ` (replaced, the migrated file kept in `refresh/replaced`, the caches built over it deleted, `derived`), `superseded`, `gone`, `orphan` left alone; `work`, `status`, `worker_pid` for `scripts/cache_refresh.py`; `pdfs`, every PDF the readers parse | `config`, `corpus`, `parse` |
 | `hits` | `Hit`, `rank_ids` | nothing |
 | `embed` | `Embedder`, `LocalEmbedder` | `config` |
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
 | `rank` | `build_ranker`: the methods combined | the rankers |
 | `keys` | keyed search over table rows | `rank`, `chunk`, `embed`, `rerank` |
-| `sections` | section search: the keyed search's best chunks, then the table rows they print reranked, each with its innermost section (`section_search`, `SectionIndex`, `RowHit`) | `tables`, `keys`, `rerank`, `filed`, `corpus` |
-| `tables.model` | `Rule` (a drawn line, as displayed), `Grid` and `GridCell` (a table as printed: cells with their spans, header rows, unit), `Piece`, `Cell` (with Docling's `header` flag), `Row` (label, cells, values, children, total, `checked`, `block`), `Table` (`kind`, `blocks`, `block_header`) | nothing |
-| `tables.lines` | words into lines of pieces inside a box; dates made whole; bold from the glyphs | `line_rows`, `filed`, `config` |
+| `sections` | section search: the keyed search's best chunks, then the table rows they print reranked, each with its innermost section (`section_search`, `SectionIndex`, `RowHit`) | `tables`, `keys`, `rerank`, `corpus`, `preparse`, `twins` |
+| `tables.model` | `Grid` and `GridCell` (a table as printed: cells with their spans, header rows, unit), `Piece`, `Cell` (with Docling's `header` flag), `Row` (label, cells, values, children, total, `checked`, `block`), `Table` (`kind`, `blocks`, `block_header`) | `geometry` |
+| `tables.lines` | words into lines of pieces inside a box; dates made whole; bold and style from the glyphs (`pages.read_glyphs`) | `geometry`, `pages`, `printed`, `config` |
 | `tables.bands` | printed figure columns by their right edges (`bands`), a piece printing a figure (`figure`), Docling's columns by its cells' boxes, for the check only (`docling_columns`) | `printed`, `config` |
 | `tables.columns` | a table's own columns (`detect`): body gutters few lines print across (`TABLE_GUTTER_SHARE`, `TABLE_GUTTER_MIN` line heights, narrower where the header's last line gaps too), a region of two printed figure columns split where they do not overlap, the label column to the last gutter before the first value (a text table's to the first gutter); every piece placed (`place`: a value by its right edge, anything else by overlap); `label_edge` for a table printing no value; Docling only checked (`docling_disagrees`) | `grid`, `header`, `config` |
-| `tables.rules` | the lines a page draws (`read_rules`, through `filed._opened` so sideways pages read upright): straight rules and the edges of filled or stroked rectangles (`edges`), curves and white fills left out, pieces along one line joined where they touch and apart where they break (`joined`, `TABLE_RULE_*`); a table's own (`within`), kept on `Table.rules` by `read_table` | `model`, `filed`, `config` |
+| `tables.rules` | a table's own rules and shaded areas (`within`, `fills_within`), from what `pages` reads, kept on `Table.rules` by `read_table` | `model` |
 | `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`: the leftmost column of figures lined up on two lines or more, in phrases of values alone; no Docling); header lines printed mid-table (`block_heads`) | `printed`, `config` |
 | `tables.text` | a table of text read flat by Docling's rows (`docling_rows`, `header_lines`, `text_rows`) | `rows` |
 | `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`), never across a drawn rule (`ruled_gaps`); in a table ruled row by row (`TABLE_ROW_RULE_SHARE`, `TABLE_ROW_RULE_MIN`) a ruled group's label lines joined into its one value row at its weight and indent, a label hanging allowed (`_ruled_row`) | `header`, `model`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
-| `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `reading_fingerprint` (every `tables` module and `TABLE_` setting), `cells_of`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `read_tables`, `keys`, `sections` | the above, `filed` |
+| `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `reading_fingerprint` (every `tables` module, `geometry`, `pages`, `printed` and `TABLE_` setting), `cells_of`, `sources` (a PDF's pages as `read_table` reads them), `read_item`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `with_tables` (a rendered PDF's tables re-rowed, for `filed`), `read_tables`, `keys`, `sections` | the above, `pages`, `rendering`, `chunk`, `preparse` |
 | `tables.prior` | previous-year figures in brackets on the line under each row, where the document says so (`states_prior_in_brackets`): folded into the row above as columns `width + j`, positive (`fold`); headers a year back (`year_back`) | `model` |
 | `evals/quality.py` (outside the package) | a table checked without labels: value cells holding another figure (`figures`) or a word run in beside their figure (`words`), dates, ISO 4217 currencies (`evals/currencies.txt`), ₹, Rs. and scale words excused (`mixed`, `mixed_cells`: in a figures table the cells its rows hold values in, in a text table the cells printing figures only); value columns under a header piled (two dates or more over one, a range with from/to excused) or headless (no header words over it) (`header_columns`); scored by `scripts/table_eval.py --all`; `fingerprint` hashes it with `samples` and the currencies, so a change to the eval code makes earlier runs stale | `printed` |
 | `evals/samples.py` (outside the package) | per-table eval records of a full run, each table's kind among them (`write_run`, `read_run`, `runs_of`, `latest_run`, `stale`), a full run against the one before (`run_deltas`: totals, tables worse, kind changes, tables gone or new), samples of the tables failing a metric most (`worst`, `write_sample`, `read_sample`), a fast run's deltas (`compare`); a sample's `Inputs` (box, Docling's cells, the page's words and glyphs) kept gzipped so a fast run reads no PDF (`write_inputs`, `read_inputs`) | `line_rows`, `tables.lines`, `tables.model` |
@@ -46,16 +52,24 @@ before reading the tree.
 - Every setting lives in `config`.
 - A cache is kept only where it saves about 5 minutes a document and its step changes rarely
   (the Docling parse); a frequently changed step gets a cache only after asking Vedant.
-- Docling reads a PDF through `upright.upright`: a PDF with no sideways page keeps its plain key
-  and cached parse; one with sideways pages gets a turned key and is parsed again
-  (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from the run's
-  progress file, `scripts/progress.py`).
+- Docling reads a PDF through `preparse.docling_input`, cached or not: a PDF with no sideways
+  page keeps its plain key and cached parse; one with sideways pages gets a turned key and is
+  parsed again (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from
+  the run's progress file, `scripts/progress.py`).
 - A page appears once downstream: a twin's items carry their printed page number, so chunks,
   sections, tables and eval labels never see an appended page (`scripts/twin_audit.py` checks
   every twinned page's characters: none never read, lost, or kept from both copies).
-- A twinned PDF's Docling parse and words are keyed by the copy alone (`upright.key`); its
-  rendered document, lines and eval inputs also by the placing rules (`upright.reading_key`), so
+- A twinned PDF's Docling parse and words are keyed by the copy alone (`preparse.key`); its
+  rendered document, lines and eval inputs also by the placing rules (`twins.reading_key`), so
   changing which items are kept or where they go never forces a re-parse.
+- A parse fingerprint that moves while no key does is migrated, never `mv`'d:
+  `scripts/cache_refresh.py migrate OLD NEW` renames and records; `start` refreshes every migrated
+  parse in the background (a snapshot of the working tree, one PDF at a time at background
+  priority, the Mac kept awake by `caffeinate` until the last), the migrated files read meanwhile;
+  `status`, `stop`. A fresh parse that differs replaces the migrated one and is reported: a
+  migration that was not a no-op, so evals run since want rerunning. Docling's boxes jitter in the
+  fifth digit between two runs on one PDF (2026-12-20, two filed results PDFs: picture boxes
+  ~1e-5 apart, words, lines and documents identical), hence the 0.001-point tolerance.
 - A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current
   reading: `.githooks/pre-push` runs `--check-stamp`. Fixes in between are scored on samples
   (`--sample`, seconds) against the latest full run.
@@ -365,22 +379,22 @@ Copied as they stood in aigent's `docs/knowledge-graph.md`, ids renamed to this 
 - **History:** `rupees_decoded` (2026-10-20). Measured over the 15 reports by pypdf text before and after: about 19,000 characters changed, every one a listed key to ₹. `_fonts_of` (2026-10-20): an exhaustive audit of every run in a rupee font over the 15 reports, and of the text for stand-ins, found nothing else (HDFC's three "C"s and one Sun Pharma backtick in Lato are printed as such). After the fix the other 14 reports decode to identical text. `captions_restored` (2026-10-20): on BAJAJ-AUTO-FY24: 29 lines restored, rendered ₹ 415 → 422 of pypdf's 426; the rest are "(₹" pieces dropped from inside a header cell whose scale words survive, which every label on those pages still reads as ×10000000. `traverse_pictures` (2026-10-20).
 - **Decided in:** LOG.md 10-20
 
-#### `corpus.normalise`
+#### `rendering.normalise`
 - **Is:** function. One page, cleaned of what extraction did to it and nothing else: NFKC (ligatures, thin and non-breaking spaces, `CO₂`→`CO2`), tabs to spaces, runs of spaces collapsed, a word hyphenated across a line break rejoined, blank-line runs collapsed.
 - **Invariants:** **It deliberately does not fold curly quotes or dashes** — those are what the document says, not an artefact, so they stay in the citation and `_squeeze` handles them at match time.
 
-#### `corpus._skeleton`
+#### `rendering._skeleton`
 - **Is:** function. A line with its digits masked.
 - **Contract:** Small, and the reason the furniture rule works at all: `\d+` collapses a run to one `#`, so two printings of one header match and page 9 matches page 147.
 
-#### `corpus.strip_furniture`
+#### `rendering.strip_furniture`
 - **Is:** function. Running headers, footers and page numbers, by repetition among **edge lines with digits masked**.
 - **Contract:** Candidacy is decided at the edges — `(Rs. in crore)` repeats on 86 ITC pages mid-table and is content — but a skeleton that qualifies is then removed wherever it appears, since extraction sometimes drops a footer mid-stream. Counted over a **set per page**, so a header printed twice on one page is one page, not two. A page that was nothing but furniture stays, empty: dropping it would renumber every citation after it. **`furniture` finds the lines and `assembled` strips them from text elements only.**
 - **Gotchas:** Known cost — Reliance's `CONSOLIDATED FINANCIAL STATEMENTS` runs on 52 pages and goes with them, so `by_heading` loses that section label. With Docling a statement page opens with its heading and its table's scale row, `(H In Crore)`, the very edge lines that repeat on a hundred Bajaj pages, so stripping them from tables would delete every scale.
 - **History:** Measured on the corpus: 326 lines out of ITC, 434 out of Reliance, 1,778 out of Tata Motors. **Since 2026-10-20** text elements only.
 - **Decided in:** LOG.md 10-20
 
-#### `corpus.to_document`
+#### `rendering.to_document`
 - **Is:** function. Joins pages with `PAGE_SEPARATOR`, recording the offset each starts at.
 - **Invariants:** `page_starts` must be built **while joining the normalised pages**.
 - **Gotchas:** Computed from the raw ones it is wrong by however much normalisation removed, which shows up as citations drifting a page late in long documents and as nothing at all in a short test.
@@ -391,12 +405,12 @@ Copied as they stood in aigent's `docs/knowledge-graph.md`, ids renamed to this 
 
 #### `corpus.cache_file`
 - **Is:** function. Where a PDF's extracted text is kept, named `{doc_id}-{pdf digest}-{ingest fingerprint}`.
-- **Contract:** **Both halves are load-bearing.** The bytes catch a company republishing a report; the fingerprint — a hash of `read_pages`, `normalise`, `_skeleton`, `strip_furniture`, `to_document` and the constants they read — catches an edit to the ingestion code. There is no version number to remember to bump.
+- **Contract:** **Both halves are load-bearing.** The bytes catch a company republishing a report; the fingerprint — `rendering.fingerprint()`, the `rendering` module whole over the parse's, with the constants it reads — catches an edit to the ingestion code. There is no version number to remember to bump.
 - **Gotchas:** A filename-keyed or bytes-only cache would serve text the current code never produced, and would do it silently.
 
 #### `corpus.load_pdf_cached`
 - **Is:** function. `load_pdf` memoised on disk in `corpus/.cache/` (git-ignored). Reached only through `load_corpus(cache=True)`, never by default.
-- **Contract:** Written to a `.partial` and moved into place, so an interrupted run leaves nothing readable behind; a corrupt or truncated entry is deleted and re-parsed rather than raised on; superseded entries for the same document are swept. **Two layers**, `parse_fingerprint()` naming the lower one's key: beneath the rendered document, `parse_cached` keeps Docling's own reading of the PDF (`{doc}.{digest}-{parse fingerprint}.docling`, Docling's JSON) keyed by `_PARSE_FINGERPRINT` alone — the converter, `rupees_decoded` and its helpers, Docling's version, `DOCLING_OCR`, `PDF_RUPEE_KEYS` — so a change to rendering (`elements_of` down to `assembled`) re-renders from the kept parse in seconds rather than re-parsing for hours; `_INGEST_FINGERPRINT` hashes the parse fingerprint with the rendering code. Same `.partial`, truncation and sweep rules for both layers. `parse_cached` caps Docling's queue (`_queue_capped`, outside the fingerprint) before converting.
+- **Contract:** Written to a `.partial` and moved into place, so an interrupted run leaves nothing readable behind; a corrupt or truncated entry is deleted and re-parsed rather than raised on; superseded entries for the same document are swept. **Two layers**, `parse.fingerprint()` naming the lower one's key: beneath the rendered document, `parse_cached` keeps Docling's own reading of the PDF (`{doc}.{digest}-{parse fingerprint}.docling`, Docling's JSON) keyed by `_PARSE_FINGERPRINT` alone — the converter, `rupees_decoded` and its helpers, Docling's version, `DOCLING_OCR`, `PDF_RUPEE_KEYS` — so a change to rendering (`elements_of` down to `assembled`) re-renders from the kept parse in seconds rather than re-parsing for hours; `_INGEST_FINGERPRINT` hashes the parse fingerprint with the rendering code. Same `.partial`, truncation and sweep rules for both layers. `parse_cached` caps Docling's queue (`_queue_capped`, outside the fingerprint) before converting.
 - **Gotchas:** **The cache keeps one entry per `doc_id`**, sweeping the rest, so two different PDFs under one name evict each other; hence `facts.documents.doc_id_of`. **Cold 27.8s, warm 0.04s** (pypdf; Docling's cold parse is about 8 minutes a report on MPS).
 - **History:** **Two layers since 2026-10-20.**
 - **Decided in:** LOG.md 10-20

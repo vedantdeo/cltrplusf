@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf import filed
+from cltrplusf.pages import read_words
 from cltrplusf.tables import read_table
 from cltrplusf.tables.model import Cell, Piece, Row, Rule, Table
 from cltrplusf.tables.render import _drawn_head, as_cells, grid
@@ -54,7 +54,7 @@ _PRIOR = [  # each row's previous year printed in brackets on the line under it
 
 
 def test_previous_years_folded_into_columns_are_laid_out_as_printed(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRIOR), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRIOR), [1])[1]
     cells = [Cell("Particulars", 0, 0, 1, 1, (55, 85, 90, 95))]
     table = read_table(1, (50, 80, 300, 170), cells, words, prior_in_brackets=True)
     assert table is not None

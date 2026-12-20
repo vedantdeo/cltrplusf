@@ -7,42 +7,42 @@ are read by a fake Docling (`cltrplusf.testing.fake_docling`), so no test downlo
 
 from __future__ import annotations
 
+import importlib
 from dataclasses import replace
 from pathlib import Path
-from typing import cast
+from types import SimpleNamespace
 
 import pypdfium2 as pdfium
 import pytest
-from docling.datamodel.base_models import DocumentStream, InputFormat
+from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
+from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.items.table.table_data import TableData
 from docling_core.types.doc.labels import DocItemLabel
-from pypdf import PdfReader
-from pypdf.generic import DictionaryObject, StreamObject
 
-from cltrplusf import corpus, filed, line_rows
+from cltrplusf import corpus, filed, geometry, parse, preparse, rendering
 from cltrplusf.config import DOCLING_QUEUE_MAX_SIZE, PAGE_SEPARATOR
 from cltrplusf.corpus import (
     FY25_REPORTS,
-    assembled,
     cache_file,
-    captions_restored,
-    elements_of,
+    cached_reading,
     load_corpus,
     load_pdf,
     load_pdf_cached,
-    normalise,
-    parse_cached,
     parse_file,
     read_pages,
-    rupees_decoded,
+)
+from cltrplusf.rendering import (
+    assembled,
+    elements_of,
+    normalise,
     strip_furniture,
     table_rows,
     to_document,
 )
-from cltrplusf.sections import cached_reading
 from cltrplusf.testing import (
     Footer,
     Grid,
@@ -53,9 +53,11 @@ from cltrplusf.testing import (
     build_pdf,
     docling,
     lines_of,
+    mixed_pdf,
     printed_pdf,
 )
 
+_CONVERT = parse.convert
 pytestmark = pytest.mark.usefixtures("fake_docling")
 
 HEADER = "RELIANCE INDUSTRIES LIMITED | INTEGRATED ANNUAL REPORT 2024-25"
@@ -324,7 +326,7 @@ def test_tables_and_headings_survive_the_cache(
     pages = [
         [Running("STANDALONE NOTES"), Heading("Statement of Profit and Loss"), table, "Notes."]
     ]
-    monkeypatch.setattr(corpus, "convert", lambda path: docling(pages))
+    monkeypatch.setattr(parse, "convert", lambda path: docling(pages))
     path = annual_report(tmp_path)
 
     first = load_pdf_cached(path, cache_dir=tmp_path / ".cache")
@@ -383,7 +385,7 @@ def test_changing_the_ingestion_code_invalidates_the_cache(tmp_path: Path) -> No
 
     before = cache_file(path, "RELIANCE-FY25", tmp_path / ".cache")
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(corpus, "_INGEST_FINGERPRINT", "0123456789ab")
+        patch.setattr(rendering, "_FINGERPRINT", "0123456789ab")
         after = cache_file(path, "RELIANCE-FY25", tmp_path / ".cache")
 
     assert before != after, "editing the ingestion code must not reuse text it did not produce"
@@ -429,7 +431,7 @@ def test_a_change_to_rendering_reads_the_kept_parse_rather_than_the_pdf(
     first = load_pdf_cached(path, cache_dir=cache)
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(corpus, "_INGEST_FINGERPRINT", "0123456789ab")
+        patch.setattr(rendering, "_FINGERPRINT", "0123456789ab")
         second = load_pdf_cached(path, cache_dir=cache)
 
     assert len(fake_docling) == 1, "a rendering change re-parsed the PDF"
@@ -444,8 +446,8 @@ def test_a_change_to_parsing_parses_the_pdf_again(tmp_path: Path, fake_docling: 
     load_pdf_cached(path, cache_dir=cache)
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(corpus, "_PARSE_FINGERPRINT", "0123456789ab")
-        patch.setattr(corpus, "_INGEST_FINGERPRINT", "ba9876543210")
+        patch.setattr(parse, "_FINGERPRINT", "0123456789ab")
+        patch.setattr(rendering, "_FINGERPRINT", "ba9876543210")
         load_pdf_cached(path, cache_dir=cache)
 
     assert len(fake_docling) == 2, "a parse made by other parsing code was reused"
@@ -457,10 +459,10 @@ def test_a_truncated_parse_is_parsed_again_rather_than_raising(
 ) -> None:
     path = annual_report(tmp_path)
     cache = tmp_path / ".cache"
-    parse_cached(path, "RELIANCE-FY25", cache)
+    corpus.reading(path, "RELIANCE-FY25", cache)
     parse_file(path, "RELIANCE-FY25", cache).write_text('{"schema_name": "Docl', encoding="utf-8")
 
-    parsed = parse_cached(path, "RELIANCE-FY25", cache)
+    parsed = corpus.reading(path, "RELIANCE-FY25", cache)
 
     assert len(fake_docling) == 2, fake_docling
     assert "final dividend" in parsed.export_to_text()
@@ -469,7 +471,7 @@ def test_a_truncated_parse_is_parsed_again_rather_than_raising(
 def test_docling_holds_at_most_the_capped_pages_between_its_stages(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    options = corpus._converter().format_to_options[InputFormat.PDF].pipeline_options
+    options = parse.converter().format_to_options[InputFormat.PDF].pipeline_options
     assert isinstance(options, PdfPipelineOptions)
     monkeypatch.setattr(options, "queue_max_size", 100)  # Docling's default
     held: list[int] = []
@@ -478,8 +480,8 @@ def test_docling_holds_at_most_the_capped_pages_between_its_stages(
         held.append(options.queue_max_size)
         return lines_of(path)
 
-    monkeypatch.setattr(corpus, "convert", convert)
-    parse_cached(annual_report(tmp_path), "RELIANCE-FY25", tmp_path / ".cache")
+    monkeypatch.setattr(parse, "convert", convert)
+    corpus.reading(annual_report(tmp_path), "RELIANCE-FY25", tmp_path / ".cache")
 
     assert held == [DOCLING_QUEUE_MAX_SIZE], held
 
@@ -496,180 +498,6 @@ def test_republishing_the_report_keeps_one_parse(tmp_path: Path, fake_docling: l
     assert len(list(cache.glob("RELIANCE-FY25.*.docling"))) == 1, "superseded parses are swept"
 
 
-DIFFERENCES = b"<< /BaseEncoding /WinAnsiEncoding /Differences [31 /grave] >>"
-
-
-@pytest.mark.parametrize(
-    ("line", "font", "encoding", "to_unicode", "read_as"),
-    [
-        pytest.param(
-            "({`} crore)",
-            "ABCDEF+RupeeForadian",
-            b"/WinAnsiEncoding",
-            None,
-            "(₹ crore)",
-            id="Foradian's backtick is the rupee",
-        ),
-        pytest.param(
-            "{`}1,068.03 crore",
-            "Rupee",
-            b"/WinAnsiEncoding",
-            None,
-            "₹1,068.03 crore",
-            id="Rupee's backtick is the rupee",
-        ),
-        pytest.param(
-            "{`}205.36",
-            "IndianRupee-Regular",
-            b"/WinAnsiEncoding",
-            None,
-            "₹205.36",
-            id="a styled family name is still its family",
-        ),
-        pytest.param(
-            "({C} in millions)",
-            "ITFRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "(₹ in millions)",
-            id="ITFRupee's C is the rupee",
-        ),
-        pytest.param(
-            "{H} 44,685 {J}9,723 {K}26 ({I} Cr) {D}10 {E}5 {L}9",
-            "ITFRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "₹ 44,685 ₹9,723 ₹26 (₹ Cr) ₹10 ₹5 ₹9",
-            id="every ITFRupee key seen in the reports is the rupee",
-        ),
-        pytest.param(
-            "{\x1f}10",
-            "Rupee",
-            DIFFERENCES,
-            None,
-            "₹10",
-            id="a backtick moved by Differences is still the rupee",
-        ),
-        pytest.param(
-            "{` - ^}",
-            "Rupee",
-            b"/WinAnsiEncoding",
-            {"`": "`", "-": "-", "^": "^"},
-            "₹ - ^",
-            id="a map already present changes only its backtick",
-        ),
-        pytest.param(
-            "{R} 23,768",
-            "RupeeForadian",
-            b"/WinAnsiEncoding",
-            None,
-            "R 23,768",
-            id="Foradian's R is printed as an R",
-        ),
-        pytest.param(
-            "{Others China 118.6 – -}",
-            "RupeeForadian",
-            b"/WinAnsiEncoding",
-            None,
-            "Others China 118.6 – -",
-            id="Foradian's letters, digits and dashes stay",
-        ),
-        pytest.param("{C}", "Rupee", b"/WinAnsiEncoding", None, "C", id="Rupee's C stays a C"),
-        pytest.param(
-            "{` A Z c 0}",
-            "ITFRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "` A Z c 0",
-            id="ITFRupee's other keys stay",
-        ),
-        pytest.param(
-            "({`} crore) Class C",
-            "Courier",
-            b"/WinAnsiEncoding",
-            None,
-            "(` crore) Class C",
-            id="a font that is not a rupee font is untouched",
-        ),
-        pytest.param(
-            "{`}",
-            "SuperRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "`",
-            id="a family merely containing Rupee is untouched",
-        ),
-        pytest.param(
-            "{`}",
-            "Rupee",
-            b"/MacRomanEncoding",
-            None,
-            "`",
-            id="an encoding other than WinAnsi is untouched",
-        ),
-    ],
-)
-def test_only_a_rupee_font_s_rupee_keys_read_as_the_rupee_sign(
-    tmp_path: Path,
-    line: str,
-    font: str,
-    encoding: bytes,
-    to_unicode: dict[str, str] | None,
-    read_as: str,
-) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([[line]], font, encoding, to_unicode))
-    source = rupees_decoded(path)
-    reader = PdfReader(source.stream if isinstance(source, DocumentStream) else source)
-    assert reader.pages[0].extract_text().strip() == read_as
-
-
-def test_a_pdf_without_a_rupee_font_is_passed_on_untouched(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["({`} crore)"]], second_font="Courier"))
-    assert rupees_decoded(path) == path
-
-
-def test_a_decoded_pdf_keeps_its_file_name_for_the_parser(tmp_path: Path) -> None:
-    path = tmp_path / "HDFCBANK-FY25.pdf"
-    path.write_bytes(build_pdf([["({`} crore)"]], second_font="Rupee"))
-    source = rupees_decoded(path)
-    assert isinstance(source, DocumentStream) and source.name == path.name, source
-
-
-def test_a_rupee_font_inside_a_form_xobject_is_read_as_the_rupee_sign_too(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["Balance Sheet"]], "ITFRupee", boxed="({C} in millions)"))
-
-    source = rupees_decoded(path)
-
-    assert isinstance(source, DocumentStream), "a font only an XObject draws with is repaired"
-    text = PdfReader(source.stream).pages[0].extract_text()
-    assert "(₹ in millions)" in text and "(C in" not in text, text
-
-
-def test_a_form_xobject_that_draws_itself_is_walked_once(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["Notes"]], "ITFRupee", boxed="({C} in crore)", loops=True))
-
-    source = rupees_decoded(path)
-
-    assert isinstance(source, DocumentStream), source
-
-
-def test_a_code_moved_by_differences_is_mapped_by_its_own_code(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["{\x1f}10"]], "Rupee", DIFFERENCES))
-    source = rupees_decoded(path)
-    assert isinstance(source, DocumentStream), source
-    resources = cast(DictionaryObject, PdfReader(source.stream).pages[0]["/Resources"])
-    font = cast(DictionaryObject, cast(DictionaryObject, resources["/Font"])["/F2"].get_object())
-    cmap = cast(StreamObject, font["/ToUnicode"].get_object()).get_data()
-    assert b"<1F> <20B9>" in cmap and b"<60> <20B9>" in cmap, cmap
-
-
-# Cells tile x 50-490 in two columns, three rows from y 660 down; the caption band is y 660-700,
-# the empty margin x 490-550, and the first row y 573-660.
 LAID_OUT = Grid(
     rows=(("Particulars", "2025"), ("Revenue", "9,74,864"), ("Profit", "79,020")),
     box=(50, 400, 550, 700),
@@ -678,7 +506,7 @@ LAID_OUT = Grid(
 )
 
 
-def printed(text: str, left: float, bottom: float, right: float, top: float) -> corpus.Line:
+def printed(text: str, left: float, bottom: float, right: float, top: float) -> parse.Line:
     return text, BoundingBox(l=left, b=bottom, r=right, t=top, coord_origin=CoordOrigin.BOTTOMLEFT)
 
 
@@ -745,9 +573,9 @@ def printed(text: str, left: float, bottom: float, right: float, top: float) -> 
     ],
 )
 def test_lines_dropped_from_a_table_s_box_become_its_leading_header_rows(
-    before: list[str], table: Grid, lines: list[corpus.Line], restored: list[str]
+    before: list[str], table: Grid, lines: list[parse.Line], restored: list[str]
 ) -> None:
-    document = captions_restored(docling([[*before, table]]), {1: lines})
+    document = parse.captions_restored(docling([[*before, table]]), {1: lines})
 
     [page] = elements_of(document)
 
@@ -759,7 +587,7 @@ def test_lines_dropped_from_a_table_s_box_become_its_leading_header_rows(
 
 def test_a_caption_docling_found_is_its_table_s_first_row_and_not_restored_twice() -> None:
     table = replace(LAID_OUT, caption="(₹ crore)")
-    document = captions_restored(
+    document = parse.captions_restored(
         docling([[table]]), {1: [printed("(₹ crore)", 430, 670, 480, 680)]}
     )
 
@@ -812,18 +640,18 @@ def test_a_table_carries_its_footnote_last_and_its_section_rows_past_its_caption
     assert element.sections == (2,), "a section row counts the caption above it"
 
 
-def _by_word(copy: Path) -> DoclingDocument:
-    """A Docling reading of a pre-parse copy: each printed word a text item, boxed as displayed."""
+def _by_word(path: Path) -> DoclingDocument:
+    """A Docling reading of a PDF's copy: each printed word a text item, boxed as displayed."""
     document = DoclingDocument(name="m")
-    pdf = pdfium.PdfDocument(str(copy))
+    pdf = pdfium.PdfDocument(str(preparse.copy_of(path)))
     for number, page in enumerate(pdf, start=1):
-        left, bottom, right, top = line_rows.crop_box(page)
+        left, bottom, right, top = geometry.crop_box(page)
         rotation = page.get_rotation()
         width, height = (right - left, top - bottom)
         shown = (height, width) if rotation % 180 else (width, height)
         document.add_page(page_no=number, size=Size(width=shown[0], height=shown[1]))
-        for text, (x0, y0, x1, y1), _ in line_rows.on_display(
-            line_rows.page_words(page), rotation, width, height
+        for text, (x0, y0, x1, y1), _ in geometry.on_display(
+            geometry.page_words(page), rotation, width, height
         ):
             box = BoundingBox(l=x0, t=y0, r=x1, b=y1, coord_origin=CoordOrigin.TOPLEFT)
             prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))
@@ -837,7 +665,7 @@ def test_a_page_mixing_level_and_sideways_text_reads_each_line_once(
     level = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
     sideways = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
     path = printed_pdf(tmp_path / "m.pdf", level, turned=sideways)
-    monkeypatch.setattr(corpus, "convert", _by_word)
+    monkeypatch.setattr(parse, "convert", _by_word)
     cache = tmp_path / ".cache"
     for document in (
         load_pdf_cached(path, cache_dir=cache),
@@ -845,6 +673,133 @@ def test_a_page_mixing_level_and_sideways_text_reads_each_line_once(
     ):
         assert len(document.page_starts) == 1, "the twin's items land on the page it reprints"
         assert document.text.count("Revenue") == 6 and document.text.count("Income") == 8
-    for reading in (parse_cached(path, "m", cache), cached_reading(path, "m", cache)):
+    for reading in (corpus.reading(path, "m", cache), cached_reading(path, "m", cache)):
         assert reading is not None
         assert len(reading.texts) == 6 * 2 + 8 * 4, "read again from the cache, still levelled"
+    raw = corpus.cached_parse(path, "m", cache)
+    assert len(raw.texts) == 2 * (6 * 2 + 8 * 4), "the parse is kept as read, both copies whole"
+
+
+@pytest.mark.parametrize(
+    ("printed", "body", "pages"),
+    [
+        pytest.param({3: 1}, [0, 1, 2], [["a", "c"], ["b"]], id="a twin's elements join its page"),
+        pytest.param({3: 1}, [2, 0, 1], [["c", "a"], ["b"]], id="in the body's order"),
+        pytest.param(None, [0, 1, 2], [["a"], ["b"], ["c"]], id="no twins"),
+    ],
+)
+def test_elements_of_a_twinned_document_are_on_the_pages_they_print_on(
+    printed: dict[int, int] | None, body: list[int], pages: list[list[str]]
+) -> None:
+    document = docling([["a"], ["b"], ["c"]])
+    document.body.children = [document.body.children[i] for i in body]
+    found = elements_of(document, printed)
+    assert [[e.text for e in page] for page in found] == pages
+
+
+def test_the_uncached_and_cached_readings_hand_docling_the_same_pdf(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = printed_pdf(
+        tmp_path / "p.pdf",
+        [(100.0, 700.0 - 20 * i, f"Revenue {i},234") for i in range(6)],
+        angle=90,
+    )
+    handed: list[object] = []
+
+    class Converter:
+        def convert(self, source: object) -> SimpleNamespace:
+            handed.append(source)
+            return SimpleNamespace(document=DoclingDocument(name="p"), pages=[])
+
+    monkeypatch.setattr(parse, "convert", _CONVERT)  # the real one, under the module's fake
+    monkeypatch.setattr(parse, "converter", Converter)
+    monkeypatch.setattr(corpus, "queue_capped", lambda: None)
+    corpus.read_elements(path)
+    corpus.reading(path, "p", tmp_path / "cache")
+    assert handed == [preparse.copy_of(path)] * 2, "the page turned upright both ways"
+
+
+def test_the_uncached_reading_drops_a_twin_page_as_the_cached_one_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = mixed_pdf(tmp_path / "m.pdf")
+
+    class Converter:
+        def convert(self, source: object) -> SimpleNamespace:
+            return SimpleNamespace(document=docling([[], []]), pages=[])
+
+    monkeypatch.setattr(parse, "convert", _CONVERT)
+    monkeypatch.setattr(parse, "converter", Converter)
+    assert preparse.printed_pages(path) == {2: 1}
+    assert len(corpus.read_elements(path)) == 1, "the twin is read into the page it prints on"
+
+
+def test_the_parse_fingerprint_moves_with_the_rupee_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    before = parse.fingerprint()
+    monkeypatch.setattr(preparse, "_RUPEE_FINGERPRINT", "another rupee rule")
+    try:
+        assert importlib.reload(parse).fingerprint() != before
+    finally:
+        monkeypatch.undo()
+        importlib.reload(parse)
+
+
+@pytest.mark.parametrize(
+    ("body", "order"),
+    [
+        pytest.param([0, 1, 2], ["page 1", "twin of page 1"], id="the twin's after in the body"),
+        pytest.param([2, 0, 1], ["twin of page 1", "page 1"], id="the twin's first in the body"),
+    ],
+)
+def test_tables_of_gives_doclings_tables_in_the_order_they_render(
+    body: list[int], order: list[str]
+) -> None:
+    def grid(first: str) -> Grid:
+        return Grid(
+            rows=((first, "2025"), ("Revenue", "1")), header_rows=1, box=(50, 580, 300, 712)
+        )
+
+    parsed = docling([[grid("page 1")], [grid("page 2")], [grid("twin of page 1")]])
+    parsed.body.children = [parsed.body.children[i] for i in body]
+    found = [table_rows(t.data)[0][0] for t in rendering.tables_of(parsed, {3: 1})]
+    assert found == [*order, "page 2"], "by the page each prints on, then the body's order"
+    rendered = [e.rows[0][0] for page in elements_of(parsed, {3: 1}) for e in page if e.rows]
+    assert found == rendered, "as elements_of lays them out"
+
+
+def test_a_table_docling_put_in_the_furniture_renders_nowhere() -> None:
+    parsed = docling(
+        [
+            [
+                Grid(
+                    rows=(("Notice", "2025"), ("Revenue", "1")),
+                    header_rows=1,
+                    box=(50, 580, 300, 712),
+                )
+            ]
+        ]
+    )
+    parsed.tables[0].content_layer = ContentLayer.FURNITURE
+    assert rendering.tables_of(parsed) == []
+    assert elements_of(parsed) == [[]]
+
+
+@pytest.mark.parametrize(
+    ("caption", "found"),
+    [
+        pytest.param(None, [(1, 0)], id="an empty table rendering nothing matches no table"),
+        pytest.param("Notes", [(0, 0), (1, 0)], id="an empty table with a caption keeps its own"),
+    ],
+)
+def test_matched_pairs_each_rendered_table_with_the_item_it_renders(
+    caption: str | None, found: list[tuple[int, int]]
+) -> None:
+    empty = Grid(rows=(("Gone", "1"),), box=(50, 600, 300, 700), caption=caption)
+    full = Grid(rows=(("Sales", "2025"), ("Revenue", "1")), header_rows=1, box=(50, 300, 300, 400))
+    parsed = docling([[empty, full]])
+    parsed.tables[0].data = TableData(
+        num_rows=0, num_cols=0, table_cells=[]
+    )  # Docling found no rows
+    document = assembled("R-FY25", elements_of(parsed), source="R-FY25.pdf")
+    assert rendering.matched(document.tables, rendering.tables_of(parsed)) == found, document.tables

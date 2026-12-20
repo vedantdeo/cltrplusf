@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from cltrplusf.geometry import Box
+
 ZERO = {"..", "-", "–", "—", "nil", "0"}
 NUMERIC_DATE = re.compile(r"(\d{1,2})[.,/-](\d{1,2})[.,/-](\d{4})")
 WORDED_DATE = re.compile(r"([a-z]{3,9})\.?\s*(\d{1,2})\s*,?\s*(\d{4})")
@@ -65,3 +67,21 @@ def figures_only(text: str) -> bool:
     """A cell printing figures, or a dash for none, only."""
     found = text.split()
     return bool(found) and all(is_figure(t) or number(t) is not None for t in found)
+
+
+def split_figures(line: Sequence[tuple[str, Box]]) -> list[tuple[str, Box]]:
+    """A line's pieces with one printing several figures apart, as an OCR layer's run can, cut
+    into one piece a figure, each boxed by where its characters fall along the run."""
+    out: list[tuple[str, Box]] = []
+    for text, box in line:
+        tokens = text.split()
+        if len(tokens) < 2 or not all(figures_only(t) for t in tokens):
+            out.append((text, box))
+            continue
+        step = (box[2] - box[0]) / len(text)
+        start = 0
+        for token in tokens:
+            at = text.index(token, start)
+            start = at + len(token)
+            out.append((token, (box[0] + at * step, box[1], box[0] + start * step, box[3])))
+    return out

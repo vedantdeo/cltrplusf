@@ -248,11 +248,47 @@ is its ranked list).
     8203458: no table worse, 11 better (mixed words 2,943 → 2,928, Docling disagreements 2,506 →
     2,501, totals failing 2,669 → 2,668); holdout identical; gold unchanged. All 12 level tables
     on those pages checked by image. Left open:
-    - **Order on the page**: the turned copy's items come first, then the twin's; on spreads with
-      the sideways half on the right (Power Grid FY26 p325) note 55 lands before notes 53 and 54,
-      so a chunk can take the wrong heading. Next: the twin's Docling order as the backbone, the
-      turned copy's items placed where the twin's dropped items covering them sat.
-    - **A caption lost with its picture**: Power Grid FY25 p192's signature block (57 characters)
-      is the caption of a text-less picture on the twin; `levelled` drops the picture and its
-      caption with it.
+    - **Order on the page**: done 2026-12-20. Each top node kept from the turned copy now goes
+      just before the twin's dropped item covering most of it, as printed (the twin's Docling
+      order is the spread's); one under none follows the turned item before it, the first ones
+      before the first placed; a node holding another page's items stays. `elements_of` puts a
+      twin's elements on the page it prints on, in the body's order. Scored on the 16 pages
+      against a hand-read reference (`notes/wip/twin_order_reference.json`, 368 items, each under
+      its true heading): append (before) 222, all turned items before the first anchor 349, this
+      366. The two left are Docling's own order (Power Grid FY25 p192's "Annexure-VIII" line,
+      Reliance FY25 p106's duplicate "(₹ in crore)"). Not shown by a test: a turned page's item
+      dropped there still counting toward its group's place (a contrived layout).
+    - **Text lost with its picture**: done 2026-12-19. Deleting a dropped picture deletes what it
+      holds, so level text inside a picture dropped on the twin was kept in neither copy: Power
+      Grid FY25 p192's signature block (57 characters, the caption of a text-less picture) and Sun
+      Pharma FY26 p7's six chart titles and units (210, in charts whose figures print sideways). A
+      picture, or an item printing nothing, now stays in a copy while it holds an item kept there;
+      a picture's text is its children's, so nothing reads twice. `twin_audit.py` over the 16
+      pages: nothing lost, never read or kept twice (its coverage no longer counts a picture's box).
 
+55. **Sideways headings read as running heads** (Vedant, 2026-12-19, found drafting the twin
+    order reference): on a turned page Docling labels the sideways note heading `page_header`,
+    so it is furniture and never a heading, and the table under it takes the heading before it.
+    Reliance FY25 p106 ("1. Property, Plant and Equipment, Spectrum, ..." up the left edge),
+    Power Grid FY24 p181/262, FY25 p214/301 ("Note 4: ... (Contd.)"). The text says heading
+    plainly: a note number opening it ("1.", "Note 4:"), the heading colour and weight, and it
+    prints once, not on every page as a running head does. Look at what Docling's furniture
+    labelling sees first; any rule here goes on held-out pages too.
+
+56. **Pairing held back by an unread table** (found with the restructure, 2026-12-20): done
+    2026-12-20. `sections.paired` did not advance past a rendered table it matched but could not
+    read, so the next table could match the same item again. With an empty-body item (57)
+    unread, every later table re-matched it and was skipped: section search dropped 691 of Power
+    Grid FY24's 692 tables, and some on HDFC Bank FY24/25, Power Grid FY25/26, Reliance FY24 and
+    SBI FY26. `paired` now walks `corpus.matched` like `with_line_rows` and `with_tables`, its
+    own loop gone (test: "a table read as nothing does not hold back the next"). Pairing differs
+    on those 7 of 34 cached annual PDFs and no other.
+57. **Empty-body items take the next table's match** (found with 56, 2026-12-20): done
+    2026-12-20. Docling sometimes gives a table item with no body rows (34 across the cached
+    annual PDFs, none with a caption or footnote: Power Grid FY24 items 1, 199-203; Reliance FY24
+    14; HDFC Bank FY24 30, 435-436; SBI FY26 544-549). It renders no table, but an empty body sits
+    inside any table's rows, so the rendered table after it was matched to it and left as Docling
+    read it. `corpus.matched` now passes over an item with no rows, caption or footnote. 13 tables
+    in 5 PDFs are now re-rowed (SBI FY26 544-549, Power Grid FY24 202 and FY26 22-24, Reliance FY24
+    14); they are non-financial (board attendance, the GRI index), so the line reader splits wrapped
+    names and labels there as it does on such tables elsewhere.

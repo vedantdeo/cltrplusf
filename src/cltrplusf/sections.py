@@ -11,10 +11,10 @@ from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import filed, tables, upright
+from cltrplusf import preparse, rendering, tables
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
-from cltrplusf.corpus import CACHE_DIR, parse_file, table_rows
+from cltrplusf.corpus import cached_reading
 from cltrplusf.embed import Embedder
 from cltrplusf.keys import column_headers, keyed_search, table_context, years_in
 from cltrplusf.rank import Ranker, Scope
@@ -88,23 +88,26 @@ def row_home(row: tables.Row, pieces: Sequence[Chunk], printed: Sequence[str]) -
 
 
 def paired(
-    document: Document, parsed: DoclingDocument, read: Sequence[tables.Table | None]
+    document: Document,
+    parsed: DoclingDocument,
+    read: Sequence[tables.Table | None],
+    *,
+    printed: Mapping[int, int],
 ) -> tuple[list[tuple[Table, tables.Table]], int]:
     """Each of the document's tables with its reading from the printed words (`read`, in Docling's
-    order), and how many found no reading: Docling's rows not in it, or a box holding no word."""
-    items = filed.items_in_print_order(document, parsed)
+    order, `printed` its PDF's twins), and how many found no reading: Docling's rows not in it, or
+    a box holding no word."""
+    items = rendering.tables_of(parsed, printed)
     out: list[tuple[Table, tables.Table]] = []
-    skipped, k = 0, 0
-    for table in document.tables:
-        j = k
-        while j < len(items) and filed._slice_of(table.rows, table_rows(items[j].data)) is None:
-            j += 1
-        reading = read[j] if j < len(items) else None
+    skipped = 0
+    for table, match in zip(
+        document.tables, rendering.matched(document.tables, items), strict=True
+    ):
+        reading = read[match[0]] if match is not None else None
         if reading is None:
             skipped += 1
             continue
         out.append((table, reading))
-        k = j + 1
     return out, skipped
 
 
@@ -172,12 +175,6 @@ class SectionIndex:
         return [RowHit(rows[i][0], rows[i][1], scores[i]) for i in order[:k]]
 
 
-def cached_reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument | None:
-    """Docling's cached reading of a PDF, or None when it was never parsed; never parses."""
-    kept = parse_file(path, doc_id, cache_dir)
-    return upright.levelled(DoclingDocument.load_from_json(kept), path) if kept.exists() else None
-
-
 def section_search(
     name: str,
     documents: Sequence[Document],
@@ -200,7 +197,8 @@ def section_search(
         parsed = reading(path, document.doc_id)
         if parsed is None:
             raise ValueError(f"{document.doc_id}: no cached Docling reading of {path}")
-        pairs, missed = paired(document, parsed, read(path, parsed))
+        found_tables = read(path, parsed)
+        pairs, missed = paired(document, parsed, found_tables, printed=preparse.printed_pages(path))
         skipped += missed
         found.extend(build_sections(document, chunks, pairs))
     rows_in: dict[str, list[tuple[SectionRow, Section]]] = {}

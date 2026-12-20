@@ -2,101 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
-import pypdfium2 as pdfium
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import config, filed, line_rows
+from cltrplusf import config, filed, geometry, line_rows, preparse
 from cltrplusf.chunk import Document
-from cltrplusf.corpus import assembled, elements_of, table_rows
-from cltrplusf.line_rows import Box, Layout, PdfBox, Word
-from cltrplusf.tables.lines import Glyph, read_glyphs
+from cltrplusf.geometry import Box, Word
+from cltrplusf.line_rows import Layout
+from cltrplusf.pages import Glyph, read_glyphs, read_words
+from cltrplusf.rendering import assembled, elements_of, table_rows
+from cltrplusf.tables.read import Sources, with_tables
 from cltrplusf.testing import Grid, build_pdf, docling, printed_pdf
-
-
-def _chars(
-    text: str, left: float, bottom: float = 100.0, width: float = 5.0
-) -> list[line_rows.Char]:
-    """Characters printed side by side from `left`, a space given no box."""
-    return [
-        (c, None if c == " " else (left + i * width, bottom, left + (i + 1) * width, bottom + 8))
-        for i, c in enumerate(text)
-    ]
-
-
-@pytest.mark.parametrize(
-    ("chars", "runs", "words", "spaced"),
-    [
-        pytest.param(
-            _chars("Other income", 0),
-            [("Other income", (0, 100, 60, 108))],
-            ["Other", "income"],
-            [True, False],
-            id="a run splits at the spaces between its characters",
-        ),
-        pytest.param(
-            _chars("143.74 174.56 204.80", 0),
-            [("143.74 174.56 204.80", (0, 100, 100, 108))],
-            ["143.74", "174.56", "204.80"],
-            [True, True, False],
-            id="a run of figures across columns splits into each figure",
-        ),
-        pytest.param(
-            _chars("11", 0) + _chars(",", 10) + _chars("216.4", 15),
-            [("11", (0, 100, 10, 108)), (",", (10, 100, 15, 108)), ("216.4", (15, 100, 40, 108))],
-            ["11", ",", "216.4"],
-            [False, False, False],
-            id="runs with no space between them stay apart, each running on",
-        ),
-        pytest.param(
-            [],
-            [("Revenue ", (0, 100, 35, 108))],
-            ["Revenue"],
-            [True],
-            id="a run none of whose characters is found is kept whole",
-        ),
-    ],
-)
-def test_split_runs(
-    chars: list[line_rows.Char],
-    runs: list[tuple[str, PdfBox]],
-    words: list[str],
-    spaced: list[bool],
-) -> None:
-    split = line_rows.split_runs(chars, runs)
-    assert [(w, s) for w, _, s in split] == list(zip(words, spaced, strict=True)), split
-
-
-def test_a_character_is_taken_by_one_run_only() -> None:
-    runs: list[tuple[str, PdfBox]] = [("Revenue", (0, 100, 35, 108)), ("Revenue", (0, 98, 40, 110))]
-    first, second = line_rows.split_runs(_chars("Revenue", 0), runs)
-    assert second == ("Revenue", (0, 98, 40, 110), False), "the second run is kept whole"
-    assert first == ("Revenue", (0, 100, 35, 108), False), first
-
-
-def test_a_split_word_is_boxed_by_its_own_characters() -> None:
-    split = line_rows.split_runs(_chars("12 345", 0), [("12 345", (0, 100, 30, 108))])
-    assert split == [("12", (0, 100, 10, 108), True), ("345", (15, 100, 30, 108), False)], split
-
-
-@pytest.mark.parametrize(
-    ("rotation", "box"),
-    [
-        pytest.param(0, (10, 180, 30, 190), id="an upright page flips its height"),
-        pytest.param(90, (10, 10, 20, 30), id="turned a quarter clockwise"),
-        pytest.param(180, (70, 10, 90, 20), id="turned upside down"),
-        pytest.param(270, (180, 70, 190, 90), id="turned three quarters clockwise"),
-        pytest.param(-90, (180, 70, 190, 90), id="a negative turn counts the other way"),
-    ],
-)
-def test_displayed(rotation: int, box: tuple[float, ...]) -> None:
-    # a 20 by 10 box 10 from the left and bottom of a 100 by 200 page
-    assert line_rows.displayed((10, 10, 30, 20), rotation, 100, 200) == box
-
 
 _TABLE = Layout(
     box=(0, 0, 300, 200),
@@ -217,24 +137,6 @@ def test_bands(
     found: list[tuple[float, float]],
 ) -> None:
     assert line_rows.bands(lines, 8.0, 0.15, text) == found
-
-
-@pytest.mark.parametrize(
-    ("piece", "split"),
-    [
-        pytest.param(
-            _p("8177.27 5577.73", 100, 250),
-            [_p("8177.27", 100, 170), _p("5577.73", 180, 250)],
-            id="a run of two figures cut where its characters fall",
-        ),
-        pytest.param(
-            _p("Total 5577.73", 100, 230), [_p("Total 5577.73", 100, 230)], id="words kept"
-        ),
-        pytest.param(_p("5577.73", 100, 170), [_p("5577.73", 100, 170)], id="one figure kept"),
-    ],
-)
-def test_split_figures(piece: tuple[str, Box], split: list[tuple[str, Box]]) -> None:
-    assert line_rows.split_figures([piece]) == split
 
 
 @pytest.mark.parametrize(
@@ -591,24 +493,6 @@ _PRINTED = [  # (left, baseline, text) as the page prints it
 ]
 
 
-@pytest.mark.parametrize(
-    ("crop", "left", "bottom"),
-    [
-        pytest.param((0, 0), 55, 628, id="a page shown whole"),
-        pytest.param((10, 20), 45, 608, id="a cropped page measured from its crop box"),
-    ],
-)
-def test_page_words_reads_each_word_and_where_it_sits(
-    tmp_path: Path, crop: tuple[float, float], left: float, bottom: float
-) -> None:
-    pdf = pdfium.PdfDocument(printed_pdf(tmp_path / "p.pdf", [(55, 630, "Other income 5")], crop))
-    words = line_rows.page_words(pdf[0])
-    assert [w for w, _, _ in words] == ["Other", "income", "5"], words
-    assert all(
-        left <= box[0] < box[2] and bottom <= box[1] < box[3] <= bottom + 12 for _, box, _ in words
-    ), words
-
-
 def _rendered(grid: Grid) -> tuple[Document, DoclingDocument]:
     parsed = docling([[grid]])
     return assembled("D", elements_of(parsed)), parsed
@@ -616,8 +500,8 @@ def _rendered(grid: Grid) -> tuple[Document, DoclingDocument]:
 
 def test_a_table_docling_merged_is_re_rowed_by_its_printed_lines(tmp_path: Path) -> None:
     document, parsed = _rendered(_MERGED)
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
-    [table] = filed.with_line_rows(document, parsed, words).tables
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
+    [table] = line_rows.with_line_rows(document, parsed, words, printed={}).tables
     assert table.rows == (
         ("Particulars", "Jun", "Mar"),
         ("Revenue", "100", "90"),
@@ -656,8 +540,8 @@ def test_a_table_that_cannot_be_re_rowed_stays_as_docling_read_it(
     if split:
         item = parsed.tables[0]
         item.prov.append(item.prov[0].model_copy())
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])
-    assert filed.with_line_rows(document, parsed, words).tables == document.tables
+    words = read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])
+    assert line_rows.with_line_rows(document, parsed, words, printed={}).tables == document.tables
 
 
 def test_a_re_rowed_table_keeps_its_caption_and_doclings_marks_over_the_rows_kept(
@@ -667,8 +551,8 @@ def test_a_re_rowed_table_keeps_its_caption_and_doclings_marks_over_the_rows_kep
     document, parsed = _rendered(grid)
     [before] = document.tables
     assert (before.header_rows, before.sections) == (3, (1, 3))
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
-    [table] = filed.with_line_rows(document, parsed, words).tables
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
+    [table] = line_rows.with_line_rows(document, parsed, words, printed={}).tables
     assert table.rows[:2] == (("Results",), ("Particulars", "Jun", "Mar")), table.rows
     assert (table.header_rows, table.sections) == (2, (1,)), table
 
@@ -676,9 +560,9 @@ def test_a_re_rowed_table_keeps_its_caption_and_doclings_marks_over_the_rows_kep
 def test_a_rendered_table_matching_none_of_doclings_is_refused(tmp_path: Path) -> None:
     document, _ = _rendered(_MERGED)
     _, parsed = _rendered(Grid(rows=(("Cash", "1", "2"),), box=(50, 600, 350, 700)))
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
     with pytest.raises(ValueError, match="matches none of Docling's"):
-        filed.with_line_rows(document, parsed, words)
+        line_rows.with_line_rows(document, parsed, words, printed={})
 
 
 def test_a_filed_pdf_is_re_rowed_once_and_a_re_rowing_change_reuses_its_words(
@@ -696,7 +580,7 @@ def test_a_filed_pdf_is_re_rowed_once_and_a_re_rowing_change_reuses_its_words(
 
     def read(path: Path, pages: Sequence[int]) -> dict[int, list[Word]]:
         reads.append(pages)
-        return filed.read_words(path, pages)
+        return read_words(path, pages)
 
     def words(
         path: Path, doc_id: str, reading: DoclingDocument, cache_dir: Path
@@ -783,25 +667,25 @@ def test_layout_reads_header_and_columns_of_words(grid: Grid, header: int, text:
 def test_a_pdf_is_read_with_its_rupee_fonts_as_the_rupee_sign(tmp_path: Path) -> None:
     path = tmp_path / "report.pdf"
     path.write_bytes(build_pdf([["({`} crore)"]], second_font="Rupee"))
-    pdf = filed._opened(path)
-    words = "".join(w for w, _, _ in line_rows.page_words(pdf[0]))
+    pdf = preparse.opened(path)
+    words = "".join(w for w, _, _ in geometry.page_words(pdf[0]))
     assert "₹" in words and "`" not in words, words
 
 
 def test_a_pdfs_words_are_kept_to_a_hundredth_of_a_point(tmp_path: Path) -> None:
-    [(page, words)] = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED[:3]), [1]).items()
+    [(page, words)] = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED[:3]), [1]).items()
     assert page == 1 and [w for w, _, _ in words] == ["Particulars", "Jun", "Mar"], words
     assert all(round(c, 2) == c for _, box, _ in words for c in box), words
 
 
 def _read(path: Path) -> tuple[dict[int, list[Word]], dict[int, list[Glyph]]]:
-    return filed.read_words(path, [1]), read_glyphs(path, [1])
+    return read_words(path, [1]), read_glyphs(path, [1])
 
 
 def test_with_tables_re_rows_a_table_docling_merged(tmp_path: Path) -> None:
     document, parsed = _rendered(_MERGED)
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
-    [table] = filed.with_tables(document, parsed, words, glyphs).tables
+    [table] = with_tables(document, parsed, Sources(words, glyphs), printed={}).tables
     assert table.rows == (
         ("Particulars", "Jun", "Mar"),
         ("Revenue", "100", "90"),
@@ -826,7 +710,9 @@ def test_with_tables_leaves_a_table_it_cannot_read_as_docling_read_it(
         item = parsed.tables[0]
         item.prov.append(item.prov[0].model_copy())
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", printed))
-    assert filed.with_tables(document, parsed, words, glyphs).tables == document.tables
+    assert (
+        with_tables(document, parsed, Sources(words, glyphs), printed={}).tables == document.tables
+    )
 
 
 def test_with_tables_keeps_a_caption_and_doclings_marks_over_the_rows_kept(
@@ -837,7 +723,7 @@ def test_with_tables_keeps_a_caption_and_doclings_marks_over_the_rows_kept(
     [before] = document.tables
     assert (before.header_rows, before.sections) == (3, (1, 3))
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
-    [table] = filed.with_tables(document, parsed, words, glyphs).tables
+    [table] = with_tables(document, parsed, Sources(words, glyphs), printed={}).tables
     assert table.rows[:2] == (("Results",), ("Particulars", "Jun", "Mar")), table.rows
     assert (table.header_rows, table.sections) == (2, (1,)), table
 
@@ -847,7 +733,7 @@ def test_with_tables_refuses_a_rendered_table_matching_none_of_doclings(tmp_path
     _, parsed = _rendered(Grid(rows=(("Cash", "1", "2"),), box=(50, 600, 350, 700)))
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
     with pytest.raises(ValueError, match="matches none of Docling's"):
-        filed.with_tables(document, parsed, words, glyphs)
+        with_tables(document, parsed, Sources(words, glyphs), printed={})
 
 
 def test_each_reader_keeps_its_own_cache_and_neither_sweeps_the_other(
@@ -891,3 +777,27 @@ def test_an_unknown_reader_is_refused(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setattr(config, "FILED_READER", "docling")
     with pytest.raises(ValueError, match="not line_rows or tables"):
         filed.lines_file(tmp_path / "a.pdf", "D", tmp_path)
+
+
+@pytest.mark.parametrize(
+    "reader",
+    [
+        pytest.param(
+            lambda d, p, t: line_rows.with_line_rows(d, p, {}, printed=t), id="by printed lines"
+        ),
+        pytest.param(lambda d, p, t: with_tables(d, p, Sources({}, {}), printed=t), id="by tables"),
+    ],
+)
+def test_a_twins_table_is_matched_where_it_prints(
+    reader: Callable[[Document, DoclingDocument, dict[int, int]], Document],
+) -> None:
+    def grid(first: str) -> Grid:
+        return Grid(
+            rows=((first, "2025"), ("Revenue", "1")), header_rows=1, box=(50, 580, 300, 712)
+        )
+
+    parsed = docling([[grid("page 1")], [grid("page 2")], [grid("twin of page 1")]])
+    document = assembled("R-FY25", elements_of(parsed, {3: 1}), source="R-FY25.pdf")
+    assert reader(document, parsed, {3: 1}).tables == document.tables, (
+        "each left as Docling read it"
+    )

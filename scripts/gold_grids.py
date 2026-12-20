@@ -25,7 +25,8 @@ from pathlib import Path
 import pypdfium2 as pdfium
 import table_eval as te
 
-from cltrplusf import filed
+from cltrplusf.geometry import Box
+from cltrplusf.pages import read_words
 from cltrplusf.tables import Table, render
 from cltrplusf.tables.model import Grid, GridCell
 
@@ -43,9 +44,6 @@ BODY_ROWS = (3, 40)  # a candidate's body rows, at least and at most
 KINDS = ("totals", "spanning header", "figures", "text")  # taken in turn within a company
 SEED = 7
 SCALE = 2
-
-
-Box = tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
@@ -219,7 +217,7 @@ def draft(spec: str) -> None:
     DRAFTS.mkdir(parents=True, exist_ok=True)
     stem = f"{name.split('/')[-1][:-4]}-p{page}-t{k}"
     (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, page, box, top))
-    words = [(t, b) for t, b, _ in filed.read_words(te.VERIFY / name, [page])[page]]
+    words = [(t, b) for t, b, _ in read_words(te.VERIFY / name, [page])[page]]
     lines = [f"ABOVE  {line}" for line in above_lines(words, box, top)]
     (DRAFTS / f"{stem}.txt").write_text("\n".join([*lines, *box_lines(words, box)]) + "\n")
     print(DRAFTS / f"{stem}.png")

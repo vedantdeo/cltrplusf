@@ -25,7 +25,7 @@ from cltrplusf.chunk import (
     text_label,
 )
 from cltrplusf.config import CHUNK_MIN_CHARS
-from cltrplusf.corpus import assembled, elements_of
+from cltrplusf.rendering import assembled, elements_of
 from cltrplusf.testing import Grid, Heading, Piece, Running, docling
 
 FILLER = "The company reported steady progress across every operating segment this year. "

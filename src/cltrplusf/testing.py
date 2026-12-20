@@ -28,7 +28,7 @@ from pypdf.generic import (
     RectangleObject,
 )
 
-from cltrplusf import corpus
+from cltrplusf import parse, preparse
 from cltrplusf.embed import Vectors
 from cltrplusf.tables.model import Piece as LinePiece
 
@@ -200,14 +200,15 @@ def lines_of(path: Path) -> DoclingDocument:
 
 @pytest.fixture
 def fake_docling(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """`corpus.convert` reading a test PDF line by line; the paths it was asked to convert."""
+    """`parse.convert` reading a test PDF's copy (`preparse.copy_of`) line by line; the paths it was
+    asked to convert."""
     converted: list[Path] = []
 
     def convert(path: Path) -> DoclingDocument:
         converted.append(path)
-        return lines_of(path)
+        return lines_of(preparse.copy_of(path))
 
-    monkeypatch.setattr(corpus, "convert", convert)
+    monkeypatch.setattr(parse, "convert", convert)
     return converted
 
 
@@ -433,3 +434,12 @@ def printed_pdf(
 def piece(text: str, left: float, right: float, top: float = 0.0, bold: bool = False) -> LinePiece:
     """A piece of a printed line, 8 points tall, for tests of `tables`."""
     return LinePiece(text, (left, top, right, top + 8.0), bold)
+
+
+MIXED_LEVEL = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
+MIXED_SIDEWAYS = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
+
+
+def mixed_pdf(path: Path, level: Sequence[tuple[float, float, str]] = MIXED_LEVEL) -> Path:
+    """A page printing a few lines level and more sideways: turned, the level ones read twice."""
+    return printed_pdf(path, level, turned=MIXED_SIDEWAYS)

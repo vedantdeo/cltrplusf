@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import tables, upright
+from cltrplusf import preparse, tables
 from cltrplusf.chunk import Document, Inventory, by_element
-from cltrplusf.corpus import assembled, elements_of
 from cltrplusf.hits import Hit
 from cltrplusf.rank import Scope
+from cltrplusf.rendering import assembled, elements_of
 from cltrplusf.sections import (
     Section,
     SectionIndex,
@@ -77,7 +77,9 @@ def report(tmp_path: Path) -> Report:
 
 def _sections(report: Report, max_chars: int = 2000) -> tuple[Inventory, list[Section]]:
     chunks = Inventory.build("t", [report.document], by_element(max_chars=max_chars))
-    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    pairs, _ = paired(
+        report.document, report.parsed, tables.read_items(report.path, report.parsed), printed={}
+    )
     return chunks, build_sections(report.document, chunks, pairs)
 
 
@@ -125,7 +127,9 @@ def test_a_rows_home(report: Report, cells: dict[int, str], label: str, home: in
 
 def test_an_unlabelled_row_is_keyed_as_its_sections_total(report: Report) -> None:
     chunks, found = _sections(report)
-    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    pairs, _ = paired(
+        report.document, report.parsed, tables.read_items(report.path, report.parsed), printed={}
+    )
     table = pairs[0][1]
     table.root.children[-1].label = ""
     [*_, top] = build_sections(report.document, chunks, pairs)
@@ -134,15 +138,17 @@ def test_an_unlabelled_row_is_keyed_as_its_sections_total(report: Report) -> Non
 
 def test_a_table_docling_did_not_print_or_read_is_skipped_and_counted(report: Report) -> None:
     reading = tables.read_items(report.path, report.parsed)
-    assert paired(report.document, report.parsed, [None])[1] == 1
+    assert paired(report.document, report.parsed, [None], printed={})[1] == 1
     other = _parsed((("Other", "1"),))
-    assert paired(report.document, other, reading)[1] == 1
-    pairs, skipped = paired(report.document, report.parsed, reading)
+    assert paired(report.document, other, reading, printed={})[1] == 1
+    pairs, skipped = paired(report.document, report.parsed, reading, printed={})
     assert (len(pairs), skipped) == (1, 0)
 
 
 def test_a_table_no_chunk_prints_has_no_sections(report: Report) -> None:
-    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    pairs, _ = paired(
+        report.document, report.parsed, tables.read_items(report.path, report.parsed), printed={}
+    )
     empty = Inventory("t", (), {})
     assert build_sections(report.document, empty, pairs) == []
 
@@ -263,7 +269,7 @@ def test_two_tables_printing_the_same_rows_each_take_their_own_reading(report: R
     parsed = docling([[Heading("15. Borrowings"), grid], [Heading("16. Borrowings"), grid]])
     document = assembled("R-FY25", elements_of(parsed), source=str(report.path))
     [first] = tables.read_tables(report.path, report.parsed)
-    pairs, _ = paired(document, parsed, [first, replace(first, page=2)])
+    pairs, _ = paired(document, parsed, [first, replace(first, page=2)], printed={})
     assert [reading.page for _, reading in pairs] == [1, 2]
 
 
@@ -271,7 +277,7 @@ def test_a_table_under_no_heading_is_titled_by_its_page(report: Report) -> None:
     parsed = docling([[Grid(rows=_ROWS, header_rows=1, box=(50, 580, 300, 712))]])
     document = assembled("R-FY25", elements_of(parsed), source=str(report.path))
     chunks = Inventory.build("t", [document], by_element())
-    pairs, _ = paired(document, parsed, tables.read_items(report.path, parsed))
+    pairs, _ = paired(document, parsed, tables.read_items(report.path, parsed), printed={})
     assert build_sections(document, chunks, pairs)[0].path[0] == "Table p.1"
 
 
@@ -294,7 +300,9 @@ def test_section_search_counts_the_tables_it_could_not_read(report: Report) -> N
 
 def test_a_section_under_a_mid_table_header_takes_that_headers_years(report: Report) -> None:
     chunks = Inventory.build("t", [report.document], by_element())
-    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    pairs, _ = paired(
+        report.document, report.parsed, tables.read_items(report.path, report.parsed), printed={}
+    )
     reading = pairs[0][1]
     reading.lines.append(
         [tables.Piece("2023", (150, 0, 170, 8)), tables.Piece("2022", (230, 0, 250, 8))]
@@ -310,7 +318,9 @@ def test_a_section_under_a_mid_table_header_takes_that_headers_years(report: Rep
 
 def test_an_empty_heading_is_a_section_with_its_blocks_years(report: Report) -> None:
     chunks = Inventory.build("t", [report.document], by_element())
-    pairs, _ = paired(report.document, report.parsed, tables.read_items(report.path, report.parsed))
+    pairs, _ = paired(
+        report.document, report.parsed, tables.read_items(report.path, report.parsed), printed={}
+    )
     reading = pairs[0][1]
     reading.lines.append(
         [tables.Piece("2023", (150, 0, 170, 8)), tables.Piece("2022", (230, 0, 250, 8))]
@@ -324,8 +334,17 @@ def test_an_empty_heading_is_a_section_with_its_blocks_years(report: Report) -> 
     assert empty.key == "15. Borrowings › Unsecured: · 2023, 2022"
 
 
+@pytest.mark.parametrize(
+    ("body", "order"),
+    [
+        pytest.param([0, 1, 2], ["On page 1", "On the twin of page 1"], id="the twin's after"),
+        pytest.param(
+            [2, 0, 1], ["On the twin of page 1", "On page 1"], id="the twin's placed first"
+        ),
+    ],
+)
 def test_a_twins_table_pairs_at_the_page_it_prints_on(
-    report: Report, monkeypatch: pytest.MonkeyPatch
+    report: Report, monkeypatch: pytest.MonkeyPatch, body: list[int], order: list[str]
 ) -> None:
     def grid(first: str) -> Grid:
         return Grid(
@@ -333,16 +352,23 @@ def test_a_twins_table_pairs_at_the_page_it_prints_on(
         )
 
     parsed = docling([[grid("On page 1")], [grid("On page 2")], [grid("On the twin of page 1")]])
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
-    document = assembled(
-        "R-FY25", upright.on_printed(elements_of(parsed), report.path), source=str(report.path)
-    )
+    parsed.body.children = [parsed.body.children[i] for i in body]
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
+    document = assembled("R-FY25", elements_of(parsed, {3: 1}), source=str(report.path))
     [first] = tables.read_tables(report.path, report.parsed)
     readings = [replace(first, page=p) for p in (1, 1, 2)]  # in the order they print in
-    pairs, skipped = paired(document, parsed, readings)
+    pairs, skipped = paired(document, parsed, readings, printed={3: 1})
     assert skipped == 0
-    assert [table.rows[0][0] for table, _ in pairs] == [
-        "On page 1",
-        "On the twin of page 1",
-        "On page 2",
-    ]
+    assert [table.rows[0][0] for table, _ in pairs] == [*order, "On page 2"]
+
+
+def test_a_table_read_as_nothing_does_not_hold_back_the_next(report: Report) -> None:
+    sales = (("Sales", "2025", "2024"), ("Revenue", "10", "9"))
+    first = Grid(rows=sales, header_rows=1, box=(50, 580, 300, 712))
+    second = Grid(rows=(*sales, ("Total", "10", "9")), header_rows=1, box=(50, 580, 300, 712))
+    parsed = docling([[first], [second]])
+    document = assembled("R-FY25", elements_of(parsed), source=str(report.path))
+    [reading] = tables.read_tables(report.path, report.parsed)
+    pairs, skipped = paired(document, parsed, [None, reading], printed={})
+    assert skipped == 1, "the first, read as nothing"
+    assert [table.rows[-1][0] for table, _ in pairs] == ["Total"], "the second, by its own item"

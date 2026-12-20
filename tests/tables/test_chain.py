@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.pages import read_words
 from cltrplusf.tables import render
 from cltrplusf.tables.model import Box, Table
 from cltrplusf.tables.read import TableArgs, next_context, read_chain
@@ -41,10 +42,9 @@ def _lower(x: float) -> list[tuple[float, float, str]]:
 
 
 def _read(tmp_path: Path, lower_x: float, lower_page: int = 1) -> list[Table | None]:
-    from cltrplusf import filed
 
     path = printed_pdf(tmp_path / "c.pdf", [*UPPER, *BETWEEN, *_lower(lower_x)])
-    words = filed.read_words(path, [1])[1]
+    words = read_words(path, [1])[1]
     return read_chain(
         [TableArgs(1, UPPER_BOX, [], words), TableArgs(lower_page, LOWER_BOX, [], words)]
     )
@@ -147,11 +147,10 @@ def test_unit_of_reads_the_first_unit_stated() -> None:
 def test_a_table_reading_under_the_header_above_takes_its_unit_when_none_prints_between(
     tmp_path: Path,
 ) -> None:
-    from cltrplusf import filed
     from cltrplusf.tables.read import read_table
 
     path = printed_pdf(tmp_path / "u.pdf", [*UPPER, *_lower(200.0)])
-    words = filed.read_words(path, [1])[1]
+    words = read_words(path, [1])[1]
     upper = read_table(1, UPPER_BOX, [], words)
     carried = next_context(upper, None, 1, UPPER_BOX)
     context = Context(1, carried.bottom, carried.header, carried.rights, "(Rs. in crore)")

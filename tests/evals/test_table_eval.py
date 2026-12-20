@@ -6,13 +6,15 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from pathlib import Path
+from types import ModuleType
 from typing import cast
 
 import pytest
 import table_eval as te
 from samples import COUNTS, Inputs, Record, read_run
 
-from cltrplusf import filed, upright
+from cltrplusf import preparse, twins
+from cltrplusf.tables import read as tables_read
 from cltrplusf.testing import Grid, docling
 
 
@@ -144,10 +146,9 @@ def test_inputs_on_keys_a_twins_tables_by_their_printed_page(
 ) -> None:
     (tmp_path / "r.pdf").write_bytes(b"%PDF")
     monkeypatch.setattr(te, "VERIFY", tmp_path)
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
-    for reader in ("read_glyphs", "read_rules", "read_fills"):
-        monkeypatch.setattr(te, reader, lambda p, wanted: {})
-    monkeypatch.setattr(filed, "read_words", lambda p, wanted: {})
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
+    for reader in ("read_words", "read_glyphs", "read_rules", "read_fills"):
+        monkeypatch.setattr(tables_read, reader, lambda p, wanted: {})
     grid = Grid(
         rows=(("Particulars", "2025"), ("Sales", "10")), header_rows=1, box=(50, 600, 300, 700)
     )
@@ -160,5 +161,20 @@ def test_the_inputs_fingerprint_moves_with_the_placing_rules(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     before = te.inputs_fingerprint()
-    monkeypatch.setattr(upright, "_PLACING_FINGERPRINT", "another placing rule")
+    monkeypatch.setattr(twins, "_PLACING_FINGERPRINT", "another placing rule")
     assert te.inputs_fingerprint() != before
+
+
+@pytest.mark.parametrize(
+    ("module", "rule"),
+    [
+        pytest.param(preparse, "_COPY_FINGERPRINT", id="which pages get a twin"),
+        pytest.param(twins, "_PLACING_FINGERPRINT", id="which items are kept and where"),
+    ],
+)
+def test_a_full_runs_stamp_moves_with_the_twin_rules(
+    monkeypatch: pytest.MonkeyPatch, module: ModuleType, rule: str
+) -> None:
+    before = te.run_fingerprint()
+    monkeypatch.setattr(module, rule, "another rule")
+    assert te.run_fingerprint() != before

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.pages import read_words
 from cltrplusf.tables.model import Box, Piece
 from cltrplusf.tables.read import TableArgs, read_chain, read_table
 from cltrplusf.tables.states import Context, split_unit, title_above, title_in
@@ -108,10 +109,9 @@ BELOW: Box = (45.0, 95.0, 300.0, 116.0)  # "Investments" printed above it
 def test_a_title_is_an_attribute_and_leaves_the_tables_lines_and_header(
     tmp_path: Path, box: Box, context: Context | None
 ) -> None:
-    from cltrplusf import filed
 
     path = printed_pdf(tmp_path / "t.pdf", PRINTED)
-    words = filed.read_words(path, [1])[1]
+    words = read_words(path, [1])[1]
     titled = read_table(1, box, [], words, context=context)
     [plain] = read_chain([TableArgs(1, box, [], words)])
     assert titled is not None and plain is not None

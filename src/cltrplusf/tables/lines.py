@@ -3,73 +3,23 @@ dates made whole, and each piece marked bold or not, and its style, from its cha
 
 from __future__ import annotations
 
-import ctypes
 import re
 from collections import Counter
 from collections.abc import Sequence
-from pathlib import Path
 
-import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
-
-from cltrplusf import line_rows
 from cltrplusf.config import TABLE_LINE_GAP
-from cltrplusf.filed import _opened
+from cltrplusf.geometry import (
+    Word,
+    joined,
+    printed_lines,
+)
+from cltrplusf.pages import Glyph
+from cltrplusf.printed import split_figures
 from cltrplusf.tables.model import Box, Piece, Style
-
-Glyph = tuple[float, float, bool, float, int]  # middle as displayed, bold, size (pt), 0xRRGGBB
 
 _DAY = re.compile(r"^\d{1,2}(?:st|nd|rd|th)?,?$", re.I)
 _MONTH = re.compile(r"^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$", re.I)
 _YEAR = re.compile(r"^(?:19|20)\d{2}[,.]?$")
-_BOLD_NAMES = ("bold", "black", "heavy", "semibold", "demi")
-
-
-def _font_name(text: pdfium.PdfTextPage, i: int) -> str:
-    buf = ctypes.create_string_buffer(256)
-    flags = ctypes.c_int(0)
-    n = pdfium_c.FPDFText_GetFontInfo(text.raw, i, buf, 256, ctypes.byref(flags))
-    return buf.value.decode("latin-1", "replace") if n else ""
-
-
-def read_glyphs(path: Path, pages: Sequence[int]) -> dict[int, list[Glyph]]:
-    """Every printed character of these 1-based pages: where it sits, whether its font is bold (by
-    weight, or by a bold name when the weight is unset), its size (its box's height, to the half
-    point: pdfium's font size is before the text matrix scales it) and its fill colour."""
-    pdf = _opened(path)
-    out: dict[int, list[Glyph]] = {}
-    try:
-        for p in pages:
-            page = pdf[p - 1]
-            left, bottom, right, top = line_rows.crop_box(page)
-            text = page.get_textpage()
-            red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
-            try:
-                glyphs: list[Glyph] = []
-                for i in range(text.count_chars()):
-                    if chr(pdfium_c.FPDFText_GetUnicode(text.raw, i)).isspace():
-                        continue
-                    x1, y1, x2, y2 = text.get_charbox(i)
-                    a, b, c, d = line_rows.displayed(
-                        (x1 - left, y1 - bottom, x2 - left, y2 - bottom),
-                        page.get_rotation(),
-                        right - left,
-                        top - bottom,
-                    )
-                    name = _font_name(text, i).lower()
-                    weight = pdfium_c.FPDFText_GetFontWeight(text.raw, i)
-                    bold = weight >= 600 or any(k in name for k in _BOLD_NAMES)
-                    _, ly1, _, ly2 = text.get_charbox(i, loose=True)
-                    size = round(abs(ly2 - ly1) * 2) / 2
-                    pdfium_c.FPDFText_GetFillColor(text.raw, i, red, green, blue, alpha)
-                    colour = (red.value << 16) | (green.value << 8) | blue.value
-                    glyphs.append(((a + c) / 2, (b + d) / 2, bold, size, colour))
-                out[p] = glyphs
-            finally:
-                text.close()
-    finally:
-        pdf.close()
-    return out
 
 
 def _inside(box: Box, glyphs: Sequence[Glyph]) -> list[Glyph]:
@@ -122,9 +72,7 @@ def dates_joined(pieces: Sequence[tuple[str, Box]]) -> list[tuple[str, Box]]:
     return out
 
 
-def lines_in(
-    box: Box, words: Sequence[line_rows.Word], glyphs: Sequence[Glyph] = ()
-) -> list[list[Piece]]:
+def lines_in(box: Box, words: Sequence[Word], glyphs: Sequence[Glyph] = ()) -> list[list[Piece]]:
     """The printed lines whose words' middles fall inside the box, top to bottom, as pieces left
     to right; empty when no word does."""
     within = [
@@ -135,10 +83,10 @@ def lines_in(
     ]
     if not within:
         return []
-    found, height = line_rows._lines(within, TABLE_LINE_GAP)
+    found, height = printed_lines(within, TABLE_LINE_GAP)
     out: list[list[Piece]] = []
     for line in found:
         ordered = sorted(line, key=lambda w: w[1][0])
-        pieces = dates_joined(line_rows.split_figures(line_rows.joined(ordered, height)))
+        pieces = dates_joined(split_figures(joined(ordered, height)))
         out.append([Piece(t, b, bold(b, glyphs), style(b, glyphs)) for t, b in pieces])
     return out

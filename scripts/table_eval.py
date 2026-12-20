@@ -28,18 +28,17 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed, upright
+from cltrplusf import corpus, filed, parse, preparse, rendering, twins
 from cltrplusf.config import EVAL_WORKERS
+from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
 from cltrplusf.tables.columns import docling_disagrees
-from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint
+from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint, sources
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
-from cltrplusf.tables.rules import read_fills, read_rules
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -88,10 +87,7 @@ def use(name: str) -> None:
 
 def reading(name: str) -> DoclingDocument | None:
     """Docling's cached reading of a filed PDF; None when it has none, rather than parse it."""
-    kept = corpus.parse_file(VERIFY / name, doc_id_of(name))
-    if not kept.exists():
-        return None
-    return upright.levelled(DoclingDocument.load_from_json(kept), VERIFY / name)
+    return corpus.cached_reading(VERIFY / name, doc_id_of(name))
 
 
 def inputs_on(
@@ -103,18 +99,15 @@ def inputs_on(
     parsed = parsed or reading(name)
     if parsed is None:
         raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
-    printed = upright.printed_pages(VERIFY / name)
+    printed = preparse.printed_pages(VERIFY / name)
     items = [
         i
-        for i in upright.printed_order(filed._docling_tables(parsed), VERIFY / name)
+        for i in rendering.tables_of(parsed, printed)
         if pages is None or printed.get(i.prov[0].page_no, i.prov[0].page_no) in pages
     ]
     wanted = sorted({i.prov[0].page_no for i in items})
     prior = states_prior_in_brackets(parsed)
-    words = filed.read_words(VERIFY / name, wanted)
-    glyphs = read_glyphs(VERIFY / name, wanted)
-    drawn = read_rules(VERIFY / name, wanted)
-    shaded = read_fills(VERIFY / name, wanted)
+    found = sources(VERIFY / name, wanted)
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
@@ -122,16 +115,16 @@ def inputs_on(
         k = seen[shown]
         seen[shown] += 1
         height = parsed.pages[page].size.height
-        box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
+        box = box_of(parsed, item)
         yield Inputs(
             (name, shown, k),
             box,
             tuple(cells_of(item, height)),
-            tuple(words.get(page, [])),
-            tuple(glyphs.get(page, [])),
+            tuple(found.words.get(page, [])),
+            tuple(found.glyphs.get(page, [])),
             prior,
-            drawn.get(page, ()),
-            shaded.get(page, ()),
+            tuple(found.rules.get(page, ())),
+            tuple(found.fills.get(page, ())),
         )
 
 
@@ -408,8 +401,8 @@ def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
 def inputs_fingerprint() -> str:
     """The code deciding a table's inputs: Docling's parse and its twins, the words, the lines, the
     rules, and how they are gathered (`inputs_on`)."""
-    reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
-    gathered = inspect.getsource(inputs_on) + upright.placing_fingerprint()
+    reading = parse.fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
+    gathered = inspect.getsource(inputs_on) + twins.placing_fingerprint()
     return reading + inspect.getsource(rules) + gathered
 
 
@@ -484,12 +477,14 @@ def make_sample(sample: str, metric: str, n: int) -> None:
 
 
 def run_fingerprint() -> str:
-    """What a full run scores: the tables reading, the pre-parse, parse and words beneath, and the
-    eval code that scores it."""
+    """What a full run scores: the tables reading, the pre-parse and its twins, parse and words
+    beneath, and the eval code that scores it."""
     parts = (
         reading_fingerprint(),
-        upright.fingerprint(),
-        corpus.parse_fingerprint(),
+        preparse.fingerprint(),
+        preparse.copy_fingerprint(),
+        twins.placing_fingerprint(),
+        parse.fingerprint(),
         eval_fingerprint(),
     )
     joined = "|".join((*parts, filed.words_fingerprint()))

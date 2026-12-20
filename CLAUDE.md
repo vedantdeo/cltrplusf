@@ -22,10 +22,16 @@ a paid call can only ever start behind aigent's budgets.
 
 ## The Docling cache is keyed by source
 
-`corpus.parse_fingerprint()` and `ingest_fingerprint()`, and `filed`'s words and lines fingerprints,
-hash the source of the functions that decide a reading. Editing one of those functions invalidates
-the cache: a Docling re-parse of the whole corpus takes ~92 minutes. Check the fingerprint before
+Each cache layer's fingerprint hashes the whole modules that decide it: `parse.fingerprint()` the
+`parse` module, `rendering.fingerprint()` the `rendering` module, `filed`'s words fingerprint
+`pages` and `geometry`, its lines fingerprint `line_rows` and `printed`, each over the layers
+beneath. So only deciding code lives in those modules; cache plumbing stays in `corpus` and `filed`
+(`tests/test_fingerprints.py` pins which edit moves which layer). Editing `parse` invalidates the
+parse cache: a Docling re-parse of the whole corpus takes ~92 minutes. Check the fingerprint before
 and after a change, and ask before a long re-run.
+When the parse fingerprint moves but no output does (checked by render and evals), migrate the
+cache with `scripts/cache_refresh.py migrate OLD NEW`, never a hand `mv`, then `start` it: the
+migrated parses stay in use while the refresh checks each in the background.
 
 ## `main` only takes pull requests
 

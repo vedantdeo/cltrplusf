@@ -104,6 +104,11 @@ DOCLING_DEVICE = "auto"
 
 DOCLING_QUEUE_MAX_SIZE = 8  # pages held between Docling's pipeline stages; its 100 outgrew 16 GB
 
+# The background refresh of migrated parses (`scripts/cache_refresh.py`).
+REFRESH_PAUSE_S = 30.0  # seconds between two PDFs, so a day's work keeps the machine
+REFRESH_BACKGROUND = True  # macOS background priority (`taskpolicy -b`): yields CPU and disk
+REFRESH_FLOAT_TOLERANCE = 1e-3  # points: two parses' boxes this close are the same box
+
 # Fonts drawing ₹ on a keyboard key, by family, and the keys each draws it on; nothing else maps.
 PDF_RUPEE_KEYS: dict[str, str] = {
     "ITFRupee": "CDEHIJKL",
