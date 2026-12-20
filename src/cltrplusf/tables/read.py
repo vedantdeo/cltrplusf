@@ -13,7 +13,7 @@ from typing import NamedTuple
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import filed, geometry, preparse, printed, twins
+from cltrplusf import corpus, filed, geometry, preparse, printed
 from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
@@ -315,12 +315,12 @@ def cells_of(item: TableItem, height: float) -> list[Cell]:
 
 def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     """Each table Docling found in a PDF, in the order of the pages they print on
-    (`twins.printed_order`), read from the words of the page Docling read it on and reported on
+    (`corpus.tables_of`), read from the words of the page Docling read it on and reported on
     the page it prints on, previous years in brackets where the document says so; None for one
     whose box holds no word."""
     prior = states_prior_in_brackets(parsed)
-    items = twins.printed_order(filed._docling_tables(parsed), path)
     printed = preparse.printed_pages(path)
+    items = corpus.tables_of(parsed, printed)
     pages = sorted({item.prov[0].page_no for item in items})
     words = filed.read_words(path, pages)
     glyphs = read_glyphs(path, pages)

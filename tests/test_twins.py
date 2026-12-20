@@ -15,7 +15,7 @@ from docling_core.types.doc.items.text import TextItem
 from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import corpus, filed, preparse, twins
-from cltrplusf.testing import docling, mixed_pdf, printed_pdf
+from cltrplusf.testing import mixed_pdf, printed_pdf
 
 _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in range(6)]
 
@@ -291,17 +291,3 @@ def test_a_turned_items_top_node_moves_unless_it_holds_another_pages_items(
             prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))
             document.add_text(DocItemLabel.TEXT, text, prov=prov, parent=group)
     assert _texts(twins.levelled(document, path)) == order
-
-
-def test_printed_order_puts_a_twins_items_after_its_page(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    path = tmp_path / "p.pdf"
-    path.write_bytes(b"%PDF")
-    monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
-    texts = docling([["on page 1"], ["on page 2"], ["on the twin of page 1"]]).texts
-    assert [t.text for t in twins.printed_order(texts, path)] == [
-        "on page 1",
-        "on the twin of page 1",
-        "on page 2",
-    ]

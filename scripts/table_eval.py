@@ -107,7 +107,7 @@ def inputs_on(
     printed = preparse.printed_pages(VERIFY / name)
     items = [
         i
-        for i in twins.printed_order(filed._docling_tables(parsed), VERIFY / name)
+        for i in corpus.tables_of(parsed, printed)
         if pages is None or printed.get(i.prov[0].page_no, i.prov[0].page_no) in pages
     ]
     wanted = sorted({i.prov[0].page_no for i in items})

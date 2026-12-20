@@ -1,7 +1,6 @@
 """Docling's reading of a PDF with twins (`preparse.printed_pages`), settled: each item kept from
 the copy where it reads level (`levelled`), the turned page's items placed in the twin's reading
-order, tables by the page they print on (`printed_order`); `reading_key` names caches built from
-it."""
+order; `reading_key` names caches built from it."""
 
 from __future__ import annotations
 
@@ -159,14 +158,6 @@ def _covered(boxes: Sequence[Box], box: Box) -> float:
     return inside / area if area > 0 else 0.0
 
 
-def printed_order[T: DocItem](items: Sequence[T], path: Path) -> list[T]:
-    """Docling's items in the order of the pages they print on, a twin's items after its page's;
-    as they are for no PDF at `path`."""
-    printed = preparse.printed_pages(path) if path.is_file() else {}
-    return sorted(items, key=lambda item: printed.get(item.prov[0].page_no, item.prov[0].page_no))
-
-
-# What decides which items are kept from the copies and where they go; never part of `key`.
 # This module and `geometry`, whole: nothing deciding a twin's reading can be left out.
 _PLACING_FINGERPRINT = hashlib.sha256(
     (inspect.getsource(sys.modules[__name__]) + inspect.getsource(geometry)).encode()

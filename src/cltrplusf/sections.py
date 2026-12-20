@@ -11,7 +11,7 @@ from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import filed, tables, twins
+from cltrplusf import corpus, filed, preparse, tables, twins
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
 from cltrplusf.corpus import CACHE_DIR, parse_file, table_rows
@@ -88,11 +88,16 @@ def row_home(row: tables.Row, pieces: Sequence[Chunk], printed: Sequence[str]) -
 
 
 def paired(
-    document: Document, parsed: DoclingDocument, read: Sequence[tables.Table | None]
+    document: Document,
+    parsed: DoclingDocument,
+    read: Sequence[tables.Table | None],
+    *,
+    printed: Mapping[int, int],
 ) -> tuple[list[tuple[Table, tables.Table]], int]:
     """Each of the document's tables with its reading from the printed words (`read`, in Docling's
-    order), and how many found no reading: Docling's rows not in it, or a box holding no word."""
-    items = filed.items_in_print_order(document, parsed)
+    order, `printed` its PDF's twins), and how many found no reading: Docling's rows not in it, or
+    a box holding no word."""
+    items = corpus.tables_of(parsed, printed)
     out: list[tuple[Table, tables.Table]] = []
     skipped, k = 0, 0
     for table in document.tables:
@@ -200,7 +205,8 @@ def section_search(
         parsed = reading(path, document.doc_id)
         if parsed is None:
             raise ValueError(f"{document.doc_id}: no cached Docling reading of {path}")
-        pairs, missed = paired(document, parsed, read(path, parsed))
+        found_tables = read(path, parsed)
+        pairs, missed = paired(document, parsed, found_tables, printed=preparse.printed_pages(path))
         skipped += missed
         found.extend(build_sections(document, chunks, pairs))
     rows_in: dict[str, list[tuple[SectionRow, Section]]] = {}

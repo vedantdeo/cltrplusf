@@ -12,9 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
-from docling_core.types.doc.items.table.table import TableItem
 
 from cltrplusf import config, corpus, geometry, line_rows, preparse, printed, twins
 from cltrplusf.chunk import Document, Table
@@ -27,6 +25,7 @@ from cltrplusf.corpus import (
     elements_of,
     parse_cached,
     table_rows,
+    tables_of,
     write_cached,
 )
 
@@ -35,32 +34,6 @@ if TYPE_CHECKING:
     from cltrplusf.tables.model import Box, Rule
 
 Rows = tuple[tuple[str, ...], ...]
-
-
-def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
-    """Docling's tables in the body's order; `twins.printed_order` puts them in the order
-    `elements_of` renders them."""
-    attached = {
-        ref.cref
-        for item, _ in parsed.iterate_items()
-        if isinstance(item, TableItem)
-        for ref in (*item.captions, *item.footnotes)
-    }
-    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
-    return [
-        item
-        for item, _ in parsed.iterate_items(traverse_pictures=True, included_content_layers=layers)
-        if isinstance(item, TableItem)
-        and item.prov
-        and item.self_ref not in attached
-        and item.content_layer != ContentLayer.FURNITURE
-    ]
-
-
-def items_in_print_order(document: Document, parsed: DoclingDocument) -> list[TableItem]:
-    """Docling's tables of `document`'s PDF in the order its rendered tables print in: by the
-    page each prints on, a twin page's after its page's (`twins.printed_order`)."""
-    return twins.printed_order(_docling_tables(parsed), Path(document.source))
 
 
 def _slice_of(rows: Rows, body: Rows) -> int | None:
@@ -72,13 +45,17 @@ def _slice_of(rows: Rows, body: Rows) -> int | None:
 
 
 def with_line_rows(
-    document: Document, parsed: DoclingDocument, words: Mapping[int, Sequence[geometry.Word]]
+    document: Document,
+    parsed: DoclingDocument,
+    words: Mapping[int, Sequence[geometry.Word]],
+    *,
+    printed: Mapping[int, int],
 ) -> Document:
     """A rendered PDF with each table's body re-rowed from its printed lines (`line_rows`), given
     the words of each page with a table; its captions, footnotes and Docling's header rows kept,
     and a table it cannot re-row left as Docling read it. ValueError when a rendered table
     matches none of Docling's."""
-    items = items_in_print_order(document, parsed)
+    items = tables_of(parsed, printed)
     tables: list[Table] = []
     k = 0
     for table in document.tables:
@@ -118,6 +95,8 @@ def with_tables(
     glyphs: Mapping[int, Sequence[Glyph]],
     rules: Mapping[int, Sequence[Rule]] | None = None,
     fills: Mapping[int, Sequence[Box]] | None = None,
+    *,
+    printed: Mapping[int, int],
 ) -> Document:
     """A rendered PDF with each table re-rowed from the words, glyphs, drawn lines and shaded areas
     of its page by `tables.read_table`, previous years in brackets where the document says so: its
@@ -129,7 +108,7 @@ def with_tables(
     from cltrplusf.tables.prior import states_prior_in_brackets
 
     prior = states_prior_in_brackets(parsed)
-    items = items_in_print_order(document, parsed)
+    items = tables_of(parsed, printed)
     tables: list[Table] = []
     k = 0
     for table in document.tables:
@@ -205,7 +184,8 @@ _WORDS_FINGERPRINT = hashlib.sha256(
                 geometry.crop_box,
                 geometry.displayed,
                 geometry.on_display,
-                _docling_tables,
+                corpus._rendered_items,
+                tables_of,
                 preparse.opened,
                 read_words,
             )
@@ -263,7 +243,7 @@ def load_words_cached(
             }
         except (OSError, ValueError, TypeError, IndexError):
             kept.unlink(missing_ok=True)
-    pages = sorted({item.prov[0].page_no for item in _docling_tables(parsed)})
+    pages = sorted({item.prov[0].page_no for item in tables_of(parsed)})
     words = read(path, pages)
     for stale in cache_dir.glob(f"{doc_id}-words-*.json.gz"):
         stale.unlink(missing_ok=True)
@@ -295,18 +275,17 @@ def load_lines_cached(
         except (json.JSONDecodeError, KeyError, TypeError):
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
-    document = assembled(
-        doc_id, elements_of(reading, preparse.printed_pages(path)), source=str(path)
-    )
+    twinned = preparse.printed_pages(path)
+    document = assembled(doc_id, elements_of(reading, twinned), source=str(path))
     found = words(path, doc_id, reading, cache_dir)
     if _reader() == "lines":
-        rebuilt = with_line_rows(document, reading, found)
+        rebuilt = with_line_rows(document, reading, found, printed=twinned)
     else:
         if glyphs is None:
             from cltrplusf.tables.lines import read_glyphs as glyphs
         from cltrplusf.tables.rules import read_fills, read_rules
 
-        pages = sorted({item.prov[0].page_no for item in _docling_tables(reading)})
+        pages = sorted({item.prov[0].page_no for item in tables_of(reading)})
         rebuilt = with_tables(
             document,
             reading,
@@ -314,6 +293,7 @@ def load_lines_cached(
             glyphs(path, pages),
             read_rules(path, pages),
             read_fills(path, pages),
+            printed=twinned,
         )
     for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):
         stale.unlink(missing_ok=True)

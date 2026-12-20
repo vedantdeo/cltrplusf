@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -500,7 +500,7 @@ def _rendered(grid: Grid) -> tuple[Document, DoclingDocument]:
 def test_a_table_docling_merged_is_re_rowed_by_its_printed_lines(tmp_path: Path) -> None:
     document, parsed = _rendered(_MERGED)
     words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
-    [table] = filed.with_line_rows(document, parsed, words).tables
+    [table] = filed.with_line_rows(document, parsed, words, printed={}).tables
     assert table.rows == (
         ("Particulars", "Jun", "Mar"),
         ("Revenue", "100", "90"),
@@ -540,7 +540,7 @@ def test_a_table_that_cannot_be_re_rowed_stays_as_docling_read_it(
         item = parsed.tables[0]
         item.prov.append(item.prov[0].model_copy())
     words = filed.read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])
-    assert filed.with_line_rows(document, parsed, words).tables == document.tables
+    assert filed.with_line_rows(document, parsed, words, printed={}).tables == document.tables
 
 
 def test_a_re_rowed_table_keeps_its_caption_and_doclings_marks_over_the_rows_kept(
@@ -551,7 +551,7 @@ def test_a_re_rowed_table_keeps_its_caption_and_doclings_marks_over_the_rows_kep
     [before] = document.tables
     assert (before.header_rows, before.sections) == (3, (1, 3))
     words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
-    [table] = filed.with_line_rows(document, parsed, words).tables
+    [table] = filed.with_line_rows(document, parsed, words, printed={}).tables
     assert table.rows[:2] == (("Results",), ("Particulars", "Jun", "Mar")), table.rows
     assert (table.header_rows, table.sections) == (2, (1,)), table
 
@@ -561,7 +561,7 @@ def test_a_rendered_table_matching_none_of_doclings_is_refused(tmp_path: Path) -
     _, parsed = _rendered(Grid(rows=(("Cash", "1", "2"),), box=(50, 600, 350, 700)))
     words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])
     with pytest.raises(ValueError, match="matches none of Docling's"):
-        filed.with_line_rows(document, parsed, words)
+        filed.with_line_rows(document, parsed, words, printed={})
 
 
 def test_a_filed_pdf_is_re_rowed_once_and_a_re_rowing_change_reuses_its_words(
@@ -684,7 +684,7 @@ def _read(path: Path) -> tuple[dict[int, list[Word]], dict[int, list[Glyph]]]:
 def test_with_tables_re_rows_a_table_docling_merged(tmp_path: Path) -> None:
     document, parsed = _rendered(_MERGED)
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
-    [table] = filed.with_tables(document, parsed, words, glyphs).tables
+    [table] = filed.with_tables(document, parsed, words, glyphs, printed={}).tables
     assert table.rows == (
         ("Particulars", "Jun", "Mar"),
         ("Revenue", "100", "90"),
@@ -709,7 +709,7 @@ def test_with_tables_leaves_a_table_it_cannot_read_as_docling_read_it(
         item = parsed.tables[0]
         item.prov.append(item.prov[0].model_copy())
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", printed))
-    assert filed.with_tables(document, parsed, words, glyphs).tables == document.tables
+    assert filed.with_tables(document, parsed, words, glyphs, printed={}).tables == document.tables
 
 
 def test_with_tables_keeps_a_caption_and_doclings_marks_over_the_rows_kept(
@@ -720,7 +720,7 @@ def test_with_tables_keeps_a_caption_and_doclings_marks_over_the_rows_kept(
     [before] = document.tables
     assert (before.header_rows, before.sections) == (3, (1, 3))
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
-    [table] = filed.with_tables(document, parsed, words, glyphs).tables
+    [table] = filed.with_tables(document, parsed, words, glyphs, printed={}).tables
     assert table.rows[:2] == (("Results",), ("Particulars", "Jun", "Mar")), table.rows
     assert (table.header_rows, table.sections) == (2, (1,)), table
 
@@ -730,7 +730,7 @@ def test_with_tables_refuses_a_rendered_table_matching_none_of_doclings(tmp_path
     _, parsed = _rendered(Grid(rows=(("Cash", "1", "2"),), box=(50, 600, 350, 700)))
     words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", _PRINTED))
     with pytest.raises(ValueError, match="matches none of Docling's"):
-        filed.with_tables(document, parsed, words, glyphs)
+        filed.with_tables(document, parsed, words, glyphs, printed={})
 
 
 def test_each_reader_keeps_its_own_cache_and_neither_sweeps_the_other(
@@ -774,3 +774,27 @@ def test_an_unknown_reader_is_refused(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setattr(config, "FILED_READER", "docling")
     with pytest.raises(ValueError, match="not line_rows or tables"):
         filed.lines_file(tmp_path / "a.pdf", "D", tmp_path)
+
+
+@pytest.mark.parametrize(
+    "reader",
+    [
+        pytest.param(
+            lambda d, p, t: filed.with_line_rows(d, p, {}, printed=t), id="by printed lines"
+        ),
+        pytest.param(lambda d, p, t: filed.with_tables(d, p, {}, {}, printed=t), id="by tables"),
+    ],
+)
+def test_a_twins_table_is_matched_where_it_prints(
+    reader: Callable[[Document, DoclingDocument, dict[int, int]], Document],
+) -> None:
+    def grid(first: str) -> Grid:
+        return Grid(
+            rows=((first, "2025"), ("Revenue", "1")), header_rows=1, box=(50, 580, 300, 712)
+        )
+
+    parsed = docling([[grid("page 1")], [grid("page 2")], [grid("twin of page 1")]])
+    document = assembled("R-FY25", elements_of(parsed, {3: 1}), source="R-FY25.pdf")
+    assert reader(document, parsed, {3: 1}).tables == document.tables, (
+        "each left as Docling read it"
+    )

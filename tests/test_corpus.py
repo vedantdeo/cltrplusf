@@ -17,6 +17,7 @@ import pytest
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
+from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.labels import DocItemLabel
@@ -739,3 +740,43 @@ def test_the_parse_fingerprint_moves_with_the_rupee_rule(monkeypatch: pytest.Mon
     finally:
         monkeypatch.undo()
         importlib.reload(corpus)
+
+
+@pytest.mark.parametrize(
+    ("body", "order"),
+    [
+        pytest.param([0, 1, 2], ["page 1", "twin of page 1"], id="the twin's after in the body"),
+        pytest.param([2, 0, 1], ["twin of page 1", "page 1"], id="the twin's first in the body"),
+    ],
+)
+def test_tables_of_gives_doclings_tables_in_the_order_they_render(
+    body: list[int], order: list[str]
+) -> None:
+    def grid(first: str) -> Grid:
+        return Grid(
+            rows=((first, "2025"), ("Revenue", "1")), header_rows=1, box=(50, 580, 300, 712)
+        )
+
+    parsed = docling([[grid("page 1")], [grid("page 2")], [grid("twin of page 1")]])
+    parsed.body.children = [parsed.body.children[i] for i in body]
+    found = [table_rows(t.data)[0][0] for t in corpus.tables_of(parsed, {3: 1})]
+    assert found == [*order, "page 2"], "by the page each prints on, then the body's order"
+    rendered = [e.rows[0][0] for page in elements_of(parsed, {3: 1}) for e in page if e.rows]
+    assert found == rendered, "as elements_of lays them out"
+
+
+def test_a_table_docling_put_in_the_furniture_renders_nowhere() -> None:
+    parsed = docling(
+        [
+            [
+                Grid(
+                    rows=(("Notice", "2025"), ("Revenue", "1")),
+                    header_rows=1,
+                    box=(50, 580, 300, 712),
+                )
+            ]
+        ]
+    )
+    parsed.tables[0].content_layer = ContentLayer.FURNITURE
+    assert corpus.tables_of(parsed) == []
+    assert elements_of(parsed) == [[]]

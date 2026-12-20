@@ -16,7 +16,7 @@ import os
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from importlib.metadata import version
@@ -207,6 +207,37 @@ def _notes(refs: Sequence[RefItem], document: DoclingDocument) -> list[str]:
     ]
 
 
+def _rendered_items(
+    document: DoclingDocument, printed: Mapping[int, int]
+) -> Iterator[tuple[int, DocItem]]:
+    """Each item `elements_of` renders, with the page it prints on, in the document's order: a
+    table's captions and footnotes left to their table, an item with no page skipped."""
+    attached = {
+        ref.cref
+        for item, _ in document.iterate_items()
+        if isinstance(item, TableItem)
+        for ref in (*item.captions, *item.footnotes)
+    }
+    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+    for item, _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers):
+        if isinstance(item, DocItem) and item.prov and item.self_ref not in attached:
+            number = item.prov[0].page_no
+            yield printed.get(number, number), item
+
+
+def tables_of(
+    document: DoclingDocument, printed: Mapping[int, int] | None = None
+) -> list[TableItem]:
+    """Docling's tables in the order `elements_of` renders them: by the page each prints on, a
+    twin's (`printed`, as `preparse.printed_pages` gives it) after its page's own."""
+    found = [
+        (number, item)
+        for number, item in _rendered_items(document, printed or {})
+        if isinstance(item, TableItem) and item.content_layer != ContentLayer.FURNITURE
+    ]
+    return [item for _, item in sorted(found, key=lambda pair: pair[0])]
+
+
 def elements_of(
     document: DoclingDocument, printed: Mapping[int, int] | None = None
 ) -> list[list[Element]]:
@@ -217,20 +248,10 @@ def elements_of(
     A page `printed` maps to another (a twin, `preparse.printed_pages`) has its elements on that
     page and is itself left out.
     """
-    printed = printed or {}
     pages: list[list[Element]] = [[] for _ in range(max(document.pages, default=0))]
-    attached = {
-        ref.cref
-        for item, _ in document.iterate_items()
-        if isinstance(item, TableItem)
-        for ref in (*item.captions, *item.footnotes)
-    }
-    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
-    for item, _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers):
-        if not isinstance(item, DocItem) or not item.prov or item.self_ref in attached:
-            continue
-        number = item.prov[0].page_no
-        page = pages[printed.get(number, number) - 1]
+    printed = printed or {}
+    for number, item in _rendered_items(document, printed):
+        page = pages[number - 1]
         if item.content_layer == ContentLayer.FURNITURE:
             if item.label == DocItemLabel.PAGE_HEADER and isinstance(item, TextItem):
                 page.append(Element(item.text, running=True))
@@ -439,6 +460,7 @@ _INGEST_FINGERPRINT = hashlib.sha256(
                 section_rows,
                 table_rows,
                 header_rows,
+                _rendered_items,
                 elements_of,
                 normalise,
                 _skeleton,
