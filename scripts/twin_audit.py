@@ -17,7 +17,7 @@ from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem
 from PIL import Image, ImageDraw
 
-from cltrplusf import corpus, preparse, upright
+from cltrplusf import corpus, preparse, twins
 from cltrplusf.geometry import Box, box_of, page_chars, printed_box
 
 SCALE = 2  # pixels a point in the page images
@@ -163,15 +163,15 @@ def main() -> None:
     pdfs = [folder / f"{n}.pdf" for n in names] or sorted(folder.glob("*.pdf"))
     report: list[dict[str, object]] = []
     for path in pdfs:
-        twins = preparse.printed_pages(path)
-        if not twins:
+        twinned = preparse.printed_pages(path)
+        if not twinned:
             continue
         kept_at = corpus.parse_file(path, f"verify-annual-{path.stem}")
         if not kept_at.exists():
             raise SystemExit(f"{path.stem}: no cached parse under its current key; not parsing")
         raw = DoclingDocument.load_from_json(kept_at)
-        kept = upright.levelled(DoclingDocument.load_from_json(kept_at), path)
-        for twin, page in sorted(twins.items(), key=lambda t: t[1]):
+        kept = twins.levelled(DoclingDocument.load_from_json(kept_at), path)
+        for twin, page in sorted(twinned.items(), key=lambda t: t[1]):
             placed, coverage = audit_page(raw, kept, path, page, twin)
             draw(path, page, placed, coverage, out / f"{path.stem}-p{page}.png")
             row = {k: v for k, v in coverage.items() if not k.startswith("_")}

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
@@ -166,12 +167,9 @@ def printed_order[T: DocItem](items: Sequence[T], path: Path) -> list[T]:
 
 
 # What decides which items are kept from the copies and where they go; never part of `key`.
+# This module and `geometry`, whole: nothing deciding a twin's reading can be left out.
 _PLACING_FINGERPRINT = hashlib.sha256(
-    "".join(
-        inspect.getsource(f)
-        for f in (level_share, levelled, _holds, _top, _order_twin, _covered, printed_order)
-    ).encode()
-    + inspect.getsource(geometry).encode()
+    (inspect.getsource(sys.modules[__name__]) + inspect.getsource(geometry)).encode()
 ).hexdigest()[:8]
 
 

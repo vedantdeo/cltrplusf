@@ -13,7 +13,7 @@ import pytest
 import table_eval as te
 from samples import COUNTS, Inputs, Record, read_run
 
-from cltrplusf import filed, preparse, upright
+from cltrplusf import filed, preparse, twins
 from cltrplusf.testing import Grid, docling
 
 
@@ -161,7 +161,7 @@ def test_the_inputs_fingerprint_moves_with_the_placing_rules(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     before = te.inputs_fingerprint()
-    monkeypatch.setattr(upright, "_PLACING_FINGERPRINT", "another placing rule")
+    monkeypatch.setattr(twins, "_PLACING_FINGERPRINT", "another placing rule")
     assert te.inputs_fingerprint() != before
 
 
@@ -169,7 +169,7 @@ def test_the_inputs_fingerprint_moves_with_the_placing_rules(
     ("module", "rule"),
     [
         pytest.param(preparse, "_COPY_FINGERPRINT", id="which pages get a twin"),
-        pytest.param(upright, "_PLACING_FINGERPRINT", id="which items are kept and where"),
+        pytest.param(twins, "_PLACING_FINGERPRINT", id="which items are kept and where"),
     ],
 )
 def test_a_full_runs_stamp_moves_with_the_twin_rules(

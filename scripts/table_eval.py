@@ -28,7 +28,7 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed, preparse, upright
+from cltrplusf import corpus, filed, preparse, twins
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
@@ -92,7 +92,7 @@ def reading(name: str) -> DoclingDocument | None:
     kept = corpus.parse_file(VERIFY / name, doc_id_of(name))
     if not kept.exists():
         return None
-    return upright.levelled(DoclingDocument.load_from_json(kept), VERIFY / name)
+    return twins.levelled(DoclingDocument.load_from_json(kept), VERIFY / name)
 
 
 def inputs_on(
@@ -107,7 +107,7 @@ def inputs_on(
     printed = preparse.printed_pages(VERIFY / name)
     items = [
         i
-        for i in upright.printed_order(filed._docling_tables(parsed), VERIFY / name)
+        for i in twins.printed_order(filed._docling_tables(parsed), VERIFY / name)
         if pages is None or printed.get(i.prov[0].page_no, i.prov[0].page_no) in pages
     ]
     wanted = sorted({i.prov[0].page_no for i in items})
@@ -410,7 +410,7 @@ def inputs_fingerprint() -> str:
     """The code deciding a table's inputs: Docling's parse and its twins, the words, the lines, the
     rules, and how they are gathered (`inputs_on`)."""
     reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
-    gathered = inspect.getsource(inputs_on) + upright.placing_fingerprint()
+    gathered = inspect.getsource(inputs_on) + twins.placing_fingerprint()
     return reading + inspect.getsource(rules) + gathered
 
 
@@ -491,7 +491,7 @@ def run_fingerprint() -> str:
         reading_fingerprint(),
         preparse.fingerprint(),
         preparse.copy_fingerprint(),
-        upright.placing_fingerprint(),
+        twins.placing_fingerprint(),
         corpus.parse_fingerprint(),
         eval_fingerprint(),
     )

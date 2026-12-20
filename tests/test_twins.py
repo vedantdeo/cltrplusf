@@ -1,4 +1,4 @@
-"""`upright`: each item of a twinned page kept from the copy it reads level in, and placed."""
+"""`twins`: each item of a twinned page kept from the copy it reads level in, and placed."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from docling_core.types.doc.items.node import NodeItem
 from docling_core.types.doc.items.text import TextItem
 from docling_core.types.doc.labels import DocItemLabel
 
-from cltrplusf import corpus, filed, preparse, upright
+from cltrplusf import corpus, filed, preparse, twins
 from cltrplusf.testing import docling, mixed_pdf, printed_pdf
 
 _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in range(6)]
@@ -37,7 +37,7 @@ def _region(path: Path, page: int, marks: tuple[str, ...]) -> tuple[float, float
     ("module", "fingerprint", "parse_moves"),
     [
         pytest.param(preparse, "_COPY_FINGERPRINT", True, id="the copy's rules: every cache moves"),
-        pytest.param(upright, "_PLACING_FINGERPRINT", False, id="the placing rules: parse stays"),
+        pytest.param(twins, "_PLACING_FINGERPRINT", False, id="the placing rules: parse stays"),
     ],
 )
 def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
@@ -56,7 +56,7 @@ def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
             "words": filed.words_file(mixed, "m").name,
             "rendered": corpus.cache_file(mixed, "m").name,
             "lines": filed.lines_file(mixed, "m").name,
-            "untwinned": upright.reading_key(turned),
+            "untwinned": twins.reading_key(turned),
         }
 
     before = names()
@@ -65,7 +65,7 @@ def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
     moved = {name for name in before if before[name] != after[name]}
     built_on_parse = {"parse", "words"} if parse_moves else set()
     assert moved == built_on_parse | {"rendered", "lines"}, moved
-    assert upright.reading_key(turned) == preparse.key(turned), "no twin, nothing placed"
+    assert twins.reading_key(turned) == preparse.key(turned), "no twin, nothing placed"
 
 
 @pytest.mark.parametrize(
@@ -80,13 +80,13 @@ def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
 def test_level_share(tmp_path: Path, page: int, marks: tuple[str, ...], share: float) -> None:
     path = mixed_pdf(tmp_path / "m.pdf")
     copy = pdfium.PdfDocument(str(preparse.copy_of(path)))
-    assert upright.level_share(copy[page - 1], _region(path, page, marks)) == share
+    assert twins.level_share(copy[page - 1], _region(path, page, marks)) == share
 
 
 def test_no_character_inside_a_box_is_no_share(tmp_path: Path) -> None:
     path = mixed_pdf(tmp_path / "m.pdf")
     copy = pdfium.PdfDocument(str(preparse.copy_of(path)))
-    assert upright.level_share(copy[1], (0.0, 0.0, 5.0, 5.0)) is None
+    assert twins.level_share(copy[1], (0.0, 0.0, 5.0, 5.0)) is None
 
 
 def _document(
@@ -115,7 +115,7 @@ def test_levelled_keeps_each_item_from_the_copy_it_reads_level_in(tmp_path: Path
             ("nothing printed, twin", 2, (0.0, 0.0, 5.0, 5.0)),
         ],
     )
-    kept = [t.text for t in upright.levelled(document, path).texts]
+    kept = [t.text for t in twins.levelled(document, path).texts]
     assert kept == [
         "sideways lines, turned page",
         "level lines, twin",
@@ -170,7 +170,7 @@ def test_on_the_twin_a_picture_or_blank_stays_while_it_holds_an_item_kept_there(
             )
     if held:
         document.add_text(DocItemLabel.TEXT, "held", prov=prov(held), parent=parent)
-    result = upright.levelled(document, path)
+    result = twins.levelled(document, path)
     survivors = [t.text for t in result.texts] + ["picture"] * len(result.pictures)
     expected = (["holder"] * depth if holder == "text" else []) + ["held"]
     expected += ["picture"] * depth if holder == "picture" else []
@@ -180,7 +180,7 @@ def test_on_the_twin_a_picture_or_blank_stays_while_it_holds_an_item_kept_there(
 def test_levelled_leaves_a_pdf_with_no_twin_alone(tmp_path: Path) -> None:
     path = printed_pdf(tmp_path / "t.pdf", _LINES, angle=90)
     document = _document(path, [("anything", 1, (0.0, 0.0, 5.0, 5.0))])
-    assert [t.text for t in upright.levelled(document, path).texts] == ["anything"]
+    assert [t.text for t in twins.levelled(document, path).texts] == ["anything"]
 
 
 _TOP = ("0,234", "1,234", "2,234")  # level lines, read on the twin
@@ -252,7 +252,7 @@ def test_levelled_orders_a_turned_pages_items_as_the_twin_reads_them(
     path = mixed_pdf(tmp_path / "m.pdf")
     items = [(text, 1, _region(path, 1, marks)) for text, marks in turned]
     items += [(text, 2, _region(path, 2, marks) if marks else _NOWHERE) for text, marks in twin]
-    assert _texts(upright.levelled(_document(path, items), path)) == order
+    assert _texts(twins.levelled(_document(path, items), path)) == order
 
 
 Node = list[tuple[str, int, tuple[str, ...]]]  # one item under the body, or a group of them
@@ -290,7 +290,7 @@ def test_a_turned_items_top_node_moves_unless_it_holds_another_pages_items(
             box = BoundingBox(l=left, t=top, r=right, b=bottom, coord_origin=CoordOrigin.TOPLEFT)
             prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))
             document.add_text(DocItemLabel.TEXT, text, prov=prov, parent=group)
-    assert _texts(upright.levelled(document, path)) == order
+    assert _texts(twins.levelled(document, path)) == order
 
 
 def test_printed_order_puts_a_twins_items_after_its_page(
@@ -300,7 +300,7 @@ def test_printed_order_puts_a_twins_items_after_its_page(
     path.write_bytes(b"%PDF")
     monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
     texts = docling([["on page 1"], ["on page 2"], ["on the twin of page 1"]]).texts
-    assert [t.text for t in upright.printed_order(texts, path)] == [
+    assert [t.text for t in twins.printed_order(texts, path)] == [
         "on page 1",
         "on the twin of page 1",
         "on page 2",

@@ -37,7 +37,7 @@ from docling_core.types.doc.items.table.table_data import TableData
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 from docling_core.types.doc.labels import DocItemLabel
 
-from cltrplusf import preparse, upright
+from cltrplusf import preparse, twins
 from cltrplusf.chunk import Document, Heading, Table
 from cltrplusf.config import (
     DOCLING_DEVICE,
@@ -257,7 +257,7 @@ def elements_of(
 def read_elements(path: Path) -> list[list[Element]]:
     """Every page of a PDF as its elements, as Docling lays them out, read as the cache reads it
     (`parse_cached`) but never kept."""
-    return elements_of(upright.levelled(convert(path), path), preparse.printed_pages(path))
+    return elements_of(twins.levelled(convert(path), path), preparse.printed_pages(path))
 
 
 def read_pages(path: Path) -> list[str]:
@@ -480,11 +480,11 @@ def _queue_capped() -> None:
 
 def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument:
     """`convert`, memoised on disk, so a change to rendering never parses a PDF again; each item of
-    a twinned page kept from the copy where it reads level (`upright.levelled`)."""
+    a twinned page kept from the copy where it reads level (`twins.levelled`)."""
     kept = parse_file(path, doc_id, cache_dir)
     if kept.exists():
         try:
-            return upright.levelled(DoclingDocument.load_from_json(kept), path)
+            return twins.levelled(DoclingDocument.load_from_json(kept), path)
         except ValueError:
             kept.unlink(missing_ok=True)
     _queue_capped()
@@ -495,7 +495,7 @@ def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Doclin
     partial = kept.with_suffix(".partial")
     document.save_as_json(partial, indent=0)
     partial.replace(kept)
-    return upright.levelled(document, path)
+    return twins.levelled(document, path)
 
 
 def cache_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
@@ -505,7 +505,7 @@ def cache_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     changes the fingerprint. Either one makes this a different filename, so stale text is never
     read back — the cost of being wrong here is silent, and the cost of a spare re-parse is 30s.
     """
-    return cache_dir / f"{doc_id}-{upright.reading_key(path)}-{_INGEST_FINGERPRINT}.json"
+    return cache_dir / f"{doc_id}-{twins.reading_key(path)}-{_INGEST_FINGERPRINT}.json"
 
 
 class StoredTable(TypedDict):

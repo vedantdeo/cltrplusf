@@ -16,7 +16,7 @@ from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import config, corpus, geometry, line_rows, preparse, printed, upright
+from cltrplusf import config, corpus, geometry, line_rows, preparse, printed, twins
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -38,7 +38,7 @@ Rows = tuple[tuple[str, ...], ...]
 
 
 def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
-    """Docling's tables in the body's order; `upright.printed_order` puts them in the order
+    """Docling's tables in the body's order; `twins.printed_order` puts them in the order
     `elements_of` renders them."""
     attached = {
         ref.cref
@@ -59,8 +59,8 @@ def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
 
 def items_in_print_order(document: Document, parsed: DoclingDocument) -> list[TableItem]:
     """Docling's tables of `document`'s PDF in the order its rendered tables print in: by the
-    page each prints on, a twin page's after its page's (`upright.printed_order`)."""
-    return upright.printed_order(_docling_tables(parsed), Path(document.source))
+    page each prints on, a twin page's after its page's (`twins.printed_order`)."""
+    return twins.printed_order(_docling_tables(parsed), Path(document.source))
 
 
 def _slice_of(rows: Rows, body: Rows) -> int | None:
@@ -240,7 +240,7 @@ def _reader() -> str:
 
 def lines_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where a filed PDF re-rowed is kept, keyed by its bytes, the reader and its fingerprint."""
-    reader, digest = _reader(), upright.reading_key(path)
+    reader, digest = _reader(), twins.reading_key(path)
     return cache_dir / f"{doc_id}-{reader}-{digest}-{lines_fingerprint()}.json"
 
 
