@@ -1,5 +1,5 @@
 """Migrate the parse cache to a new parse fingerprint instead of parsing again, then refresh the
-migrated entries in the background through the day: each parsed afresh at background priority,
+migrated entries in the background through the day: each parsed afresh at a lowered priority,
 one PDF at a time, the Mac kept awake until the last; the migrated files are read meanwhile. Local,
 free.
 
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import cast, get_args
 
 from cltrplusf import corpus, parse, refresh
-from cltrplusf.config import REFRESH_BACKGROUND, REFRESH_PAUSE_S
+from cltrplusf.config import REFRESH_NICE, REFRESH_PAUSE_S
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -51,10 +51,10 @@ def snapshot(repo: Path, into: Path) -> str:
 
 def worker_command(code: Path) -> list[str]:
     """The worker run from a snapshot: kept awake by `caffeinate` for as long as it runs, pauses
-    between PDFs included, and at background priority where macOS offers it."""
+    between PDFs included, and niced so the day's work comes first."""
     command = [sys.executable, str(code / "scripts" / "cache_refresh.py"), "work"]
-    if REFRESH_BACKGROUND and shutil.which("taskpolicy"):
-        command = ["taskpolicy", "-b", *command]
+    if REFRESH_NICE and shutil.which("nice"):
+        command = ["nice", "-n", str(REFRESH_NICE), *command]
     return ["caffeinate", "-ims", *command] if shutil.which("caffeinate") else command
 
 

@@ -64,8 +64,8 @@ before reading the tree.
   changing which items are kept or where they go never forces a re-parse.
 - A parse fingerprint that moves while no key does is migrated, never `mv`'d:
   `scripts/cache_refresh.py migrate OLD NEW` renames and records; `start` refreshes every migrated
-  parse in the background (a snapshot of the working tree, one PDF at a time at background
-  priority, the Mac kept awake by `caffeinate` until the last), the migrated files read meanwhile;
+  parse in the background (a snapshot of the working tree, one PDF at a time at `nice -n 10`
+  (macOS background priority throttled a parse to a crawl), the Mac kept awake by `caffeinate` until the last), the migrated files read meanwhile;
   `status`, `stop`. A fresh parse that differs replaces the migrated one and is reported: a
   migration that was not a no-op, so evals run since want rerunning. Docling's boxes jitter in the
   fifth digit between two runs on one PDF (2026-12-20, two filed results PDFs: picture boxes

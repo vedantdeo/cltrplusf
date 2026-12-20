@@ -247,11 +247,11 @@ def test_the_worker_refuses_code_outside_its_snapshot(
 @pytest.mark.parametrize(
     ("available", "head"),
     [
-        pytest.param(True, ["caffeinate", "-ims", "taskpolicy", "-b"], id="awake, in background"),
+        pytest.param(True, ["caffeinate", "-ims", "nice", "-n", "10"], id="awake, niced"),
         pytest.param(False, [], id="neither tool: the worker alone"),
     ],
 )
-def test_the_worker_runs_kept_awake_at_background_priority(
+def test_the_worker_runs_kept_awake_and_niced(
     monkeypatch: pytest.MonkeyPatch, available: bool, head: list[str]
 ) -> None:
     monkeypatch.setattr(cache_refresh.shutil, "which", lambda tool: tool if available else None)
