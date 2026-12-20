@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf.tables.lines import read_words
+from cltrplusf.pages import edges, joined, read_fills, read_rules, read_words
 from cltrplusf.tables.model import Box, Rule
-from cltrplusf.tables.rules import edges, fills_within, joined, read_fills, read_rules, within
+from cltrplusf.tables.rules import fills_within, within
 from cltrplusf.testing import printed_pdf
 
 

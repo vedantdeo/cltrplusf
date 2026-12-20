@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.pages import read_words
 from cltrplusf.tables import Cell, Row, read_table
-from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.nest import adds_up
 from cltrplusf.tables.prior import fold, states_prior_in_brackets, year_back
 from cltrplusf.tables.render import grid_rows

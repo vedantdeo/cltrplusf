@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import re
 import statistics
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 
+from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
+from cltrplusf import rendering
+from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.geometry import Box, Word, joined, mid_y, printed_lines, union
 from cltrplusf.printed import ENUMERATOR, NIL, figure_row, figures_only, is_figure, split_figures
@@ -439,3 +442,44 @@ def column(box: Box, columns: dict[int, tuple[float, float]]) -> int:
         return best
     middle = (box[0] + box[2]) / 2
     return min(columns, key=lambda j: abs(middle - (columns[j][0] + columns[j][1]) / 2))
+
+
+def with_line_rows(
+    document: Document,
+    parsed: DoclingDocument,
+    words: Mapping[int, Sequence[Word]],
+    *,
+    printed: Mapping[int, int],
+) -> Document:
+    """A rendered PDF with each table's body re-rowed from its printed lines (`line_rows`), given
+    the words of each page with a table; its captions, footnotes and Docling's header rows kept,
+    and a table it cannot re-row left as Docling read it. ValueError when a rendered table
+    matches none of Docling's."""
+    items = rendering.tables_of(parsed, printed)
+    pairs = rendering.matched(document.tables, items)
+    tables: list[Table] = []
+    for table, match in zip(document.tables, pairs, strict=True):
+        if match is None:
+            raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
+        item, start = items[match[0]], match[1]
+        body = rendering.table_rows(item.data)
+        page_no = item.prov[0].page_no
+        shape = layout(item, body, parsed.pages[page_no].size.height)
+        rebuilt = (
+            None
+            if shape is None
+            else line_rows(body[: shape.header], shape, words.get(page_no, ()))
+        )
+        if shape is None or rebuilt is None:
+            tables.append(table)
+            continue
+        kept = start + shape.header
+        tables.append(
+            replace(
+                table,
+                rows=table.rows[:start] + rebuilt + table.rows[start + len(body) :],
+                header_rows=min(table.header_rows, kept),
+                sections=tuple(s for s in table.sections if s < kept),
+            )
+        )
+    return replace(document, tables=tuple(tables))

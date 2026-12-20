@@ -3,76 +3,23 @@ dates made whole, and each piece marked bold or not, and its style, from its cha
 
 from __future__ import annotations
 
-import ctypes
 import re
 from collections import Counter
 from collections.abc import Sequence
-from pathlib import Path
-
-import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
 
 from cltrplusf.config import TABLE_LINE_GAP
 from cltrplusf.geometry import (
     Word,
-    crop_box,
-    displayer,
     joined,
-    on_display,
-    page_words,
     printed_lines,
 )
-from cltrplusf.preparse import opened
+from cltrplusf.pages import Glyph
 from cltrplusf.printed import split_figures
 from cltrplusf.tables.model import Box, Piece, Style
-
-Glyph = tuple[float, float, bool, float, int]  # middle as displayed, bold, size (pt), 0xRRGGBB
 
 _DAY = re.compile(r"^\d{1,2}(?:st|nd|rd|th)?,?$", re.I)
 _MONTH = re.compile(r"^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$", re.I)
 _YEAR = re.compile(r"^(?:19|20)\d{2}[,.]?$")
-_BOLD_NAMES = ("bold", "black", "heavy", "semibold", "demi")
-
-
-def _font_name(text: pdfium.PdfTextPage, i: int) -> str:
-    buf = ctypes.create_string_buffer(256)
-    flags = ctypes.c_int(0)
-    n = pdfium_c.FPDFText_GetFontInfo(text.raw, i, buf, 256, ctypes.byref(flags))
-    return buf.value.decode("latin-1", "replace") if n else ""
-
-
-def read_glyphs(path: Path, pages: Sequence[int]) -> dict[int, list[Glyph]]:
-    """Every printed character of these 1-based pages: where it sits, whether its font is bold (by
-    weight, or by a bold name when the weight is unset), its size (its box's height, to the half
-    point: pdfium's font size is before the text matrix scales it) and its fill colour."""
-    pdf = opened(path)
-    out: dict[int, list[Glyph]] = {}
-    try:
-        for p in pages:
-            page = pdf[p - 1]
-            shown = displayer(page)
-            text = page.get_textpage()
-            red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
-            try:
-                glyphs: list[Glyph] = []
-                for i in range(text.count_chars()):
-                    if chr(pdfium_c.FPDFText_GetUnicode(text.raw, i)).isspace():
-                        continue
-                    a, b, c, d = shown(text.get_charbox(i))
-                    name = _font_name(text, i).lower()
-                    weight = pdfium_c.FPDFText_GetFontWeight(text.raw, i)
-                    bold = weight >= 600 or any(k in name for k in _BOLD_NAMES)
-                    _, ly1, _, ly2 = text.get_charbox(i, loose=True)
-                    size = round(abs(ly2 - ly1) * 2) / 2
-                    pdfium_c.FPDFText_GetFillColor(text.raw, i, red, green, blue, alpha)
-                    colour = (red.value << 16) | (green.value << 8) | blue.value
-                    glyphs.append(((a + c) / 2, (b + d) / 2, bold, size, colour))
-                out[p] = glyphs
-            finally:
-                text.close()
-    finally:
-        pdf.close()
-    return out
 
 
 def _inside(box: Box, glyphs: Sequence[Glyph]) -> list[Glyph]:
@@ -143,22 +90,3 @@ def lines_in(box: Box, words: Sequence[Word], glyphs: Sequence[Glyph] = ()) -> l
         pieces = dates_joined(split_figures(joined(ordered, height)))
         out.append([Piece(t, b, bold(b, glyphs), style(b, glyphs)) for t, b in pieces])
     return out
-
-
-def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[Word]]:
-    """The words of these 1-based pages of a PDF, placed on each page as displayed, boxes rounded
-    to a hundredth of a point."""
-    pdf = opened(path)
-    try:
-        out: dict[int, list[Word]] = {}
-        for page_no in pages:
-            page = pdf[page_no - 1]
-            left, bottom, right, top = crop_box(page)
-            placed = on_display(page_words(page), page.get_rotation(), right - left, top - bottom)
-            out[page_no] = [
-                (text, (round(a, 2), round(b, 2), round(c, 2), round(d, 2)), spaced)
-                for text, (a, b, c, d), spaced in placed
-            ]
-        return out
-    finally:
-        pdf.close()

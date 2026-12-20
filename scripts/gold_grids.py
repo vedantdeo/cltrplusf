@@ -26,8 +26,8 @@ import pypdfium2 as pdfium
 import table_eval as te
 
 from cltrplusf.geometry import Box
+from cltrplusf.pages import read_words
 from cltrplusf.tables import Table, render
-from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Grid, GridCell
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules

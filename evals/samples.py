@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import cast
 
 from cltrplusf.geometry import Word
-from cltrplusf.tables.lines import Glyph
+from cltrplusf.pages import Glyph
 from cltrplusf.tables.model import Box, Cell, Rule
 
 Record = dict[str, object]  # name, page, table, kind, then each metric's count

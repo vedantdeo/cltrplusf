@@ -17,15 +17,16 @@ from cltrplusf import geometry, preparse, printed, rendering
 from cltrplusf.chunk import Document
 from cltrplusf.chunk import Table as DocumentTable
 from cltrplusf.config import TABLE_TEXT_SHARE
+from cltrplusf.pages import Glyph, read_fills, read_glyphs, read_rules, read_words
 from cltrplusf.tables import render
 from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
-from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs, read_words
+from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
-from cltrplusf.tables.rules import fills_within, read_fills, read_rules, within
+from cltrplusf.tables.rules import fills_within, within
 from cltrplusf.tables.states import (
     Context,
     header_extent,
@@ -276,8 +277,9 @@ def _text_table(
 
 def reading_fingerprint() -> str:
     """The hash of everything that decides a reading and how it is printed and scored: every
-    `tables` module, the geometry and printed figures beneath, and every `TABLE_` setting."""
-    from cltrplusf import config
+    `tables` module, the geometry, page readers and printed figures beneath, and every `TABLE_`
+    setting."""
+    from cltrplusf import config, pages
     from cltrplusf.tables import (  # module names its own functions shadow
         bands,
         columns,
@@ -294,7 +296,7 @@ def reading_fingerprint() -> str:
     )
 
     tables = (bands, columns, header, lines, model, nest, prior, render, rows, rules, states, text)
-    modules = (geometry, printed, *tables)
+    modules = (geometry, pages, printed, *tables)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
     return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]

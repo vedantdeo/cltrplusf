@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 import statistics
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
@@ -19,6 +20,18 @@ PdfWord = tuple[str, PdfBox, bool]  # its text, box, and whether a space follows
 Word = tuple[str, Box, bool]
 Char = tuple[str, PdfBox | None]  # a character and its box; None for a space or line break
 Printed = tuple[str, float, float, int | None]  # a character, its middle as displayed, its turn
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A drawn line: horizontal at `at` (its y) from `start` to `end` along x, or vertical at `at`
+    (its x) from `start` to `end` along y; page points as displayed, y down."""
+
+    horizontal: bool
+    at: float
+    start: float
+    end: float
+
 
 GRID = 8.0  # points per cell of the index that finds a run's characters
 

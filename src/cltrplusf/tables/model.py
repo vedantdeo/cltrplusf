@@ -6,24 +6,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-from cltrplusf.geometry import Box
+from cltrplusf.geometry import Box, Rule
 
 Checked = Literal["sum", "layout"]
 Kind = Literal["figures", "text"]
 Span = tuple[int, int]  # table lines [start, end)
 Extent = tuple[float, float]  # left and right on the page
 Style = tuple[float, int, bool]  # type size in points, fill colour as 0xRRGGBB, bold
-
-
-@dataclass(frozen=True)
-class Rule:
-    """A drawn line: horizontal at `at` (its y) from `start` to `end` along x, or vertical at `at`
-    (its x) from `start` to `end` along y; page points as displayed, y down."""
-
-    horizontal: bool
-    at: float
-    start: float
-    end: float
 
 
 @dataclass(frozen=True)

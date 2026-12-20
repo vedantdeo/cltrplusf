@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.pages import read_words
 from cltrplusf.tables import render
-from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Box, Table
 from cltrplusf.tables.read import TableArgs, next_context, read_chain
 from cltrplusf.tables.states import Context, aligned, inherits, unit_of

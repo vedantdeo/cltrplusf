@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 
 from cltrplusf import preparse
+from cltrplusf.pages import read_words
 from cltrplusf.tables import Cell, Row, keys, read_table, read_tables, sections
 from cltrplusf.tables import read as reading
-from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Kind, Piece, Rule, Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
 from cltrplusf.tables.read import _lead

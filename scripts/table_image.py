@@ -16,9 +16,9 @@ from PIL import Image, ImageDraw, ImageFont
 from samples import Inputs
 
 from cltrplusf import preparse
+from cltrplusf.pages import read_words
 from cltrplusf.tables.columns import segments
 from cltrplusf.tables.header import gutter_floor, section_row
-from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Extent, Rule, Table
 
 SCALE = 3  # pixels per point

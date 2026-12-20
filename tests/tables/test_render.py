@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.pages import read_words
 from cltrplusf.tables import read_table
-from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Cell, Piece, Row, Rule, Table
 from cltrplusf.tables.render import _drawn_head, as_cells, grid
 from cltrplusf.testing import printed_pdf

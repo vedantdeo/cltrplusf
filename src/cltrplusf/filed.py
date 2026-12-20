@@ -8,7 +8,6 @@ import hashlib
 import inspect
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
@@ -19,81 +18,31 @@ from cltrplusf import (
     corpus,
     geometry,
     line_rows,
+    pages,
     parse,
     preparse,
     printed,
     rendering,
     twins,
 )
-from cltrplusf.chunk import Document, Table
+from cltrplusf.chunk import Document
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import CACHE_DIR, StoredDocument, document_from_json, write_cached
-from cltrplusf.rendering import matched, rendered, table_rows, tables_of
-from cltrplusf.tables.lines import Glyph, read_glyphs, read_words
+from cltrplusf.pages import Glyph, read_fills, read_glyphs, read_rules, read_words
+from cltrplusf.rendering import rendered, tables_of
 from cltrplusf.tables.read import Sources, reading_fingerprint, with_tables
-from cltrplusf.tables.rules import read_fills, read_rules
 
 Rows = tuple[tuple[str, ...], ...]
-
-
-def with_line_rows(
-    document: Document,
-    parsed: DoclingDocument,
-    words: Mapping[int, Sequence[geometry.Word]],
-    *,
-    printed: Mapping[int, int],
-) -> Document:
-    """A rendered PDF with each table's body re-rowed from its printed lines (`line_rows`), given
-    the words of each page with a table; its captions, footnotes and Docling's header rows kept,
-    and a table it cannot re-row left as Docling read it. ValueError when a rendered table
-    matches none of Docling's."""
-    items = tables_of(parsed, printed)
-    tables: list[Table] = []
-    for table, match in zip(document.tables, matched(document.tables, items), strict=True):
-        if match is None:
-            raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
-        item, start = items[match[0]], match[1]
-        body = table_rows(item.data)
-        page_no = item.prov[0].page_no
-        shape = line_rows.layout(item, body, parsed.pages[page_no].size.height)
-        rebuilt = (
-            None
-            if shape is None
-            else line_rows.line_rows(body[: shape.header], shape, words.get(page_no, ()))
-        )
-        if shape is None or rebuilt is None:
-            tables.append(table)
-            continue
-        kept = start + shape.header
-        tables.append(
-            replace(
-                table,
-                rows=table.rows[:start] + rebuilt + table.rows[start + len(body) :],
-                header_rows=min(table.header_rows, kept),
-                sections=tuple(s for s in table.sections if s < kept),
-            )
-        )
-    return replace(document, tables=tuple(tables))
 
 
 # Everything that decides a filed PDF's words: rarely changed, so kept below the re-rowing.
 _WORDS_FINGERPRINT = hashlib.sha256(
     (
-        "".join(
-            inspect.getsource(f)
-            for f in (
-                geometry.split_runs,
-                geometry.page_words,
-                geometry.crop_box,
-                geometry.displayed,
-                geometry.on_display,
-                rendering._rendered_items,
-                tables_of,
-                preparse.opened,
-                read_words,
-            )
+        "".join(inspect.getsource(m) for m in (pages, geometry))
+        + "".join(
+            inspect.getsource(f) for f in (preparse.opened, rendering._rendered_items, tables_of)
         )
-        + f"|{parse.fingerprint()}|{geometry.GRID}"
+        + f"|{parse.fingerprint()}"
     ).encode()
 ).hexdigest()[:12]
 
@@ -101,11 +50,7 @@ _WORDS_FINGERPRINT = hashlib.sha256(
 # Everything that decides how a filed PDF's tables are re-rowed, above its words and rendering.
 _LINES_FINGERPRINT = hashlib.sha256(
     (
-        inspect.getsource(line_rows)
-        + "".join(
-            inspect.getsource(f)
-            for f in (rendering._slice_of, rendering.matched, with_line_rows, printed)
-        )
+        "".join(inspect.getsource(m) for m in (line_rows, printed))
         + f"|{VERIFY_LINE_GAP}|{VERIFY_BAND_MIN_SHARE}|{VERIFY_WRAP_GAP}"
         + f"|{_WORDS_FINGERPRINT}|{rendering.fingerprint()}"
     ).encode()
@@ -149,8 +94,8 @@ def load_words_cached(
             }
         except (OSError, ValueError, TypeError, IndexError):
             kept.unlink(missing_ok=True)
-    pages = sorted({item.prov[0].page_no for item in tables_of(parsed)})
-    words = read(path, pages)
+    numbers = sorted({item.prov[0].page_no for item in tables_of(parsed)})
+    words = read(path, numbers)
     for stale in cache_dir.glob(f"{doc_id}-words-*.json.gz"):
         stale.unlink(missing_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -171,9 +116,9 @@ def load_lines_cached(
     glyphs: Callable[[Path, Sequence[int]], Mapping[int, Sequence[Glyph]]] = read_glyphs,
 ) -> Document:
     """A filed PDF as the cross-check reads it: rendered from Docling's cached reading, its tables
-    re-rowed from its cached words by `FILED_READER` (`with_line_rows`, or `with_tables` with its
-    glyphs), memoised on disk; a file that does not read back is rebuilt, superseded ones of the
-    same reader swept."""
+    re-rowed from its cached words by `FILED_READER` (`line_rows.with_line_rows`, or `with_tables`
+    with its glyphs), memoised on disk; a file that does not read back is rebuilt, superseded ones
+    of the same reader swept."""
     kept = lines_file(path, doc_id, cache_dir)
     if kept.exists():
         try:
@@ -185,11 +130,11 @@ def load_lines_cached(
     document = rendered(path, doc_id, reading)
     found = words(path, doc_id, reading, cache_dir)
     if _reader() == "lines":
-        rebuilt = with_line_rows(document, reading, found, printed=twinned)
+        rebuilt = line_rows.with_line_rows(document, reading, found, printed=twinned)
     else:
-        pages = sorted({item.prov[0].page_no for item in tables_of(reading)})
+        numbers = sorted({item.prov[0].page_no for item in tables_of(reading)})
         drawn = Sources(
-            found, glyphs(path, pages), read_rules(path, pages), read_fills(path, pages)
+            found, glyphs(path, numbers), read_rules(path, numbers), read_fills(path, numbers)
         )
         rebuilt = with_tables(document, reading, drawn, printed=twinned)
     for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):

@@ -15,7 +15,7 @@ from docling_core.types.doc.items.text import TextItem
 from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import corpus, filed, preparse, twins
-from cltrplusf.tables.lines import read_words
+from cltrplusf.pages import read_words
 from cltrplusf.testing import mixed_pdf, printed_pdf
 
 _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in range(6)]
