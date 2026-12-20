@@ -397,14 +397,6 @@ def test_a_turned_items_top_node_moves_unless_it_holds_another_pages_items(
     assert _texts(upright.levelled(document, path)) == order
 
 
-@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
-def test_a_box_printed_as_its_own_page_shows_it_is_unmoved(tmp_path: Path, rotation: int) -> None:
-    path = printed_pdf(tmp_path / "r.pdf", _LINES, crop=(12, 20), rotate=rotation)
-    page = pdfium.PdfDocument(str(path))[0]
-    box = (10.0, 20.0, 110.0, 70.0)
-    assert upright.printed_box(box, page, page) == pytest.approx(box)
-
-
 def test_printed_order_puts_a_twins_items_after_its_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

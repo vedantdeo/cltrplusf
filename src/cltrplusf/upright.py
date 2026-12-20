@@ -28,13 +28,13 @@ from docling_core.types.doc.labels import DocItemLabel
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, NumberObject
 
-from cltrplusf import line_rows
+from cltrplusf import geometry
 from cltrplusf.config import (
     UPRIGHT_MIN_CHARS,
     UPRIGHT_SHARE,
     UPRIGHT_TWIN_SHARE,
 )
-from cltrplusf.line_rows import Box, PdfBox
+from cltrplusf.geometry import Box, box_of, page_chars, printed_box
 
 Turns = dict[int, int]  # a 0-based page index, and the /Rotate that shows it upright
 
@@ -192,26 +192,15 @@ def fingerprint() -> str:
     return _FINGERPRINT
 
 
-def level_share(page: pdfium.PdfPage, box: tuple[float, float, float, float]) -> float | None:
+def level_share(page: pdfium.PdfPage, box: Box) -> float | None:
     """The share of a page's characters inside `box` (top-left origin, the page as displayed) that
     print level there; None when none prints inside it."""
     rotation = page.get_rotation()
-    left, bottom, right, top = line_rows.crop_box(page)
-    text = page.get_textpage()
     level = total = 0
-    for i in range(text.count_chars()):
-        if pdfium_c.FPDFText_GetUnicode(text, i) <= 32:
-            continue
-        angle = pdfium_c.FPDFText_GetCharAngle(text, i)
-        if angle < 0:
-            continue
-        a, b, c, d = text.get_charbox(i)
-        x0, y0, x1, y1 = line_rows.displayed(
-            (a - left, b - bottom, c - left, d - bottom), rotation, right - left, top - bottom
-        )
-        if box[0] <= (x0 + x1) / 2 <= box[2] and box[1] <= (y0 + y1) / 2 <= box[3]:
+    for _, x, y, turn in page_chars(page):
+        if turn is not None and box[0] <= x <= box[2] and box[1] <= y <= box[3]:
             total += 1
-            level += (round(math.degrees(angle) / 90) % 4 * 90 + rotation) % 180 == 0
+            level += (turn + rotation) % 180 == 0
     return level / total if total else None
 
 
@@ -268,31 +257,6 @@ def _holds(
         elif ref not in dropped:
             return True
     return False
-
-
-def _raw_of(box: Box, rotation: int, width: float, height: float) -> PdfBox:
-    """`line_rows.displayed` undone: a box on the page as displayed back in the page's own space."""
-    x1, y1, x2, y2 = box
-    return {
-        0: (x1, height - y2, x2, height - y1),
-        90: (y1, x1, y2, x2),
-        180: (width - x2, y1, width - x1, y2),
-        270: (width - y2, height - x2, width - y1, height - x1),
-    }[rotation % 360]
-
-
-def printed_box(box: Box, turned: pdfium.PdfPage, printed: pdfium.PdfPage) -> Box:
-    """A box on a turned page, as displayed, on the same page displayed as `printed` shows it."""
-    left, bottom, right, top = line_rows.crop_box(printed)
-    width, height = right - left, top - bottom
-    raw = _raw_of(box, turned.get_rotation(), width, height)
-    return line_rows.displayed(raw, printed.get_rotation(), width, height)
-
-
-def box_of(document: DoclingDocument, item: DocItem) -> Box:
-    """An item's box on its page as Docling displays it, from the top left."""
-    number = item.prov[0].page_no
-    return item.prov[0].bbox.to_top_left_origin(document.pages[number].size.height).as_tuple()
 
 
 def _top(document: DoclingDocument, item: NodeItem) -> NodeItem:
@@ -376,19 +340,9 @@ _COPY_FINGERPRINT = hashlib.sha256(
 _PLACING_FINGERPRINT = hashlib.sha256(
     "".join(
         inspect.getsource(f)
-        for f in (
-            level_share,
-            levelled,
-            _holds,
-            _raw_of,
-            printed_box,
-            box_of,
-            _top,
-            _order_twin,
-            _covered,
-            printed_order,
-        )
+        for f in (level_share, levelled, _holds, _top, _order_twin, _covered, printed_order)
     ).encode()
+    + inspect.getsource(geometry).encode()
 ).hexdigest()[:8]
 
 

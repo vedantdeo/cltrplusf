@@ -12,9 +12,9 @@ from pathlib import Path
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
-from cltrplusf import line_rows
 from cltrplusf.config import TABLE_FILL_MIN, TABLE_RULE_JOIN, TABLE_RULE_MIN, TABLE_RULE_THICK
 from cltrplusf.filed import _opened
+from cltrplusf.geometry import displayer
 from cltrplusf.tables.model import Box, Rule
 
 
@@ -111,7 +111,7 @@ def joined(rules: Iterable[Rule]) -> tuple[Rule, ...]:
 def _shapes(page: pdfium.PdfPage) -> Iterator[tuple[Box, bool]]:
     """Each straight shape a page draws in a colour other than white, as displayed, and whether
     it is shaded (filled in a colour other than white)."""
-    left, bottom, right, top = line_rows.crop_box(page)
+    shown = displayer(page)
     fill, stroke = ctypes.c_int(), ctypes.c_int()
     for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_PATH], max_depth=15):
         if not _straight(obj) or _white(obj):
@@ -119,12 +119,7 @@ def _shapes(page: pdfium.PdfPage) -> Iterator[tuple[Box, bool]]:
         pdfium_c.FPDFPath_GetDrawMode(obj.raw, fill, stroke)
         shaded = bool(fill.value) and not _fills_white(obj)
         for x1, y1, x2, y2 in subpaths(obj):
-            a, b, c, d = line_rows.displayed(
-                (x1 - left, y1 - bottom, x2 - left, y2 - bottom),
-                page.get_rotation(),
-                right - left,
-                top - bottom,
-            )
+            a, b, c, d = shown((x1, y1, x2, y2))
             yield (min(a, c), min(b, d), max(a, c), max(b, d)), shaded
 
 

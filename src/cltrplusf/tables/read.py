@@ -13,7 +13,7 @@ from typing import NamedTuple
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import filed, line_rows, upright
+from cltrplusf import filed, geometry, printed, upright
 from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
@@ -53,7 +53,7 @@ def read_table(
     page: int,
     box: Box,
     cells: Sequence[Cell],
-    words: Sequence[line_rows.Word],
+    words: Sequence[geometry.Word],
     glyphs: Sequence[Glyph] = (),
     prior_in_brackets: bool = False,
     rules: Sequence[Rule] = (),
@@ -91,7 +91,7 @@ class TableArgs(NamedTuple):
     page: int
     box: Box
     cells: Sequence[Cell]
-    words: Sequence[line_rows.Word]
+    words: Sequence[geometry.Word]
     glyphs: Sequence[Glyph] = ()
     prior_in_brackets: bool = False
     rules: Sequence[Rule] = ()
@@ -128,7 +128,7 @@ def next_context(table: Table | None, context: Context | None, page: int, box: B
 
 def _above(
     box: Box,
-    words: Sequence[line_rows.Word],
+    words: Sequence[geometry.Word],
     glyphs: Sequence[Glyph],
     context: Context | None,
     page: int,
@@ -143,7 +143,7 @@ def _read_table(
     page: int,
     box: Box,
     cells: Sequence[Cell],
-    words: Sequence[line_rows.Word],
+    words: Sequence[geometry.Word],
     glyphs: Sequence[Glyph] = (),
     prior_in_brackets: bool = False,
     rules: Sequence[Rule] = (),
@@ -273,7 +273,7 @@ def _text_table(
 
 def reading_fingerprint() -> str:
     """The hash of everything that decides a reading and how it is printed and scored: every
-    `tables` module and every `TABLE_` setting."""
+    `tables` module, the geometry and printed figures beneath, and every `TABLE_` setting."""
     from cltrplusf import config
     from cltrplusf.tables import (
         bands,
@@ -290,7 +290,8 @@ def reading_fingerprint() -> str:
         text,
     )
 
-    modules = (bands, columns, header, lines, model, nest, prior, render, rows, rules, states, text)
+    tables = (bands, columns, header, lines, model, nest, prior, render, rows, rules, states, text)
+    modules = (geometry, printed, *tables)
     source = "".join(inspect.getsource(m) for m in (*modules, sys.modules[__name__]))
     settings = sorted((k, v) for k, v in vars(config).items() if k.startswith("TABLE_"))
     return hashlib.sha256(f"{source}|{settings}".encode()).hexdigest()[:12]
@@ -329,7 +330,7 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     for item in items:
         page = item.prov[0].page_no
         height = parsed.pages[page].size.height
-        box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
+        box = geometry.box_of(parsed, item)
         cells = cells_of(item, height)
         found = read_table(
             page,

@@ -30,6 +30,7 @@ from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed, upright
 from cltrplusf.config import EVAL_WORKERS
+from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
 from cltrplusf.tables.columns import docling_disagrees
 from cltrplusf.tables.lines import read_glyphs
@@ -122,7 +123,7 @@ def inputs_on(
         k = seen[shown]
         seen[shown] += 1
         height = parsed.pages[page].size.height
-        box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
+        box = box_of(parsed, item)
         yield Inputs(
             (name, shown, k),
             box,

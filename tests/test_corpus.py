@@ -22,7 +22,7 @@ from docling_core.types.doc.labels import DocItemLabel
 from pypdf import PdfReader
 from pypdf.generic import DictionaryObject, StreamObject
 
-from cltrplusf import corpus, filed, line_rows
+from cltrplusf import corpus, filed, geometry
 from cltrplusf.config import DOCLING_QUEUE_MAX_SIZE, PAGE_SEPARATOR
 from cltrplusf.corpus import (
     FY25_REPORTS,
@@ -817,13 +817,13 @@ def _by_word(copy: Path) -> DoclingDocument:
     document = DoclingDocument(name="m")
     pdf = pdfium.PdfDocument(str(copy))
     for number, page in enumerate(pdf, start=1):
-        left, bottom, right, top = line_rows.crop_box(page)
+        left, bottom, right, top = geometry.crop_box(page)
         rotation = page.get_rotation()
         width, height = (right - left, top - bottom)
         shown = (height, width) if rotation % 180 else (width, height)
         document.add_page(page_no=number, size=Size(width=shown[0], height=shown[1]))
-        for text, (x0, y0, x1, y1), _ in line_rows.on_display(
-            line_rows.page_words(page), rotation, width, height
+        for text, (x0, y0, x1, y1), _ in geometry.on_display(
+            geometry.page_words(page), rotation, width, height
         ):
             box = BoundingBox(l=x0, t=y0, r=x1, b=y1, coord_origin=CoordOrigin.TOPLEFT)
             prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))

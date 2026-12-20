@@ -26,6 +26,7 @@ import pypdfium2 as pdfium
 import table_eval as te
 
 from cltrplusf import filed
+from cltrplusf.geometry import Box
 from cltrplusf.tables import Table, render
 from cltrplusf.tables.model import Grid, GridCell
 
@@ -43,9 +44,6 @@ BODY_ROWS = (3, 40)  # a candidate's body rows, at least and at most
 KINDS = ("totals", "spanning header", "figures", "text")  # taken in turn within a company
 SEED = 7
 SCALE = 2
-
-
-Box = tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)

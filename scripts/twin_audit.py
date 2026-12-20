@@ -12,15 +12,14 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem
 from PIL import Image, ImageDraw
 
-from cltrplusf import corpus, line_rows, upright
+from cltrplusf import corpus, upright
+from cltrplusf.geometry import Box, box_of, page_chars, printed_box
 
-Box = tuple[float, float, float, float]
 SCALE = 2  # pixels a point in the page images
 SLACK = 1.0  # points a character's centre may sit outside an item's box
 COLOURS = {"turned": (230, 120, 0), "twin": (30, 90, 220)}
@@ -44,30 +43,12 @@ def _items(document: DoclingDocument, pages: set[int]) -> list[tuple[DocItem, in
     out: list[tuple[DocItem, int, Box]] = []
     for item, _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers):
         if isinstance(item, DocItem) and item.prov and item.prov[0].page_no in pages:
-            out.append((item, item.prov[0].page_no, upright.box_of(document, item)))
+            out.append((item, item.prov[0].page_no, box_of(document, item)))
     return out
 
 
 def _signature(item: DocItem, number: int, box: Box) -> tuple[object, ...]:
     return (number, item.label, getattr(item, "text", ""), tuple(round(v, 2) for v in box))
-
-
-def _chars(page: pdfium.PdfPage) -> list[tuple[str, float, float]]:
-    """Each printed character of a page and its centre on the page as displayed."""
-    left, bottom, right, top = line_rows.crop_box(page)
-    rotation = page.get_rotation()
-    text = page.get_textpage()
-    out: list[tuple[str, float, float]] = []
-    for i in range(text.count_chars()):
-        code = pdfium_c.FPDFText_GetUnicode(text, i)
-        if code <= 32:
-            continue
-        a, b, c, d = text.get_charbox(i)
-        x0, y0, x1, y1 = line_rows.displayed(
-            (a - left, b - bottom, c - left, d - bottom), rotation, right - left, top - bottom
-        )
-        out.append((chr(code), (x0 + x1) / 2, (y0 + y1) / 2))
-    return out
 
 
 def _inside(x: float, y: float, box: Box) -> bool:
@@ -87,7 +68,7 @@ def audit_page(
         }
         placed: list[Placed] = []
         for item, number, box in _items(raw, {page, twin}):
-            shown = upright.printed_box(box, copy[page - 1], printed) if number == page else box
+            shown = printed_box(box, copy[page - 1], printed) if number == page else box
             k = order.get(_signature(item, number, box))
             text = getattr(item, "text", "") or item.label
             placed.append(
@@ -100,9 +81,9 @@ def audit_page(
                     k,
                 )
             )
-        chars = _chars(printed)
+        chars = page_chars(printed)
         lost, twice, missed = [], [], []
-        for char, x, y in chars:
+        for char, x, y, _ in chars:
             texts = [p for p in placed if p.label != "picture"]  # its text is its children's
             anywhere = sum(_inside(x, y, p.box) for p in texts)
             holders = [p for p in texts if p.kept and _inside(x, y, p.box)]

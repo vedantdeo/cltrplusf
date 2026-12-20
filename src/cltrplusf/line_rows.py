@@ -8,122 +8,15 @@ import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
 from docling_core.types.doc.items.table.table import TableItem
 
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
-from cltrplusf.printed import ENUMERATOR, NIL, figure_row, figures_only, is_figure
+from cltrplusf.geometry import Box, Word, joined, mid_y, printed_lines, union
+from cltrplusf.printed import ENUMERATOR, NIL, figure_row, figures_only, is_figure, split_figures
 
-Box = tuple[float, float, float, float]  # left, top, right, bottom on the page as displayed
-PdfBox = tuple[float, float, float, float]  # left, bottom, right, top in the page's own space
-PdfWord = tuple[str, PdfBox, bool]  # its text, box, and whether a space follows it
-Word = tuple[str, Box, bool]
 Rows = tuple[tuple[str, ...], ...]
-Char = tuple[str, PdfBox | None]  # a character and its box; None for a space or line break
 
-GRID = 8.0  # points per cell of the index that finds a run's characters
 SEPARATOR = re.compile(r"(?<=\d)\s*([,.])\s*(?=\d)")  # 17 , 009 as an OCR layer prints it
-
-
-def split_runs(chars: Sequence[Char], runs: Sequence[tuple[str, PdfBox]]) -> list[PdfWord]:
-    """Each text run split at the spaces between its characters, a piece boxed by its own; a run
-    none of whose characters lie inside it is kept whole. A run's last piece is followed by a
-    space only when the run's text ends in one."""
-    centres: dict[int, tuple[float, float]] = {
-        i: ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-        for i, (_, box) in enumerate(chars)
-        if box is not None
-    }
-    grid: dict[tuple[int, int], list[int]] = {}
-    for i, (x, y) in centres.items():
-        grid.setdefault((int(x // GRID), int(y // GRID)), []).append(i)
-    used: set[int] = set()
-    out: list[PdfWord] = []
-    for text, (left, bottom, right, top) in runs:
-        spaced = text.endswith(" ")  # a line break alone does not end a word
-        near = {
-            i
-            for gx in range(int((left - 1) // GRID), int((right + 1) // GRID) + 1)
-            for gy in range(int((bottom - 1) // GRID), int((top + 1) // GRID) + 1)
-            for i in grid.get((gx, gy), [])
-        }
-        mine = sorted(
-            i
-            for i in near - used
-            if left - 0.5 <= centres[i][0] <= right + 0.5
-            and bottom - 0.5 <= centres[i][1] <= top + 0.5
-        )
-        if not mine:
-            out.append((text.strip(), (left, bottom, right, top), spaced))
-            continue
-        used.update(mine)
-        word, box, last = "", None, -1
-        for i in mine:
-            if word and any(chars[j][0].isspace() for j in range(last + 1, i)):
-                out.append((word, box or (left, bottom, right, top), True))
-                word, box = "", None
-            char, cbox = chars[i]
-            if cbox is None:
-                continue
-            word += char
-            box = cbox if box is None else _union(box, cbox)
-            last = i
-        if word:
-            out.append((word, box or (left, bottom, right, top), spaced))
-    return [w for w in out if w[0]]
-
-
-def _union(a: PdfBox, b: PdfBox) -> PdfBox:
-    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
-
-
-def page_words(page: pdfium.PdfPage) -> list[PdfWord]:
-    """A PDF page's words in its own space, measured from its crop box's corner."""
-    text = page.get_textpage()
-    try:
-        chars: list[Char] = []
-        for i in range(text.count_chars()):
-            char = chr(pdfium_c.FPDFText_GetUnicode(text.raw, i))
-            chars.append((char, None if char.isspace() else text.get_charbox(i)))
-        runs = [
-            (text.get_text_bounded(*box), box)
-            for box in (text.get_rect(i) for i in range(text.count_rects()))
-        ]
-        left, bottom, _, _ = crop_box(page)
-        return [
-            (word, (x1 - left, y1 - bottom, x2 - left, y2 - bottom), spaced)
-            for word, (x1, y1, x2, y2), spaced in split_runs(chars, runs)
-        ]
-    finally:
-        text.close()
-
-
-def crop_box(page: pdfium.PdfPage) -> PdfBox:
-    """The part of a page shown, as left, bottom, right, top; its media box when it has no crop."""
-    box = page.get_cropbox() or page.get_mediabox()
-    if box is None:
-        raise ValueError("a PDF page with neither a crop box nor a media box")
-    return box
-
-
-def displayed(box: PdfBox, rotation: int, width: float, height: float) -> Box:
-    """A box in the page's own space, `width` by `height` unrotated, on the page as displayed
-    after turning it `rotation` degrees clockwise."""
-    left, bottom, right, top = box
-    corners = {
-        0: ((left, height - top), (right, height - bottom)),
-        90: ((bottom, left), (top, right)),
-        180: ((width - right, bottom), (width - left, top)),
-        270: ((height - top, width - right), (height - bottom, width - left)),
-    }[rotation % 360]
-    (x1, y1), (x2, y2) = corners
-    return (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
-
-
-def on_display(words: Sequence[PdfWord], rotation: int, width: float, height: float) -> list[Word]:
-    """A page's words placed on the page as displayed (`displayed`)."""
-    return [(word, displayed(box, rotation, width, height), spaced) for word, box, spaced in words]
 
 
 @dataclass(frozen=True)
@@ -181,31 +74,6 @@ def layout(item: TableItem, rows: Rows, height: float) -> Layout | None:
     return Layout(
         box, first, min(tops) - 1, columns, item.data.num_cols, tuple(sorted(cells)), text
     )
-
-
-def _middle(box: Box) -> float:
-    return (box[1] + box[3]) / 2
-
-
-def _lines(words: Sequence[Word], gap: float) -> tuple[list[list[Word]], float]:
-    """Words grouped into printed lines top to bottom, and their median height."""
-    ordered = sorted(words, key=_middle_of)
-    height = statistics.median(box[3] - box[1] for _, box, _ in ordered)
-    lines: list[list[Word]] = []
-    middle = 0.0
-    for word in ordered:
-        y = _middle(word[1])
-        if lines and y - middle <= height * gap:
-            lines[-1].append(word)
-            middle = statistics.fmean(_middle(b) for _, b, _ in lines[-1])
-        else:
-            lines.append([word])
-            middle = y
-    return lines, height
-
-
-def _middle_of(word: Word) -> float:
-    return _middle(word[1])
 
 
 def _upright(words: Sequence[Word]) -> bool:
@@ -367,14 +235,14 @@ def header_rows(header: Rows, table: Layout, grid: Grid, words: Sequence[Word]) 
             w
             for w in words
             if box[0] - 1 <= (w[1][0] + w[1][2]) / 2 <= box[2] + 1
-            and box[1] - 1 <= _middle(w[1]) <= box[3] + 1
+            and box[1] - 1 <= mid_y(w[1]) <= box[3] + 1
         ]
         if len(own) < 2 or span > 1 or not mine:
             theirs = grid.covered(*table.columns[j]) if j in table.columns else []
             k = theirs[0] if len(theirs) == 1 else own[0] if own else grid.nearest_figures(box)
             put(i, k, text)
             continue
-        lines, height = _lines(mine, VERIFY_LINE_GAP)
+        lines, height = printed_lines(mine, VERIFY_LINE_GAP)
         found = [
             phrase
             for line in lines
@@ -498,10 +366,10 @@ def line_rows(
     lies in the body."""
     left, top, right, bottom = table.box
     within = [w for w in words if left - 2 <= (w[1][0] + w[1][2]) / 2 <= right + 2]
-    inside = [w for w in within if table.body_top <= _middle(w[1]) <= bottom + 2]
+    inside = [w for w in within if table.body_top <= mid_y(w[1]) <= bottom + 2]
     if not inside:
         return None
-    lines, height = _lines(inside, gap)
+    lines, height = printed_lines(inside, gap)
     pieces = [split_figures(joined(sorted(line, key=lambda w: w[1][0]), height)) for line in lines]
     text = [table.columns[j] for j in table.text if j in table.columns]
     figures = [] if _upright(inside) else bands(pieces, height, min_share, text)
@@ -521,9 +389,9 @@ def line_rows(
         for text, box in line:
             k = grid.place(text, box)
             cells[k] = f"{cells[k]} {text}".strip()
-        y = statistics.fmean(_middle(b) for _, b, _ in own)
+        y = statistics.fmean(mid_y(b) for _, b, _ in own)
         placed.append((y, tuple(SEPARATOR.sub(r"\1", cell) for cell in cells)))
-    above = [w for w in within if top - 2 <= _middle(w[1]) < table.body_top]
+    above = [w for w in within if top - 2 <= mid_y(w[1]) < table.body_top]
     read = header_rows(header, table, grid, above) + wrapped(
         placed, frozenset(grid.labels()), height * wrap
     )
@@ -556,44 +424,11 @@ def stacks(found: Sequence[tuple[str, Box]]) -> list[tuple[str, Box]]:
         joined_box = box
         for k in hits:
             texts += out[k][0]
-            joined_box = _union(joined_box, out[k][1])
+            joined_box = union(joined_box, out[k][1])
         for k in reversed(hits):
             del out[k]
         out.append(([*texts, text], joined_box))
     return sorted(((" ".join(t), b) for t, b in out), key=lambda s: s[1][0])
-
-
-def split_figures(line: Sequence[tuple[str, Box]]) -> list[tuple[str, Box]]:
-    """A line's pieces with one printing several figures apart, as an OCR layer's run can, cut
-    into one piece a figure, each boxed by where its characters fall along the run."""
-    out: list[tuple[str, Box]] = []
-    for text, box in line:
-        tokens = text.split()
-        if len(tokens) < 2 or not all(figures_only(t) for t in tokens):
-            out.append((text, box))
-            continue
-        step = (box[2] - box[0]) / len(text)
-        start = 0
-        for token in tokens:
-            at = text.index(token, start)
-            start = at + len(token)
-            out.append((token, (box[0] + at * step, box[1], box[0] + start * step, box[3])))
-    return out
-
-
-def joined(line: Sequence[Word], height: float) -> list[tuple[str, Box]]:
-    """A line's words left to right, each with no space after it joined to the next when that
-    starts within `height` of its end."""
-    out: list[tuple[str, Box]] = []
-    runs_on = False
-    for text, box, spaced in line:
-        if runs_on and out and abs(box[0] - out[-1][1][2]) < height:
-            before, (l0, t0, _, b0) = out[-1]
-            out[-1] = (before + text, (l0, min(t0, box[1]), box[2], max(b0, box[3])))
-        else:
-            out.append((text, box))
-        runs_on = not spaced
-    return out
 
 
 def column(box: Box, columns: dict[int, tuple[float, float]]) -> int:

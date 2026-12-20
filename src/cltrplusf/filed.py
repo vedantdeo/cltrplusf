@@ -17,7 +17,7 @@ from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import config, corpus, line_rows, printed, upright
+from cltrplusf import config, corpus, geometry, line_rows, printed, upright
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -74,7 +74,7 @@ def _slice_of(rows: Rows, body: Rows) -> int | None:
 
 
 def with_line_rows(
-    document: Document, parsed: DoclingDocument, words: Mapping[int, Sequence[line_rows.Word]]
+    document: Document, parsed: DoclingDocument, words: Mapping[int, Sequence[geometry.Word]]
 ) -> Document:
     """A rendered PDF with each table's body re-rowed from its printed lines (`line_rows`), given
     the words of each page with a table; its captions, footnotes and Docling's header rows kept,
@@ -116,7 +116,7 @@ def with_line_rows(
 def with_tables(
     document: Document,
     parsed: DoclingDocument,
-    words: Mapping[int, Sequence[line_rows.Word]],
+    words: Mapping[int, Sequence[geometry.Word]],
     glyphs: Mapping[int, Sequence[Glyph]],
     rules: Mapping[int, Sequence[Rule]] | None = None,
     fills: Mapping[int, Sequence[Box]] | None = None,
@@ -148,7 +148,7 @@ def with_tables(
         page_no = item.prov[0].page_no
         height = parsed.pages[page_no].size.height
         cells = read.cells_of(item, height)
-        box = item.prov[0].bbox.to_top_left_origin(height).as_tuple()
+        box = geometry.box_of(parsed, item)
         found = read.read_table(
             page_no,
             box,
@@ -182,17 +182,17 @@ def _opened(path: Path) -> pdfium.PdfDocument:
     return pdfium.PdfDocument(decoded if isinstance(decoded, Path) else decoded.stream.getvalue())
 
 
-def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[line_rows.Word]]:
+def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[geometry.Word]]:
     """The words of these 1-based pages of a PDF, placed on each page as displayed, boxes rounded
     to a hundredth of a point."""
     pdf = _opened(path)
     try:
-        out: dict[int, list[line_rows.Word]] = {}
+        out: dict[int, list[geometry.Word]] = {}
         for page_no in pages:
             page = pdf[page_no - 1]
-            left, bottom, right, top = line_rows.crop_box(page)
-            placed = line_rows.on_display(
-                line_rows.page_words(page), page.get_rotation(), right - left, top - bottom
+            left, bottom, right, top = geometry.crop_box(page)
+            placed = geometry.on_display(
+                geometry.page_words(page), page.get_rotation(), right - left, top - bottom
             )
             out[page_no] = [
                 (text, (round(a, 2), round(b, 2), round(c, 2), round(d, 2)), spaced)
@@ -209,17 +209,17 @@ _WORDS_FINGERPRINT = hashlib.sha256(
         "".join(
             inspect.getsource(f)
             for f in (
-                line_rows.split_runs,
-                line_rows.page_words,
-                line_rows.crop_box,
-                line_rows.displayed,
-                line_rows.on_display,
+                geometry.split_runs,
+                geometry.page_words,
+                geometry.crop_box,
+                geometry.displayed,
+                geometry.on_display,
                 _docling_tables,
                 _opened,
                 read_words,
             )
         )
-        + f"|{corpus.parse_fingerprint()}|{line_rows.GRID}"
+        + f"|{corpus.parse_fingerprint()}|{geometry.GRID}"
     ).encode()
 ).hexdigest()[:12]
 
@@ -258,8 +258,8 @@ def load_words_cached(
     doc_id: str,
     parsed: DoclingDocument,
     cache_dir: Path = CACHE_DIR,
-    read: Callable[[Path, Sequence[int]], dict[int, list[line_rows.Word]]] = read_words,
-) -> dict[int, list[line_rows.Word]]:
+    read: Callable[[Path, Sequence[int]], dict[int, list[geometry.Word]]] = read_words,
+) -> dict[int, list[geometry.Word]]:
     """The words of each page of a filed PDF that Docling found a table on (`read_words`),
     memoised on disk, gzipped; a file that does not read back is rebuilt, superseded ones swept."""
     kept = words_file(path, doc_id, cache_dir)
@@ -288,7 +288,7 @@ def load_lines_cached(
     doc_id: str,
     cache_dir: Path = CACHE_DIR,
     parsed: Callable[[Path, str, Path], DoclingDocument] = parse_cached,
-    words: Callable[[Path, str, DoclingDocument, Path], dict[int, list[line_rows.Word]]] = (
+    words: Callable[[Path, str, DoclingDocument, Path], dict[int, list[geometry.Word]]] = (
         load_words_cached
     ),
     glyphs: Callable[[Path, Sequence[int]], Mapping[int, Sequence[Glyph]]] | None = None,

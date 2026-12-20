@@ -6,7 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-Box = tuple[float, float, float, float]  # left, top, right, bottom on the page as displayed
+from cltrplusf.geometry import Box
+
 Checked = Literal["sum", "layout"]
 Kind = Literal["figures", "text"]
 Span = tuple[int, int]  # table lines [start, end)
