@@ -10,6 +10,7 @@ from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
 from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import NodeItem
+from docling_core.types.doc.items.text import TextItem
 from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import corpus, filed, upright
@@ -286,15 +287,122 @@ def test_levelled_leaves_a_pdf_with_no_twin_alone(tmp_path: Path) -> None:
     assert [t.text for t in upright.levelled(document, path).texts] == ["anything"]
 
 
-@pytest.mark.parametrize("on_disk", [True, False], ids=["a twinned PDF", "no PDF at the path"])
-def test_on_printed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, on_disk: bool) -> None:
-    path = tmp_path / "p.pdf"
-    if on_disk:
-        path.write_bytes(b"%PDF")
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
-    pages = [["a"], ["b"], ["c"]]
-    expected = [["a", "c"], ["b"]] if on_disk else pages
-    assert upright.on_printed(pages, path) == expected
+_TOP = ("0,234", "1,234", "2,234")  # level lines, read on the twin
+_LOW = ("3,234", "4,234", "5,234")
+_FIRST = ("0,567", "1,567", "2,567", "3,567")  # sideways lines, read on the turned page
+_LAST = ("4,567", "5,567", "6,567", "7,567")
+
+Placed = list[tuple[str, tuple[str, ...]]]  # an item's text and the marks of the words it covers
+_NOWHERE = (0.0, 0.0, 5.0, 5.0)
+
+
+def _texts(document: DoclingDocument) -> list[str]:
+    return [t.text for t, _ in document.iterate_items() if isinstance(t, TextItem)]
+
+
+_BLANK = ()  # an item over no printed character: dropped on the twin
+
+
+@pytest.mark.parametrize(
+    ("twin", "turned", "order"),
+    [
+        pytest.param(
+            [("T", _TOP), ("d1", _FIRST), ("L", _LOW), ("d2", _LAST)],
+            [("first", _FIRST), ("last", _LAST)],
+            ["T", "first", "L", "last"],
+            id="each turned item where the twin's dropped item over it sat",
+        ),
+        pytest.param(
+            [("T", _TOP), ("d1", _FIRST[:1]), ("L", _LOW), ("d2", _FIRST[1:])],
+            [("first", _FIRST)],
+            ["T", "L", "first"],
+            id="under two dropped items, the one covering more of it",
+        ),
+        pytest.param(
+            [("T", _TOP), ("d1", _FIRST), ("L", _LOW), ("d2", _FIRST)],
+            [("first", _FIRST)],
+            ["T", "first", "L"],
+            id="under two covering it alike, the first in the twin's order",
+        ),
+        pytest.param(
+            [("T", _TOP), ("d0", _BLANK), ("d1", _FIRST[:2]), ("L", _LOW), ("d2", _FIRST[2:])],
+            [("a", _FIRST[:2]), ("b", _FIRST[2:]), ("c", _LAST)],
+            ["T", "a", "L", "b", "c"],
+            id="one under no dropped item follows the turned item before it",
+        ),
+        pytest.param(
+            [("T", _TOP), ("d1", _FIRST[:2]), ("L", _LOW), ("d2", _FIRST[2:])],
+            [("c", _LAST), ("a", _FIRST[:2]), ("b", _FIRST[2:])],
+            ["T", "c", "a", "L", "b"],
+            id="the first turned items under none go before the first placed",
+        ),
+        pytest.param(
+            [("T", _TOP), ("L", _LOW)],
+            [("first", _FIRST), ("last", _LAST)],
+            ["first", "last", "T", "L"],
+            id="none placed, the turned page's items come first",
+        ),
+        pytest.param(
+            [("W", _TOP + _FIRST[:1]), ("L", _LOW), ("d1", _FIRST[:1])],
+            [("a", _FIRST[:1])],
+            ["W", "L", "a"],
+            id="a twin item kept over it is no place for it",
+        ),
+    ],
+)
+def test_levelled_orders_a_turned_pages_items_as_the_twin_reads_them(
+    tmp_path: Path, twin: Placed, turned: Placed, order: list[str]
+) -> None:
+    path = _mixed(tmp_path)
+    items = [(text, 1, _region(path, 1, marks)) for text, marks in turned]
+    items += [(text, 2, _region(path, 2, marks) if marks else _NOWHERE) for text, marks in twin]
+    assert _texts(upright.levelled(_document(path, items), path)) == order
+
+
+Node = list[tuple[str, int, tuple[str, ...]]]  # one item under the body, or a group of them
+
+
+@pytest.mark.parametrize(
+    ("nodes", "order"),
+    [
+        pytest.param(
+            [[("d1", 2, _FIRST)], [("L", 2, _LOW)], [("a", 1, _FIRST), ("b", 1, _LAST)]],
+            ["a", "b", "L"],
+            id="a group all on the turned page moves whole",
+        ),
+        pytest.param(
+            [[("d1", 2, _FIRST)], [("L", 2, _LOW)], [("a", 1, _FIRST), ("T", 2, _TOP)]],
+            ["L", "a", "T"],
+            id="a group straddling the pages stays",
+        ),
+        pytest.param(
+            [[("T", 2, _TOP)], [("L", 2, _LOW), ("d1", 2, _FIRST)], [("a", 1, _FIRST)]],
+            ["T", "a", "L"],
+            id="before the twin's group holding its dropped item",
+        ),
+    ],
+)
+def test_a_turned_items_top_node_moves_unless_it_holds_another_pages_items(
+    tmp_path: Path, nodes: list[Node], order: list[str]
+) -> None:
+    path = _mixed(tmp_path)
+    document = _document(path, [])
+    for node in nodes:
+        group = document.add_group() if len(node) > 1 else None
+        for text, number, marks in node:
+            left, top, right, bottom = _region(path, number, marks)
+            box = BoundingBox(l=left, t=top, r=right, b=bottom, coord_origin=CoordOrigin.TOPLEFT)
+            prov = ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text)))
+            document.add_text(DocItemLabel.TEXT, text, prov=prov, parent=group)
+    assert _texts(upright.levelled(document, path)) == order
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_a_box_printed_as_its_own_page_shows_it_is_unmoved(tmp_path: Path, rotation: int) -> None:
+    path = printed_pdf(tmp_path / "r.pdf", _LINES, crop=(12, 20), rotate=rotation)
+    page = pdfium.PdfDocument(str(path))[0]
+    box = (10.0, 20.0, 110.0, 70.0)
+    assert upright.printed_box(box, page, page) == pytest.approx(box)
 
 
 def test_printed_order_puts_a_twins_items_after_its_page(

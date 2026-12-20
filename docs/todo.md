@@ -248,10 +248,16 @@ is its ranked list).
     8203458: no table worse, 11 better (mixed words 2,943 → 2,928, Docling disagreements 2,506 →
     2,501, totals failing 2,669 → 2,668); holdout identical; gold unchanged. All 12 level tables
     on those pages checked by image. Left open:
-    - **Order on the page**: the turned copy's items come first, then the twin's; on spreads with
-      the sideways half on the right (Power Grid FY26 p325) note 55 lands before notes 53 and 54,
-      so a chunk can take the wrong heading. Next: the twin's Docling order as the backbone, the
-      turned copy's items placed where the twin's dropped items covering them sat.
+    - **Order on the page**: done 2026-12-20. Each top node kept from the turned copy now goes
+      just before the twin's dropped item covering most of it, as printed (the twin's Docling
+      order is the spread's); one under none follows the turned item before it, the first ones
+      before the first placed; a node holding another page's items stays. `elements_of` puts a
+      twin's elements on the page it prints on, in the body's order. Scored on the 16 pages
+      against a hand-read reference (`notes/wip/twin_order_reference.json`, 368 items, each under
+      its true heading): append (before) 222, all turned items before the first anchor 349, this
+      366. The two left are Docling's own order (Power Grid FY25 p192's "Annexure-VIII" line,
+      Reliance FY25 p106's duplicate "(₹ in crore)"). Not shown by a test: a turned page's item
+      dropped there still counting toward its group's place (a contrived layout).
     - **Text lost with its picture**: done 2026-12-19. Deleting a dropped picture deletes what it
       holds, so level text inside a picture dropped on the twin was kept in neither copy: Power
       Grid FY25 p192's signature block (57 characters, the caption of a text-less picture) and Sun

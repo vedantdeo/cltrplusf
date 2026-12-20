@@ -848,3 +848,20 @@ def test_a_page_mixing_level_and_sideways_text_reads_each_line_once(
     for reading in (parse_cached(path, "m", cache), cached_reading(path, "m", cache)):
         assert reading is not None
         assert len(reading.texts) == 6 * 2 + 8 * 4, "read again from the cache, still levelled"
+
+
+@pytest.mark.parametrize(
+    ("printed", "body", "pages"),
+    [
+        pytest.param({3: 1}, [0, 1, 2], [["a", "c"], ["b"]], id="a twin's elements join its page"),
+        pytest.param({3: 1}, [2, 0, 1], [["c", "a"], ["b"]], id="in the body's order"),
+        pytest.param(None, [0, 1, 2], [["a"], ["b"], ["c"]], id="no twins"),
+    ],
+)
+def test_elements_of_a_twinned_document_are_on_the_pages_they_print_on(
+    printed: dict[int, int] | None, body: list[int], pages: list[list[str]]
+) -> None:
+    document = docling([["a"], ["b"], ["c"]])
+    document.body.children = [document.body.children[i] for i in body]
+    found = elements_of(document, printed)
+    assert [[e.text for e in page] for page in found] == pages

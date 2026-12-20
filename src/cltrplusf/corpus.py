@@ -355,12 +355,17 @@ def _notes(refs: Sequence[RefItem], document: DoclingDocument) -> list[str]:
     ]
 
 
-def elements_of(document: DoclingDocument) -> list[list[Element]]:
+def elements_of(
+    document: DoclingDocument, printed: Mapping[int, int] | None = None
+) -> list[list[Element]]:
     """Every page of a Docling document as its elements in reading order: text inside a picture
     included, running page headers kept apart as `running`, a table printed one row a line between
     its caption lines (counted as header rows) and its footnotes, its filled cells joined by
     spaces. A page with nothing on it comes back with no elements, not missing (invariant 19).
+    A page `printed` maps to another (a twin, `upright.printed_pages`) has its elements on that
+    page and is itself left out.
     """
+    printed = printed or {}
     pages: list[list[Element]] = [[] for _ in range(max(document.pages, default=0))]
     attached = {
         ref.cref
@@ -372,7 +377,8 @@ def elements_of(document: DoclingDocument) -> list[list[Element]]:
     for item, _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers):
         if not isinstance(item, DocItem) or not item.prov or item.self_ref in attached:
             continue
-        page = pages[item.prov[0].page_no - 1]
+        number = item.prov[0].page_no
+        page = pages[printed.get(number, number) - 1]
         if item.content_layer == ContentLayer.FURNITURE:
             if item.label == DocItemLabel.PAGE_HEADER and isinstance(item, TextItem):
                 page.append(Element(item.text, running=True))
@@ -393,7 +399,7 @@ def elements_of(document: DoclingDocument) -> list[list[Element]]:
             page.append(Element(item.text, heading=True))
         elif isinstance(item, TextItem) and item.text.strip():
             page.append(Element(item.text))
-    return pages
+    return [page for number, page in enumerate(pages, start=1) if number not in printed]
 
 
 def read_elements(path: Path) -> list[list[Element]]:
@@ -751,7 +757,7 @@ def load_pdf_cached(path: Path, doc_id: str | None = None, cache_dir: Path = CAC
             cached.unlink(missing_ok=True)
 
     parsed = parse_cached(path, name, cache_dir)
-    document = assembled(name, upright.on_printed(elements_of(parsed), path), source=str(path))
+    document = assembled(name, elements_of(parsed, upright.printed_pages(path)), source=str(path))
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{name}-*.json"):
         stale.unlink(missing_ok=True)

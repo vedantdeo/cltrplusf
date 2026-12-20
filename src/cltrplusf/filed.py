@@ -40,7 +40,8 @@ Rows = tuple[tuple[str, ...], ...]
 
 
 def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
-    """Docling's tables in the order `elements_of` renders them: page by page, reading order."""
+    """Docling's tables in the body's order; `upright.printed_order` puts them in the order
+    `elements_of` renders them."""
     attached = {
         ref.cref
         for item, _ in parsed.iterate_items()
@@ -48,7 +49,7 @@ def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
         for ref in (*item.captions, *item.footnotes)
     }
     layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
-    found = [
+    return [
         item
         for item, _ in parsed.iterate_items(traverse_pictures=True, included_content_layers=layers)
         if isinstance(item, TableItem)
@@ -56,7 +57,6 @@ def _docling_tables(parsed: DoclingDocument) -> list[TableItem]:
         and item.self_ref not in attached
         and item.content_layer != ContentLayer.FURNITURE
     ]
-    return sorted(found, key=lambda item: item.prov[0].page_no)
 
 
 def items_in_print_order(document: Document, parsed: DoclingDocument) -> list[TableItem]:
@@ -304,7 +304,9 @@ def load_lines_cached(
         except (json.JSONDecodeError, KeyError, TypeError):
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
-    document = assembled(doc_id, upright.on_printed(elements_of(reading), path), source=str(path))
+    document = assembled(
+        doc_id, elements_of(reading, upright.printed_pages(path)), source=str(path)
+    )
     found = words(path, doc_id, reading, cache_dir)
     if _reader() == "lines":
         rebuilt = with_line_rows(document, reading, found)

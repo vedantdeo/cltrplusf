@@ -324,8 +324,17 @@ def test_an_empty_heading_is_a_section_with_its_blocks_years(report: Report) -> 
     assert empty.key == "15. Borrowings › Unsecured: · 2023, 2022"
 
 
+@pytest.mark.parametrize(
+    ("body", "order"),
+    [
+        pytest.param([0, 1, 2], ["On page 1", "On the twin of page 1"], id="the twin's after"),
+        pytest.param(
+            [2, 0, 1], ["On the twin of page 1", "On page 1"], id="the twin's placed first"
+        ),
+    ],
+)
 def test_a_twins_table_pairs_at_the_page_it_prints_on(
-    report: Report, monkeypatch: pytest.MonkeyPatch
+    report: Report, monkeypatch: pytest.MonkeyPatch, body: list[int], order: list[str]
 ) -> None:
     def grid(first: str) -> Grid:
         return Grid(
@@ -333,16 +342,11 @@ def test_a_twins_table_pairs_at_the_page_it_prints_on(
         )
 
     parsed = docling([[grid("On page 1")], [grid("On page 2")], [grid("On the twin of page 1")]])
+    parsed.body.children = [parsed.body.children[i] for i in body]
     monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
-    document = assembled(
-        "R-FY25", upright.on_printed(elements_of(parsed), report.path), source=str(report.path)
-    )
+    document = assembled("R-FY25", elements_of(parsed, {3: 1}), source=str(report.path))
     [first] = tables.read_tables(report.path, report.parsed)
     readings = [replace(first, page=p) for p in (1, 1, 2)]  # in the order they print in
     pairs, skipped = paired(document, parsed, readings)
     assert skipped == 0
-    assert [table.rows[0][0] for table, _ in pairs] == [
-        "On page 1",
-        "On the twin of page 1",
-        "On page 2",
-    ]
+    assert [table.rows[0][0] for table, _ in pairs] == [*order, "On page 2"]

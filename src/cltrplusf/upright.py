@@ -17,6 +17,7 @@ import tempfile
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
@@ -28,7 +29,12 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, NumberObject
 
 from cltrplusf import line_rows
-from cltrplusf.config import UPRIGHT_MIN_CHARS, UPRIGHT_SHARE, UPRIGHT_TWIN_SHARE
+from cltrplusf.config import (
+    UPRIGHT_MIN_CHARS,
+    UPRIGHT_SHARE,
+    UPRIGHT_TWIN_SHARE,
+)
+from cltrplusf.line_rows import Box, PdfBox
 
 Turns = dict[int, int]  # a 0-based page index, and the /Rotate that shows it upright
 
@@ -231,8 +237,7 @@ def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
             number = item.prov[0].page_no
             if number not in pages:
                 continue
-            box = item.prov[0].bbox.to_top_left_origin(document.pages[number].size.height)
-            share = level_share(pdf[number - 1], box.as_tuple())
+            share = level_share(pdf[number - 1], box_of(document, item))
             if share is None or item.label == DocItemLabel.PICTURE:
                 hollow.add(item.self_ref)
             if (share is None and number in printed) or (share is not None and share <= 0.5):
@@ -242,6 +247,8 @@ def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
             for ref, item in dropped.items()
             if ref not in hollow or not _holds(document, item, dropped, hollow)
         ]
+        for twin, page in printed.items():
+            _order_twin(document, pdf, page, twin, {item.self_ref for item in gone})
         if gone:
             document.delete_items(node_items=gone)
         return document
@@ -263,15 +270,92 @@ def _holds(
     return False
 
 
-def on_printed[T](pages: Sequence[Sequence[T]], path: Path) -> list[list[T]]:
-    """A document's pages (1-based, as Docling read the copy) with each twin's items appended to
-    the page it reprints and the twins themselves dropped; as they are for no PDF at `path`."""
-    printed = printed_pages(path) if path.is_file() else {}
-    out = [list(page) for page in pages]
-    for twin, page in sorted(printed.items()):
-        if twin <= len(out):
-            out[page - 1].extend(out[twin - 1])
-    return out[: len(out) - len([t for t in printed if t <= len(out)])]
+def _raw_of(box: Box, rotation: int, width: float, height: float) -> PdfBox:
+    """`line_rows.displayed` undone: a box on the page as displayed back in the page's own space."""
+    x1, y1, x2, y2 = box
+    return {
+        0: (x1, height - y2, x2, height - y1),
+        90: (y1, x1, y2, x2),
+        180: (width - x2, y1, width - x1, y2),
+        270: (width - y2, height - x2, width - y1, height - x1),
+    }[rotation % 360]
+
+
+def printed_box(box: Box, turned: pdfium.PdfPage, printed: pdfium.PdfPage) -> Box:
+    """A box on a turned page, as displayed, on the same page displayed as `printed` shows it."""
+    left, bottom, right, top = line_rows.crop_box(printed)
+    width, height = right - left, top - bottom
+    raw = _raw_of(box, turned.get_rotation(), width, height)
+    return line_rows.displayed(raw, printed.get_rotation(), width, height)
+
+
+def box_of(document: DoclingDocument, item: DocItem) -> Box:
+    """An item's box on its page as Docling displays it, from the top left."""
+    number = item.prov[0].page_no
+    return item.prov[0].bbox.to_top_left_origin(document.pages[number].size.height).as_tuple()
+
+
+def _top(document: DoclingDocument, item: NodeItem) -> NodeItem:
+    """The ancestor of `item` (or `item`) directly under its layer's root."""
+    while item.parent is not None and item.parent.cref != document.body.self_ref:
+        item = item.parent.resolve(document)
+    return item
+
+
+def _order_twin(
+    document: DoclingDocument, pdf: pdfium.PdfDocument, page: int, twin: int, gone: set[str]
+) -> None:
+    """Moves the body's top nodes kept from turned `page` into the twin's reading order, each just
+    before the twin's dropped item covering most of it; unmoved when none is covered."""
+    body = document.body.self_ref
+    kept: dict[str, list[Box]] = {}  # a top node's items kept from the turned page, as printed
+    stays: set[str] = set()  # top nodes holding items of another page, kept or not
+    anchors: list[tuple[str, Box]] = []  # the twin's dropped body items, by top node
+    for item, _ in document.iterate_items(traverse_pictures=True):
+        if not isinstance(item, DocItem) or not item.prov:
+            continue
+        node = _top(document, item)
+        if node.parent is None or node.parent.cref != body:
+            continue
+        number = item.prov[0].page_no
+        if number != page:
+            stays.add(node.self_ref)
+        elif item.self_ref not in gone:
+            shown = printed_box(box_of(document, item), pdf[page - 1], pdf[twin - 1])
+            kept.setdefault(node.self_ref, []).append(shown)
+        if number == twin and item.self_ref in gone:
+            anchors.append((node.self_ref, box_of(document, item)))
+    moving = [ref for ref in kept if ref not in stays]
+    found: list[str | None] = []
+    for ref in moving:
+        shares = [(_covered(kept[ref], box), anchor) for anchor, box in anchors]
+        best = max(shares, key=lambda found: found[0], default=(0.0, None))
+        found.append(best[1] if best[0] > 0 else None)
+    if not any(found):
+        return
+    lead = next(a for a in found if a)  # the first unanchored go before the first anchored
+    last: str | None = None
+    for i, anchor in enumerate(found):
+        found[i] = last = anchor or last or lead  # the rest follow the one before them
+    before: dict[str, list[str]] = {}
+    for ref, anchor in zip(moving, found, strict=True):
+        before.setdefault(cast(str, anchor), []).append(ref)
+    children = [r for r in document.body.children if r.cref not in set(moving)]
+    refs = {r.cref: r for r in document.body.children}
+    document.body.children = [
+        moved for r in children for moved in [*(refs[m] for m in before.get(r.cref, [])), r]
+    ]
+
+
+def _covered(boxes: Sequence[Box], box: Box) -> float:
+    """The share of the area of `boxes` that `box` covers."""
+    area = sum((b[2] - b[0]) * (b[3] - b[1]) for b in boxes)
+    inside = sum(
+        max(0.0, min(b[2], box[2]) - max(b[0], box[0]))
+        * max(0.0, min(b[3], box[3]) - max(b[1], box[1]))
+        for b in boxes
+    )
+    return inside / area if area > 0 else 0.0
 
 
 def printed_order[T: DocItem](items: Sequence[T], path: Path) -> list[T]:
@@ -291,7 +375,19 @@ _COPY_FINGERPRINT = hashlib.sha256(
 # What decides which items are kept from the copies and where they go; never part of `key`.
 _PLACING_FINGERPRINT = hashlib.sha256(
     "".join(
-        inspect.getsource(f) for f in (level_share, levelled, _holds, on_printed, printed_order)
+        inspect.getsource(f)
+        for f in (
+            level_share,
+            levelled,
+            _holds,
+            _raw_of,
+            printed_box,
+            box_of,
+            _top,
+            _order_twin,
+            _covered,
+            printed_order,
+        )
     ).encode()
 ).hexdigest()[:8]
 

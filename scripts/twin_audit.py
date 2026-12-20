@@ -39,25 +39,12 @@ class Placed:
     order: int | None
 
 
-def raw_of(box: Box, rotation: int, width: float, height: float) -> Box:
-    """`line_rows.displayed` undone: a box on the page as displayed back in the page's own space."""
-    x1, y1, x2, y2 = box
-    return {
-        0: (x1, height - y2, x2, height - y1),
-        90: (y1, x1, y2, x2),
-        180: (width - x2, y1, width - x1, y2),
-        270: (width - y2, height - x2, width - y1, height - x1),
-    }[rotation % 360]
-
-
 def _items(document: DoclingDocument, pages: set[int]) -> list[tuple[DocItem, int, Box]]:
     layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
     out: list[tuple[DocItem, int, Box]] = []
     for item, _ in document.iterate_items(traverse_pictures=True, included_content_layers=layers):
         if isinstance(item, DocItem) and item.prov and item.prov[0].page_no in pages:
-            number = item.prov[0].page_no
-            box = item.prov[0].bbox.to_top_left_origin(document.pages[number].size.height)
-            out.append((item, number, box.as_tuple()))
+            out.append((item, item.prov[0].page_no, upright.box_of(document, item)))
     return out
 
 
@@ -94,20 +81,13 @@ def audit_page(
     source, copy = pdfium.PdfDocument(str(path)), pdfium.PdfDocument(str(upright.upright(path)))
     try:
         printed = source[page - 1]
-        left, bottom, right, top = line_rows.crop_box(printed)
-        width, height = right - left, top - bottom
-        turned_rotation, printed_rotation = copy[page - 1].get_rotation(), printed.get_rotation()
         order = {
             _signature(item, n, box): k
             for k, (item, n, box) in enumerate(_items(kept, {page, twin}))
         }
         placed: list[Placed] = []
         for item, number, box in _items(raw, {page, twin}):
-            shown = box
-            if number == page:
-                shown = line_rows.displayed(
-                    raw_of(box, turned_rotation, width, height), printed_rotation, width, height
-                )
+            shown = upright.printed_box(box, copy[page - 1], printed) if number == page else box
             k = order.get(_signature(item, number, box))
             text = getattr(item, "text", "") or item.label
             placed.append(
