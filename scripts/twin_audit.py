@@ -17,7 +17,7 @@ from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem
 from PIL import Image, ImageDraw
 
-from cltrplusf import corpus, preparse, twins
+from cltrplusf import corpus, preparse
 from cltrplusf.geometry import Box, box_of, page_chars, printed_box
 
 SCALE = 2  # pixels a point in the page images
@@ -166,11 +166,11 @@ def main() -> None:
         twinned = preparse.printed_pages(path)
         if not twinned:
             continue
-        kept_at = corpus.parse_file(path, f"verify-annual-{path.stem}")
-        if not kept_at.exists():
+        doc_id = f"verify-annual-{path.stem}"
+        kept = corpus.cached_reading(path, doc_id)
+        if kept is None:
             raise SystemExit(f"{path.stem}: no cached parse under its current key; not parsing")
-        raw = DoclingDocument.load_from_json(kept_at)
-        kept = twins.levelled(DoclingDocument.load_from_json(kept_at), path)
+        raw = DoclingDocument.load_from_json(corpus.parse_file(path, doc_id))
         for twin, page in sorted(twinned.items(), key=lambda t: t[1]):
             placed, coverage = audit_page(raw, kept, path, page, twin)
             draw(path, page, placed, coverage, out / f"{path.stem}-p{page}.png")

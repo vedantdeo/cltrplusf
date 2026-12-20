@@ -28,6 +28,7 @@ from cltrplusf.corpus import (
     FY25_REPORTS,
     assembled,
     cache_file,
+    cached_reading,
     captions_restored,
     elements_of,
     load_corpus,
@@ -41,7 +42,6 @@ from cltrplusf.corpus import (
     table_rows,
     to_document,
 )
-from cltrplusf.sections import cached_reading
 from cltrplusf.testing import (
     Footer,
     Grid,

@@ -87,10 +87,7 @@ def use(name: str) -> None:
 
 def reading(name: str) -> DoclingDocument | None:
     """Docling's cached reading of a filed PDF; None when it has none, rather than parse it."""
-    kept = corpus.parse_file(VERIFY / name, doc_id_of(name))
-    if not kept.exists():
-        return None
-    return twins.levelled(DoclingDocument.load_from_json(kept), VERIFY / name)
+    return corpus.cached_reading(VERIFY / name, doc_id_of(name))
 
 
 def inputs_on(

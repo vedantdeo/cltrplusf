@@ -274,3 +274,21 @@ is its ranked list).
     plainly: a note number opening it ("1.", "Note 4:"), the heading colour and weight, and it
     prints once, not on every page as a running head does. Look at what Docling's furniture
     labelling sees first; any rule here goes on held-out pages too.
+
+56. **Pairing held back by an unread table** (found with the restructure, 2026-12-20; fix after
+    the no-op restructure lands, its own commit): `sections.paired` does not advance past a
+    rendered table it matched but could not read, so the next table can match the same item
+    again. With an empty-body item (below) unread, every later table re-matches it and is
+    skipped: section search drops 691 of Power Grid FY24's 692 tables, and some on HDFC Bank
+    FY24/25, Power Grid FY25/26, Reliance FY24 and SBI FY26. Fix: `paired` walks
+    `corpus.matched` like `with_line_rows` and `with_tables`, removing its own loop; the test
+    "a table read as nothing does not hold back the next" (patch in
+    `notes/wip/restructure/fix1-paired.patch`). Check: the old-vs-new pairing script over every
+    cached verify and holdout PDF.
+57. **Empty-body items take the next table's match** (found with 56, 2026-12-20; after 56):
+    Docling sometimes gives a table item with no body rows (Power Grid FY24 items 1, 199–203;
+    Reliance FY24 14; HDFC Bank FY24 30, 435–436; SBI FY26 544–549). It renders no table, but an
+    empty body sits inside any table's rows, so the rendered table after it is matched to it:
+    `with_line_rows`/`with_tables` leave that table as Docling read it instead of re-rowing it,
+    and `paired` skips it. Fix: `corpus.matched` passes over items with an empty body. Changes
+    real output (lines caches, section search): show the render and eval diff before it lands.

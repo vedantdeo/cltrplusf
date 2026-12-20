@@ -11,10 +11,10 @@ from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, preparse, tables, twins
+from cltrplusf import corpus, preparse, tables
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
-from cltrplusf.corpus import CACHE_DIR, parse_file, table_rows
+from cltrplusf.corpus import cached_reading, table_rows
 from cltrplusf.embed import Embedder
 from cltrplusf.keys import column_headers, keyed_search, table_context, years_in
 from cltrplusf.rank import Ranker, Scope
@@ -175,12 +175,6 @@ class SectionIndex:
         scores = self.reranker.scores(query, [row.key for row, _ in rows])
         order = sorted(range(len(rows)), key=lambda i: (-scores[i], i))
         return [RowHit(rows[i][0], rows[i][1], scores[i]) for i in order[:k]]
-
-
-def cached_reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument | None:
-    """Docling's cached reading of a PDF, or None when it was never parsed; never parses."""
-    kept = parse_file(path, doc_id, cache_dir)
-    return twins.levelled(DoclingDocument.load_from_json(kept), path) if kept.exists() else None
 
 
 def section_search(

@@ -304,6 +304,12 @@ def elements_of(
     return [page for number, page in enumerate(pages, start=1) if number not in printed]
 
 
+def rendered(path: Path, doc_id: str, reading: DoclingDocument) -> Document:
+    """The PDF at `path` as a Document, from Docling's reading of it: a twin's elements on the page
+    it prints on (`elements_of`), then `assembled`."""
+    return assembled(doc_id, elements_of(reading, preparse.printed_pages(path)), source=str(path))
+
+
 def read_elements(path: Path) -> list[list[Element]]:
     """Every page of a PDF as its elements, as Docling lays them out, read as the cache reads it
     (`parse_cached`) but never kept."""
@@ -464,7 +470,7 @@ def load_pdf(path: Path, doc_id: str | None = None) -> Document:
 
     `doc_id` defaults to the filename stem, which is what every chunk id is then built from.
     """
-    return assembled(doc_id or path.stem, read_elements(path), source=str(path))
+    return rendered(path, doc_id or path.stem, twins.levelled(convert(path), path))
 
 
 # Everything that decides what Docling reads a PDF as: hashed, so editing it re-parses on its own.
@@ -491,6 +497,7 @@ _INGEST_FINGERPRINT = hashlib.sha256(
                 header_rows,
                 _rendered_items,
                 elements_of,
+                rendered,
                 normalise,
                 _skeleton,
                 furniture,
@@ -529,15 +536,23 @@ def _queue_capped() -> None:
     options.queue_max_size = DOCLING_QUEUE_MAX_SIZE
 
 
+def cached_reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument | None:
+    """Docling's cached reading of a PDF, each item of a twinned page kept from the copy where it
+    reads level (`twins.levelled`); None when it was never parsed. Never parses."""
+    kept = parse_file(path, doc_id, cache_dir)
+    return twins.levelled(DoclingDocument.load_from_json(kept), path) if kept.exists() else None
+
+
 def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument:
     """`convert`, memoised on disk, so a change to rendering never parses a PDF again; each item of
     a twinned page kept from the copy where it reads level (`twins.levelled`)."""
     kept = parse_file(path, doc_id, cache_dir)
-    if kept.exists():
-        try:
-            return twins.levelled(DoclingDocument.load_from_json(kept), path)
-        except ValueError:
-            kept.unlink(missing_ok=True)
+    try:
+        found = cached_reading(path, doc_id, cache_dir)
+        if found is not None:
+            return found
+    except ValueError:
+        kept.unlink(missing_ok=True)
     _queue_capped()
     document = convert(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -649,8 +664,7 @@ def load_pdf_cached(path: Path, doc_id: str | None = None, cache_dir: Path = CAC
         except (json.JSONDecodeError, KeyError, TypeError):
             cached.unlink(missing_ok=True)
 
-    parsed = parse_cached(path, name, cache_dir)
-    document = assembled(name, elements_of(parsed, preparse.printed_pages(path)), source=str(path))
+    document = rendered(path, name, parse_cached(path, name, cache_dir))
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{name}-*.json"):
         stale.unlink(missing_ok=True)

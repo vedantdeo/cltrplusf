@@ -20,11 +20,10 @@ from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP
 from cltrplusf.corpus import (
     CACHE_DIR,
     StoredDocument,
-    assembled,
     document_from_json,
-    elements_of,
     matched,
     parse_cached,
+    rendered,
     table_rows,
     tables_of,
     write_cached,
@@ -182,7 +181,7 @@ def load_lines_cached(
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
     twinned = preparse.printed_pages(path)
-    document = assembled(doc_id, elements_of(reading, twinned), source=str(path))
+    document = rendered(path, doc_id, reading)
     found = words(path, doc_id, reading, cache_dir)
     if _reader() == "lines":
         rebuilt = with_line_rows(document, reading, found, printed=twinned)
