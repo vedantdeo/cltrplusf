@@ -18,18 +18,12 @@ import unicodedata
 from collections import Counter
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from functools import cache
-from importlib.metadata import version
 from pathlib import Path
 from typing import TypedDict, cast
 
-from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
-from docling.document_converter import DocumentConverter, PdfFormatOption
-from docling_core.types.doc.base import BoundingBox
 from docling_core.types.doc.common.content_layer import ContentLayer
-from docling_core.types.doc.common.reference import ProvenanceItem, RefItem
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem
 from docling_core.types.doc.items.table.table import TableItem
@@ -37,11 +31,9 @@ from docling_core.types.doc.items.table.table_data import TableData
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 from docling_core.types.doc.labels import DocItemLabel
 
-from cltrplusf import preparse, twins
+from cltrplusf import parse, preparse, twins
 from cltrplusf.chunk import Document, Heading, Table
 from cltrplusf.config import (
-    DOCLING_DEVICE,
-    DOCLING_OCR,
     DOCLING_QUEUE_MAX_SIZE,
     FURNITURE_EDGE_LINES,
     FURNITURE_MIN_PAGES,
@@ -82,87 +74,6 @@ class Element:
         return self.rows is not None
 
 
-@cache
-def _converter() -> DocumentConverter:
-    options = PdfPipelineOptions(do_ocr=DOCLING_OCR, do_table_structure=True)
-    options.generate_parsed_pages = True  # its printed lines, for `captions_restored`
-    options.accelerator_options = AcceleratorOptions(device=AcceleratorDevice(DOCLING_DEVICE))
-    return DocumentConverter(
-        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
-    )
-
-
-Line = tuple[str, BoundingBox]  # a printed line and its box, origin bottom-left
-
-
-def _stray_caption(table: TableItem, height: float, lines: Sequence[Line]) -> list[Line]:
-    """The lines printed in a table's box, in none of its cells and level with or above its first
-    row, top to bottom."""
-    box = table.prov[0].bbox.to_bottom_left_origin(height)
-    cells = [
-        (cell.start_row_offset_idx, cell.bbox.to_bottom_left_origin(height))
-        for cell in table.data.table_cells
-        if cell.bbox is not None
-    ]
-    first_row = [cell for row, cell in cells if row == 0]
-    if not first_row:
-        return []
-    floor = min(cell.b for cell in first_row)
-    found: list[Line] = []
-    for text, line in lines:
-        x, y = (line.l + line.r) / 2, (line.b + line.t) / 2
-        inside = box.l <= x <= box.r and floor <= y <= box.t
-        if inside and not any(c.l <= x <= c.r and c.b <= y <= c.t for _, c in cells):
-            found.append((text, line))
-    return sorted(found, key=lambda found_line: (-found_line[1].t, found_line[1].l))
-
-
-def captions_restored(
-    document: DoclingDocument, lines: Mapping[int, Sequence[Line]]
-) -> DoclingDocument:
-    """The document with the lines Docling's cell matching dropped from each table's box
-    (`_stray_caption`) made that table's caption; `lines` are each page's, by number."""
-    tables = [
-        item for item, _ in document.iterate_items() if isinstance(item, TableItem) and item.prov
-    ]
-    for table in tables:
-        number = table.prov[0].page_no
-        height = document.pages[number].size.height
-        known = set(_notes(table.captions, document))
-        caption = [
-            (text, box)
-            for text, box in _stray_caption(table, height, lines.get(number, ()))
-            if text not in known
-        ]
-        if caption:
-            text = "\n".join(line for line, _ in caption)
-            box = BoundingBox.enclosing_bbox([box for _, box in caption])
-            item = document.add_text(
-                label=DocItemLabel.CAPTION,
-                text=text,
-                prov=ProvenanceItem(page_no=number, bbox=box, charspan=(0, len(text))),
-                parent=table,
-            )
-            table.captions.append(item.get_ref())
-    return document
-
-
-def convert(path: Path) -> DoclingDocument:
-    """The PDF at `path` as Docling reads it (`preparse.docling_input`), dropped captions restored.
-    The only function here that touches the parser."""
-    result = _converter().convert(preparse.docling_input(path))
-    lines = {
-        page.page_no: [
-            (cell.text, cell.rect.to_bounding_box().to_bottom_left_origin(page.size.height))
-            for cell in page.parsed_page.textline_cells
-            if cell.text.strip()
-        ]
-        for page in result.pages
-        if page.parsed_page is not None and page.size is not None
-    }
-    return captions_restored(result.document, lines)
-
-
 def table_rows(data: TableData) -> tuple[tuple[str, ...], ...]:
     """A table's cells row by row, a cell spanning several columns given once, in its first."""
     rows: list[tuple[str, ...]] = []
@@ -194,17 +105,6 @@ def section_rows(data: TableData) -> tuple[int, ...]:
     return tuple(
         sorted({cell.start_row_offset_idx for cell in data.table_cells if cell.row_section})
     )
-
-
-def _notes(refs: Sequence[RefItem], document: DoclingDocument) -> list[str]:
-    """The lines of the text items these references point at, in order."""
-    return [
-        line
-        for ref in refs
-        if isinstance(item := ref.resolve(document), TextItem)
-        for line in item.text.split("\n")
-        if line.strip()
-    ]
 
 
 def _rendered_items(
@@ -289,8 +189,8 @@ def elements_of(
             if item.label == DocItemLabel.PAGE_HEADER and isinstance(item, TextItem):
                 page.append(Element(item.text, running=True))
         elif isinstance(item, TableItem):
-            captions = tuple((line,) for line in _notes(item.captions, document))
-            footnotes = tuple((line,) for line in _notes(item.footnotes, document))
+            captions = tuple((line,) for line in parse.notes(item.captions, document))
+            footnotes = tuple((line,) for line in parse.notes(item.footnotes, document))
             rows = captions + table_rows(item.data) + footnotes
             text = "\n".join(" ".join(c for c in row if c) for row in rows if any(row))
             page.append(
@@ -316,8 +216,8 @@ def rendered(path: Path, doc_id: str, reading: DoclingDocument) -> Document:
 
 def read_elements(path: Path) -> list[list[Element]]:
     """Every page of a PDF as its elements, as Docling lays them out, read as the cache reads it
-    (`parse_cached`) but never kept."""
-    return elements_of(twins.levelled(convert(path), path), preparse.printed_pages(path))
+    (`reading`) but never kept."""
+    return elements_of(twins.levelled(parse.convert(path), path), preparse.printed_pages(path))
 
 
 def read_pages(path: Path) -> list[str]:
@@ -474,28 +374,16 @@ def load_pdf(path: Path, doc_id: str | None = None) -> Document:
 
     `doc_id` defaults to the filename stem, which is what every chunk id is then built from.
     """
-    return rendered(path, doc_id or path.stem, twins.levelled(convert(path), path))
+    return rendered(path, doc_id or path.stem, twins.levelled(parse.convert(path), path))
 
-
-# Everything that decides what Docling reads a PDF as: hashed, so editing it re-parses on its own.
-_PARSE_FINGERPRINT = hashlib.sha256(
-    (
-        "".join(
-            inspect.getsource(function)
-            for function in (_converter, _stray_caption, _notes, captions_restored, convert)
-        )
-        + f"docling {version('docling')}|{DOCLING_OCR}|{preparse.rupee_fingerprint()}"
-    ).encode()
-).hexdigest()[:12]
 
 # Everything that decides what a PDF turns into: the parse, then the code rendering it as text.
 _INGEST_FINGERPRINT = hashlib.sha256(
     (
-        _PARSE_FINGERPRINT
+        parse.fingerprint()
         + "".join(
             inspect.getsource(function)
             for function in (
-                _notes,
                 section_rows,
                 table_rows,
                 header_rows,
@@ -515,11 +403,6 @@ _INGEST_FINGERPRINT = hashlib.sha256(
 ).hexdigest()[:12]
 
 
-def parse_fingerprint() -> str:
-    """The hash of everything that decides what Docling reads a PDF as; part of a cache's key."""
-    return _PARSE_FINGERPRINT
-
-
 def ingest_fingerprint() -> str:
     """The hash of everything that decides what a PDF renders as; part of a derived cache's key."""
     return _INGEST_FINGERPRINT
@@ -528,44 +411,48 @@ def ingest_fingerprint() -> str:
 def parse_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where Docling's own reading of this PDF is kept, keyed by its bytes, the pages turned
     upright (`preparse.key`) and the parse alone."""
-    return cache_dir / f"{doc_id}.{preparse.key(path)}-{_PARSE_FINGERPRINT}.docling"
+    return cache_dir / f"{doc_id}.{preparse.key(path)}-{parse.fingerprint()}.docling"
 
 
 def _queue_capped() -> None:
     """Bounds the pages Docling holds between its pipeline stages, `DOCLING_QUEUE_MAX_SIZE`. It
     changes memory, not what a PDF turns into, so it stays out of the parse fingerprint."""
-    options = _converter().format_to_options[InputFormat.PDF].pipeline_options
+    options = parse.converter().format_to_options[InputFormat.PDF].pipeline_options
     if not isinstance(options, PdfPipelineOptions):
         raise TypeError(f"Docling's PDF options are {type(options).__name__}")
     options.queue_max_size = DOCLING_QUEUE_MAX_SIZE
 
 
-def cached_reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument | None:
-    """Docling's cached reading of a PDF, each item of a twinned page kept from the copy where it
-    reads level (`twins.levelled`); None when it was never parsed. Never parses."""
+def cached_parse(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument:
+    """`parse.convert`, memoised on disk, so a change above the parse never parses a PDF again; a
+    file that does not read back is parsed again, superseded ones swept."""
     kept = parse_file(path, doc_id, cache_dir)
-    return twins.levelled(DoclingDocument.load_from_json(kept), path) if kept.exists() else None
-
-
-def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument:
-    """`convert`, memoised on disk, so a change to rendering never parses a PDF again; each item of
-    a twinned page kept from the copy where it reads level (`twins.levelled`)."""
-    kept = parse_file(path, doc_id, cache_dir)
-    try:
-        found = cached_reading(path, doc_id, cache_dir)
-        if found is not None:
-            return found
-    except ValueError:
-        kept.unlink(missing_ok=True)
+    if kept.exists():
+        try:
+            return DoclingDocument.load_from_json(kept)
+        except ValueError:
+            kept.unlink(missing_ok=True)
     _queue_capped()
-    document = convert(path)
+    document = parse.convert(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{doc_id}.*.docling"):
         stale.unlink(missing_ok=True)
     partial = kept.with_suffix(".partial")
     document.save_as_json(partial, indent=0)
     partial.replace(kept)
-    return twins.levelled(document, path)
+    return document
+
+
+def reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument:
+    """Docling's reading of a PDF (`cached_parse`), each item of a twinned page kept from the copy
+    where it reads level (`twins.levelled`)."""
+    return twins.levelled(cached_parse(path, doc_id, cache_dir), path)
+
+
+def cached_reading(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> DoclingDocument | None:
+    """`reading` when the PDF was parsed before, else None; never parses."""
+    kept = parse_file(path, doc_id, cache_dir)
+    return twins.levelled(DoclingDocument.load_from_json(kept), path) if kept.exists() else None
 
 
 def cache_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
@@ -658,7 +545,7 @@ def write_cached(cached: Path, document: Document) -> None:
 
 def load_pdf_cached(path: Path, doc_id: str | None = None, cache_dir: Path = CACHE_DIR) -> Document:
     """`load_pdf`, memoised on disk twice: the rendered document, and Docling's parse beneath it
-    (`parse_cached`)."""
+    (`reading`)."""
     name = doc_id or path.stem
     cached = cache_file(path, name, cache_dir)
     if cached.exists():
@@ -668,7 +555,7 @@ def load_pdf_cached(path: Path, doc_id: str | None = None, cache_dir: Path = CAC
         except (json.JSONDecodeError, KeyError, TypeError):
             cached.unlink(missing_ok=True)
 
-    document = rendered(path, name, parse_cached(path, name, cache_dir))
+    document = rendered(path, name, reading(path, name, cache_dir))
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{name}-*.json"):
         stale.unlink(missing_ok=True)

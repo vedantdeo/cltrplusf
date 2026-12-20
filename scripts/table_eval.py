@@ -28,7 +28,7 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed, preparse, twins
+from cltrplusf import corpus, filed, parse, preparse, twins
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
@@ -401,7 +401,7 @@ def sample_inputs(sample: str, keys: list[Key]) -> list[Inputs]:
 def inputs_fingerprint() -> str:
     """The code deciding a table's inputs: Docling's parse and its twins, the words, the lines, the
     rules, and how they are gathered (`inputs_on`)."""
-    reading = corpus.parse_fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
+    reading = parse.fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
     gathered = inspect.getsource(inputs_on) + twins.placing_fingerprint()
     return reading + inspect.getsource(rules) + gathered
 
@@ -484,7 +484,7 @@ def run_fingerprint() -> str:
         preparse.fingerprint(),
         preparse.copy_fingerprint(),
         twins.placing_fingerprint(),
-        corpus.parse_fingerprint(),
+        parse.fingerprint(),
         eval_fingerprint(),
     )
     joined = "|".join((*parts, filed.words_fingerprint()))

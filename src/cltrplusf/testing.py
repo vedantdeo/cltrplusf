@@ -28,7 +28,7 @@ from pypdf.generic import (
     RectangleObject,
 )
 
-from cltrplusf import corpus
+from cltrplusf import parse, preparse
 from cltrplusf.embed import Vectors
 from cltrplusf.tables.model import Piece as LinePiece
 
@@ -200,14 +200,15 @@ def lines_of(path: Path) -> DoclingDocument:
 
 @pytest.fixture
 def fake_docling(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """`corpus.convert` reading a test PDF line by line; the paths it was asked to convert."""
+    """`parse.convert` reading a test PDF's copy (`preparse.copy_of`) line by line; the paths it was
+    asked to convert."""
     converted: list[Path] = []
 
     def convert(path: Path) -> DoclingDocument:
         converted.append(path)
-        return lines_of(path)
+        return lines_of(preparse.copy_of(path))
 
-    monkeypatch.setattr(corpus, "convert", convert)
+    monkeypatch.setattr(parse, "convert", convert)
     return converted
 
 

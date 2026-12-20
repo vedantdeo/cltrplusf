@@ -116,7 +116,7 @@ def main() -> None:
     parser.add_argument("--one", nargs=2, help=argparse.SUPPRESS)  # a child: parse one PDF
     args = parser.parse_args()
     if args.one:
-        corpus.parse_cached(Path(args.one[0]), args.one[1])
+        corpus.cached_parse(Path(args.one[0]), args.one[1])
         return
     if args.status:
         status(args.since)

@@ -22,10 +22,11 @@ a paid call can only ever start behind aigent's budgets.
 
 ## The Docling cache is keyed by source
 
-`corpus.parse_fingerprint()` and `ingest_fingerprint()`, and `filed`'s words and lines fingerprints,
-hash the source of the functions that decide a reading. Editing one of those functions invalidates
-the cache: a Docling re-parse of the whole corpus takes ~92 minutes. Check the fingerprint before
-and after a change, and ask before a long re-run.
+`parse.fingerprint()` hashes the `parse` module whole, so only code deciding the parse lives there;
+cache plumbing stays in `corpus`. `corpus.ingest_fingerprint()` and `filed`'s words and lines
+fingerprints hash the code deciding theirs. Editing `parse` invalidates the cache: a Docling
+re-parse of the whole corpus takes ~92 minutes. Check the fingerprint before and after a change,
+and ask before a long re-run.
 
 ## `main` only takes pull requests
 

@@ -14,7 +14,7 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import config, corpus, geometry, line_rows, preparse, printed, twins
+from cltrplusf import config, corpus, geometry, line_rows, parse, preparse, printed, twins
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -22,7 +22,6 @@ from cltrplusf.corpus import (
     StoredDocument,
     document_from_json,
     matched,
-    parse_cached,
     rendered,
     table_rows,
     tables_of,
@@ -92,7 +91,7 @@ _WORDS_FINGERPRINT = hashlib.sha256(
                 read_words,
             )
         )
-        + f"|{corpus.parse_fingerprint()}|{geometry.GRID}"
+        + f"|{parse.fingerprint()}|{geometry.GRID}"
     ).encode()
 ).hexdigest()[:12]
 
@@ -163,7 +162,7 @@ def load_lines_cached(
     path: Path,
     doc_id: str,
     cache_dir: Path = CACHE_DIR,
-    parsed: Callable[[Path, str, Path], DoclingDocument] = parse_cached,
+    parsed: Callable[[Path, str, Path], DoclingDocument] = corpus.reading,
     words: Callable[[Path, str, DoclingDocument, Path], dict[int, list[geometry.Word]]] = (
         load_words_cached
     ),
