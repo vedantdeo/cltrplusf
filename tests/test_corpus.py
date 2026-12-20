@@ -23,20 +23,22 @@ from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table_data import TableData
 from docling_core.types.doc.labels import DocItemLabel
 
-from cltrplusf import corpus, filed, geometry, parse, preparse
+from cltrplusf import corpus, filed, geometry, parse, preparse, rendering
 from cltrplusf.config import DOCLING_QUEUE_MAX_SIZE, PAGE_SEPARATOR
 from cltrplusf.corpus import (
     FY25_REPORTS,
-    assembled,
     cache_file,
     cached_reading,
-    elements_of,
     load_corpus,
     load_pdf,
     load_pdf_cached,
-    normalise,
     parse_file,
     read_pages,
+)
+from cltrplusf.rendering import (
+    assembled,
+    elements_of,
+    normalise,
     strip_furniture,
     table_rows,
     to_document,
@@ -383,7 +385,7 @@ def test_changing_the_ingestion_code_invalidates_the_cache(tmp_path: Path) -> No
 
     before = cache_file(path, "RELIANCE-FY25", tmp_path / ".cache")
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(corpus, "_INGEST_FINGERPRINT", "0123456789ab")
+        patch.setattr(rendering, "_FINGERPRINT", "0123456789ab")
         after = cache_file(path, "RELIANCE-FY25", tmp_path / ".cache")
 
     assert before != after, "editing the ingestion code must not reuse text it did not produce"
@@ -429,7 +431,7 @@ def test_a_change_to_rendering_reads_the_kept_parse_rather_than_the_pdf(
     first = load_pdf_cached(path, cache_dir=cache)
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(corpus, "_INGEST_FINGERPRINT", "0123456789ab")
+        patch.setattr(rendering, "_FINGERPRINT", "0123456789ab")
         second = load_pdf_cached(path, cache_dir=cache)
 
     assert len(fake_docling) == 1, "a rendering change re-parsed the PDF"
@@ -445,7 +447,7 @@ def test_a_change_to_parsing_parses_the_pdf_again(tmp_path: Path, fake_docling: 
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(parse, "_FINGERPRINT", "0123456789ab")
-        patch.setattr(corpus, "_INGEST_FINGERPRINT", "ba9876543210")
+        patch.setattr(rendering, "_FINGERPRINT", "ba9876543210")
         load_pdf_cached(path, cache_dir=cache)
 
     assert len(fake_docling) == 2, "a parse made by other parsing code was reused"
@@ -760,7 +762,7 @@ def test_tables_of_gives_doclings_tables_in_the_order_they_render(
 
     parsed = docling([[grid("page 1")], [grid("page 2")], [grid("twin of page 1")]])
     parsed.body.children = [parsed.body.children[i] for i in body]
-    found = [table_rows(t.data)[0][0] for t in corpus.tables_of(parsed, {3: 1})]
+    found = [table_rows(t.data)[0][0] for t in rendering.tables_of(parsed, {3: 1})]
     assert found == [*order, "page 2"], "by the page each prints on, then the body's order"
     rendered = [e.rows[0][0] for page in elements_of(parsed, {3: 1}) for e in page if e.rows]
     assert found == rendered, "as elements_of lays them out"
@@ -779,7 +781,7 @@ def test_a_table_docling_put_in_the_furniture_renders_nowhere() -> None:
         ]
     )
     parsed.tables[0].content_layer = ContentLayer.FURNITURE
-    assert corpus.tables_of(parsed) == []
+    assert rendering.tables_of(parsed) == []
     assert elements_of(parsed) == [[]]
 
 
@@ -800,4 +802,4 @@ def test_matched_pairs_each_rendered_table_with_the_item_it_renders(
         num_rows=0, num_cols=0, table_cells=[]
     )  # Docling found no rows
     document = assembled("R-FY25", elements_of(parsed), source="R-FY25.pdf")
-    assert corpus.matched(document.tables, corpus.tables_of(parsed)) == found, document.tables
+    assert rendering.matched(document.tables, rendering.tables_of(parsed)) == found, document.tables

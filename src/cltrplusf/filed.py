@@ -14,19 +14,21 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import config, corpus, geometry, line_rows, parse, preparse, printed, twins
+from cltrplusf import (
+    config,
+    corpus,
+    geometry,
+    line_rows,
+    parse,
+    preparse,
+    printed,
+    rendering,
+    twins,
+)
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
-from cltrplusf.corpus import (
-    CACHE_DIR,
-    StoredDocument,
-    document_from_json,
-    matched,
-    rendered,
-    table_rows,
-    tables_of,
-    write_cached,
-)
+from cltrplusf.corpus import CACHE_DIR, StoredDocument, document_from_json, write_cached
+from cltrplusf.rendering import matched, rendered, table_rows, tables_of
 from cltrplusf.tables.lines import Glyph, read_glyphs, read_words
 from cltrplusf.tables.read import Sources, reading_fingerprint, with_tables
 from cltrplusf.tables.rules import read_fills, read_rules
@@ -85,7 +87,7 @@ _WORDS_FINGERPRINT = hashlib.sha256(
                 geometry.crop_box,
                 geometry.displayed,
                 geometry.on_display,
-                corpus._rendered_items,
+                rendering._rendered_items,
                 tables_of,
                 preparse.opened,
                 read_words,
@@ -102,10 +104,10 @@ _LINES_FINGERPRINT = hashlib.sha256(
         inspect.getsource(line_rows)
         + "".join(
             inspect.getsource(f)
-            for f in (corpus._slice_of, corpus.matched, with_line_rows, printed)
+            for f in (rendering._slice_of, rendering.matched, with_line_rows, printed)
         )
         + f"|{VERIFY_LINE_GAP}|{VERIFY_BAND_MIN_SHARE}|{VERIFY_WRAP_GAP}"
-        + f"|{_WORDS_FINGERPRINT}|{corpus.ingest_fingerprint()}"
+        + f"|{_WORDS_FINGERPRINT}|{rendering.fingerprint()}"
     ).encode()
 ).hexdigest()[:12]
 

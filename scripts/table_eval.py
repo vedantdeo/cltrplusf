@@ -28,7 +28,7 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed, parse, preparse, twins
+from cltrplusf import corpus, filed, parse, preparse, rendering, twins
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
@@ -102,7 +102,7 @@ def inputs_on(
     printed = preparse.printed_pages(VERIFY / name)
     items = [
         i
-        for i in corpus.tables_of(parsed, printed)
+        for i in rendering.tables_of(parsed, printed)
         if pages is None or printed.get(i.prov[0].page_no, i.prov[0].page_no) in pages
     ]
     wanted = sorted({i.prov[0].page_no for i in items})

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, preparse, tables
+from cltrplusf import preparse, rendering, tables
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
 from cltrplusf.corpus import cached_reading
@@ -97,10 +97,12 @@ def paired(
     """Each of the document's tables with its reading from the printed words (`read`, in Docling's
     order, `printed` its PDF's twins), and how many found no reading: Docling's rows not in it, or
     a box holding no word."""
-    items = corpus.tables_of(parsed, printed)
+    items = rendering.tables_of(parsed, printed)
     out: list[tuple[Table, tables.Table]] = []
     skipped = 0
-    for table, match in zip(document.tables, corpus.matched(document.tables, items), strict=True):
+    for table, match in zip(
+        document.tables, rendering.matched(document.tables, items), strict=True
+    ):
         reading = read[match[0]] if match is not None else None
         if reading is None:
             skipped += 1

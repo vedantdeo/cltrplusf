@@ -11,9 +11,9 @@ from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import config, filed, geometry, line_rows, preparse
 from cltrplusf.chunk import Document
-from cltrplusf.corpus import assembled, elements_of, table_rows
 from cltrplusf.geometry import Box, Word
 from cltrplusf.line_rows import Layout
+from cltrplusf.rendering import assembled, elements_of, table_rows
 from cltrplusf.tables.lines import Glyph, read_glyphs, read_words
 from cltrplusf.tables.read import Sources, with_tables
 from cltrplusf.testing import Grid, build_pdf, docling, printed_pdf

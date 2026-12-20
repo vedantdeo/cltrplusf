@@ -9,7 +9,6 @@ import pytest
 
 from cltrplusf import keys as module
 from cltrplusf.chunk import Document, Inventory, Table, by_element
-from cltrplusf.corpus import assembled, elements_of
 from cltrplusf.hits import Hit
 from cltrplusf.keys import (
     ParentRanker,
@@ -21,6 +20,7 @@ from cltrplusf.keys import (
     years_in,
 )
 from cltrplusf.rank import Scope
+from cltrplusf.rendering import assembled, elements_of
 from cltrplusf.testing import BagOfWordsEmbedder, Grid, Heading, Piece, docling
 
 STATEMENT = Grid(

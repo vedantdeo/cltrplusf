@@ -13,7 +13,7 @@ from typing import NamedTuple
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import corpus, geometry, preparse, printed
+from cltrplusf import geometry, preparse, printed, rendering
 from cltrplusf.chunk import Document
 from cltrplusf.chunk import Table as DocumentTable
 from cltrplusf.config import TABLE_TEXT_SHARE
@@ -357,12 +357,12 @@ def read_item(
 
 def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     """Each table Docling found in a PDF, in the order of the pages they print on
-    (`corpus.tables_of`), read from the words of the page Docling read it on and reported on
+    (`rendering.tables_of`), read from the words of the page Docling read it on and reported on
     the page it prints on, previous years in brackets where the document says so; None for one
     whose box holds no word."""
     prior = states_prior_in_brackets(parsed)
     printed = preparse.printed_pages(path)
-    items = corpus.tables_of(parsed, printed)
+    items = rendering.tables_of(parsed, printed)
     found = sources(path, sorted({item.prov[0].page_no for item in items}))
     out: list[Table | None] = []
     for item in items:
@@ -383,16 +383,18 @@ def with_tables(
     left as Docling read it. `printed` is its PDF's twins. ValueError when a rendered table matches
     none of Docling's. Not yet what `filed.load_lines_cached` reads by."""
     prior = states_prior_in_brackets(parsed)
-    items = corpus.tables_of(parsed, printed)
+    items = rendering.tables_of(parsed, printed)
     tables: list[DocumentTable] = []
-    for table, match in zip(document.tables, corpus.matched(document.tables, items), strict=True):
+    for table, match in zip(
+        document.tables, rendering.matched(document.tables, items), strict=True
+    ):
         if match is None:
             raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
         item, start = items[match[0]], match[1]
         if len(item.prov) != 1:
             tables.append(table)
             continue
-        body = corpus.table_rows(item.data)
+        body = rendering.table_rows(item.data)
         read = read_item(parsed, item, found, prior)
         if read is None:
             tables.append(table)

@@ -11,9 +11,9 @@ from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import preparse, tables
 from cltrplusf.chunk import Document, Inventory, by_element
-from cltrplusf.corpus import assembled, elements_of
 from cltrplusf.hits import Hit
 from cltrplusf.rank import Scope
+from cltrplusf.rendering import assembled, elements_of
 from cltrplusf.sections import (
     Section,
     SectionIndex,
