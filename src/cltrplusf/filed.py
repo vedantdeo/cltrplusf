@@ -12,12 +12,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import pypdfium2 as pdfium
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import config, corpus, geometry, line_rows, printed, upright
+from cltrplusf import config, corpus, geometry, line_rows, preparse, printed, upright
 from cltrplusf.chunk import Document, Table
 from cltrplusf.config import VERIFY_BAND_MIN_SHARE, VERIFY_LINE_GAP, VERIFY_WRAP_GAP
 from cltrplusf.corpus import (
@@ -27,7 +26,6 @@ from cltrplusf.corpus import (
     document_from_json,
     elements_of,
     parse_cached,
-    rupees_decoded,
     table_rows,
     write_cached,
 )
@@ -175,17 +173,10 @@ def with_tables(
     return replace(document, tables=tuple(tables))
 
 
-def _opened(path: Path) -> pdfium.PdfDocument:
-    """A PDF opened with its sideways pages turned upright and its rupee fonts read as ₹, as
-    Docling read it."""
-    decoded = rupees_decoded(upright.upright(path))
-    return pdfium.PdfDocument(decoded if isinstance(decoded, Path) else decoded.stream.getvalue())
-
-
 def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[geometry.Word]]:
     """The words of these 1-based pages of a PDF, placed on each page as displayed, boxes rounded
     to a hundredth of a point."""
-    pdf = _opened(path)
+    pdf = preparse.opened(path)
     try:
         out: dict[int, list[geometry.Word]] = {}
         for page_no in pages:
@@ -215,7 +206,7 @@ _WORDS_FINGERPRINT = hashlib.sha256(
                 geometry.displayed,
                 geometry.on_display,
                 _docling_tables,
-                _opened,
+                preparse.opened,
                 read_words,
             )
         )
@@ -237,7 +228,7 @@ _LINES_FINGERPRINT = hashlib.sha256(
 
 def words_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where a filed PDF's words are kept, keyed by its bytes and the words fingerprint."""
-    return cache_dir / f"{doc_id}-words-{upright.key(path)}-{_WORDS_FINGERPRINT}.json.gz"
+    return cache_dir / f"{doc_id}-words-{preparse.key(path)}-{_WORDS_FINGERPRINT}.json.gz"
 
 
 def _reader() -> str:
@@ -305,7 +296,7 @@ def load_lines_cached(
             kept.unlink(missing_ok=True)
     reading = parsed(path, doc_id, cache_dir)
     document = assembled(
-        doc_id, elements_of(reading, upright.printed_pages(path)), source=str(path)
+        doc_id, elements_of(reading, preparse.printed_pages(path)), source=str(path)
     )
     found = words(path, doc_id, reading, cache_dir)
     if _reader() == "lines":

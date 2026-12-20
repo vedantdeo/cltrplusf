@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf import filed, upright
+from cltrplusf import filed, preparse
 from cltrplusf.tables import Cell, Row, keys, read_table, read_tables, sections
 from cltrplusf.tables import read as reading
 from cltrplusf.tables.model import Kind, Piece, Rule, Table
@@ -605,7 +605,7 @@ def test_read_tables_reports_a_twins_table_on_the_page_it_prints_on(
 ) -> None:
     path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
     grid = Grid(rows=(("Particulars", "2025", "2024"),), header_rows=1, box=(50, 600, 300, 712))
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {1: 7})
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {1: 7})
     [table] = read_tables(path, docling([[grid]]))
     assert table.page == 7
 
@@ -615,7 +615,7 @@ def test_read_items_reads_a_twins_table_after_its_pages(
 ) -> None:
     path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
     grid = Grid(rows=(("Particulars", "2025", "2024"),), header_rows=1, box=(50, 600, 300, 712))
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
     for name in ("read_glyphs", "read_rules", "read_fills"):
         monkeypatch.setattr(reading, name, lambda p, pages: {})
     monkeypatch.setattr(filed, "read_words", lambda p, pages: {})

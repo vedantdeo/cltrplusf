@@ -17,7 +17,7 @@ from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem
 from PIL import Image, ImageDraw
 
-from cltrplusf import corpus, upright
+from cltrplusf import corpus, preparse, upright
 from cltrplusf.geometry import Box, box_of, page_chars, printed_box
 
 SCALE = 2  # pixels a point in the page images
@@ -59,7 +59,7 @@ def audit_page(
     raw: DoclingDocument, kept: DoclingDocument, path: Path, page: int, twin: int
 ) -> tuple[list[Placed], dict[str, object]]:
     """The items of one twinned page, placed as printed, and its character coverage."""
-    source, copy = pdfium.PdfDocument(str(path)), pdfium.PdfDocument(str(upright.upright(path)))
+    source, copy = pdfium.PdfDocument(str(path)), pdfium.PdfDocument(str(preparse.copy_of(path)))
     try:
         printed = source[page - 1]
         order = {
@@ -163,7 +163,7 @@ def main() -> None:
     pdfs = [folder / f"{n}.pdf" for n in names] or sorted(folder.glob("*.pdf"))
     report: list[dict[str, object]] = []
     for path in pdfs:
-        twins = upright.printed_pages(path)
+        twins = preparse.printed_pages(path)
         if not twins:
             continue
         kept_at = corpus.parse_file(path, f"verify-annual-{path.stem}")

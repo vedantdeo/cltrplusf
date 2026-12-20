@@ -13,7 +13,7 @@ from typing import NamedTuple
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import filed, geometry, printed, upright
+from cltrplusf import filed, geometry, preparse, printed, upright
 from cltrplusf.config import TABLE_TEXT_SHARE
 from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
@@ -320,7 +320,7 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     whose box holds no word."""
     prior = states_prior_in_brackets(parsed)
     items = upright.printed_order(filed._docling_tables(parsed), path)
-    printed = upright.printed_pages(path)
+    printed = preparse.printed_pages(path)
     pages = sorted({item.prov[0].page_no for item in items})
     words = filed.read_words(path, pages)
     glyphs = read_glyphs(path, pages)

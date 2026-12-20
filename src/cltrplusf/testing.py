@@ -433,3 +433,12 @@ def printed_pdf(
 def piece(text: str, left: float, right: float, top: float = 0.0, bold: bool = False) -> LinePiece:
     """A piece of a printed line, 8 points tall, for tests of `tables`."""
     return LinePiece(text, (left, top, right, top + 8.0), bold)
+
+
+MIXED_LEVEL = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
+MIXED_SIDEWAYS = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
+
+
+def mixed_pdf(path: Path, level: Sequence[tuple[float, float, str]] = MIXED_LEVEL) -> Path:
+    """A page printing a few lines level and more sideways: turned, the level ones read twice."""
+    return printed_pdf(path, level, turned=MIXED_SIDEWAYS)

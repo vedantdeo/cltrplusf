@@ -21,7 +21,7 @@ from pathlib import Path
 import progress
 import pypdfium2 as pdfium
 
-from cltrplusf import corpus, upright
+from cltrplusf import corpus, preparse
 
 RUNS = Path(__file__).resolve().parents[1] / "evals" / "reports"
 
@@ -122,7 +122,7 @@ def main() -> None:
         status(args.since)
         return
     todo = [(p, d) for p, d in pdfs() if stale(p, d)]
-    turned = sum(len(upright.turns(p)) for p, _ in todo)
+    turned = sum(len(preparse.turns(p)) for p, _ in todo)
     print(f"{len(todo)} PDFs to parse again, {turned} pages turned upright", flush=True)
     for _, doc_id in todo:
         print(f"  {doc_id}", flush=True)

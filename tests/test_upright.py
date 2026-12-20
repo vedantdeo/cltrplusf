@@ -1,8 +1,9 @@
-"""`upright`: sideways pages turned upright before a parse."""
+"""`upright`: each item of a twinned page kept from the copy it reads level in, and placed."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from types import ModuleType
 
 import pypdfium2 as pdfium
 import pytest
@@ -13,98 +14,10 @@ from docling_core.types.doc.items.node import NodeItem
 from docling_core.types.doc.items.text import TextItem
 from docling_core.types.doc.labels import DocItemLabel
 
-from cltrplusf import corpus, filed, upright
-from cltrplusf.testing import docling, printed_pdf
+from cltrplusf import corpus, filed, preparse, upright
+from cltrplusf.testing import docling, mixed_pdf, printed_pdf
 
 _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in range(6)]
-
-
-@pytest.mark.parametrize(
-    ("angle", "rotate", "turns"),
-    [
-        pytest.param(0, 0, {}, id="an upright page stays"),
-        pytest.param(90, 0, {0: 90}, id="text drawn up the page is turned a quarter right"),
-        pytest.param(270, 0, {0: 270}, id="text drawn down the page is turned a quarter left"),
-        pytest.param(90, 90, {}, id="a page its own rotation already shows upright stays"),
-        pytest.param(90, 180, {0: 90}, id="the page's own rotation counts"),
-    ],
-)
-def test_turns_of(tmp_path: Path, angle: int, rotate: int, turns: dict[int, int]) -> None:
-    path = printed_pdf(tmp_path / "p.pdf", _LINES, angle=angle, rotate=rotate)
-    assert upright.turns_of(path) == turns
-
-
-def test_a_page_with_a_few_sideways_words_or_too_little_text_stays(tmp_path: Path) -> None:
-    few = printed_pdf(tmp_path / "few.pdf", [(100.0, 700.0, "Total 5")], angle=90)
-    assert upright.turns_of(few) == {}, "under UPRIGHT_MIN_CHARS characters"
-    header = [(40.0, 300.0, "Year ended 31 March 2026")]
-    mixed = printed_pdf(tmp_path / "mixed.pdf", _LINES, turned=header)
-    assert upright.turns_of(mixed) == {}, "a sideways header over an upright table"
-    most = printed_pdf(tmp_path / "most.pdf", _LINES[:1], turned=[(40.0, 300.0, "x" * 200)])
-    assert upright.turns_of(most) == {0: 90}, "a page mostly sideways is turned"
-
-
-def test_a_pdf_with_nothing_to_turn_is_used_as_it_is(tmp_path: Path) -> None:
-    path = printed_pdf(tmp_path / "p.pdf", _LINES)
-    assert upright.upright(path) == path
-    assert "u" not in upright.key(path)
-
-
-def test_a_sideways_page_is_turned_in_a_temporary_copy(tmp_path: Path) -> None:
-    path = printed_pdf(tmp_path / "p.pdf", _LINES, angle=90)
-    copy = upright.upright(path)
-    assert copy != path and copy.parent != tmp_path, "the copy is a working file, not beside it"
-    assert pdfium.PdfDocument(str(copy))[0].get_rotation() == 90
-    assert upright.turns_of(copy) == {}, "the copy shows every page upright"
-    assert pdfium.PdfDocument(str(path))[0].get_rotation() == 0, "the filed PDF is untouched"
-    plain, turned = upright.key(path).split("u")
-    assert plain and turned
-
-
-def test_nothing_is_written_beside_the_pdf_or_kept_on_disk(tmp_path: Path) -> None:
-    path = printed_pdf(tmp_path / "p.pdf", _LINES, angle=90)
-    upright.key(path)
-    upright.upright(path)
-    assert [p.name for p in tmp_path.iterdir()] == ["p.pdf"]
-
-
-def test_turns_are_worked_out_once_a_process(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    path = printed_pdf(tmp_path / "p.pdf", _LINES, angle=90)
-    calls: list[Path] = []
-    real = upright.turns_of
-
-    def counted(p: Path) -> dict[int, int]:
-        calls.append(p)
-        return real(p)
-
-    monkeypatch.setattr(upright, "turns_of", counted)
-    upright._preparse.cache_clear()
-    first = upright.key(path)
-    assert upright.key(path) == first
-    assert upright.upright(path) == upright.upright(path)
-    assert len(calls) == 1
-
-
-def test_the_key_moves_with_the_pre_parse_fingerprint(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    path = printed_pdf(tmp_path / "p.pdf", _LINES, angle=90)
-    flat = printed_pdf(tmp_path / "flat.pdf", _LINES)
-    before, plain = upright.key(path), upright.key(flat)
-    monkeypatch.setattr(upright, "_FINGERPRINT", "another rule or copy")
-    assert upright.key(path) != before
-    assert upright.key(flat) == plain, "a PDF with nothing to turn keeps its key"
-
-
-_LEVEL = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
-_SIDEWAYS = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
-
-
-def _mixed(tmp_path: Path, level: list[tuple[float, float, str]] = _LEVEL) -> Path:
-    """A page printing a few lines level and more sideways: turned, the level ones read twice."""
-    return printed_pdf(tmp_path / "m.pdf", level, turned=_SIDEWAYS)
 
 
 def _region(path: Path, page: int, marks: tuple[str, ...]) -> tuple[float, float, float, float]:
@@ -121,37 +34,20 @@ def _region(path: Path, page: int, marks: tuple[str, ...]) -> tuple[float, float
 
 
 @pytest.mark.parametrize(
-    ("level", "twins"),
+    ("module", "fingerprint", "parse_moves"),
     [
-        pytest.param(_LEVEL, [0], id="a quarter of its characters still level: twinned"),
-        pytest.param(_LEVEL[:1], [], id="a running head's worth level: not"),
-    ],
-)
-def test_twins_of(tmp_path: Path, level: list[tuple[float, float, str]], twins: list[int]) -> None:
-    path = _mixed(tmp_path, level)
-    assert upright.twins_of(path, upright.turns_of(path)) == twins
-
-
-def test_a_twinned_page_is_appended_as_printed(tmp_path: Path) -> None:
-    path = _mixed(tmp_path)
-    pdf = pdfium.PdfDocument(str(upright.upright(path)))
-    assert len(pdf) == 2
-    assert pdf[0].get_rotation() == upright.turns(path)[0], "the page itself is turned"
-    assert pdf[1].get_rotation() == 0, "its twin is as printed"
-    assert upright.printed_pages(path) == {2: 1}
-
-
-@pytest.mark.parametrize(
-    ("fingerprint", "parse_moves"),
-    [
-        pytest.param("_COPY_FINGERPRINT", True, id="the copy's rules: every cache moves"),
-        pytest.param("_PLACING_FINGERPRINT", False, id="the placing rules: the parse stays"),
+        pytest.param(preparse, "_COPY_FINGERPRINT", True, id="the copy's rules: every cache moves"),
+        pytest.param(upright, "_PLACING_FINGERPRINT", False, id="the placing rules: parse stays"),
     ],
 )
 def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fingerprint: str, parse_moves: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    module: ModuleType,
+    fingerprint: str,
+    parse_moves: bool,
 ) -> None:
-    mixed = _mixed(tmp_path)
+    mixed = mixed_pdf(tmp_path / "m.pdf")
     turned = printed_pdf(tmp_path / "t.pdf", _LINES, angle=90)
 
     def names() -> dict[str, str]:
@@ -164,12 +60,12 @@ def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
         }
 
     before = names()
-    monkeypatch.setattr(upright, fingerprint, "another rule")
+    monkeypatch.setattr(module, fingerprint, "another rule")
     after = names()
     moved = {name for name in before if before[name] != after[name]}
     built_on_parse = {"parse", "words"} if parse_moves else set()
     assert moved == built_on_parse | {"rendered", "lines"}, moved
-    assert upright.reading_key(turned) == upright.key(turned), "no twin, nothing placed"
+    assert upright.reading_key(turned) == preparse.key(turned), "no twin, nothing placed"
 
 
 @pytest.mark.parametrize(
@@ -182,14 +78,14 @@ def test_a_twinned_pdfs_caches_move_with_the_rule_that_decides_them(
     ],
 )
 def test_level_share(tmp_path: Path, page: int, marks: tuple[str, ...], share: float) -> None:
-    path = _mixed(tmp_path)
-    copy = pdfium.PdfDocument(str(upright.upright(path)))
+    path = mixed_pdf(tmp_path / "m.pdf")
+    copy = pdfium.PdfDocument(str(preparse.copy_of(path)))
     assert upright.level_share(copy[page - 1], _region(path, page, marks)) == share
 
 
 def test_no_character_inside_a_box_is_no_share(tmp_path: Path) -> None:
-    path = _mixed(tmp_path)
-    copy = pdfium.PdfDocument(str(upright.upright(path)))
+    path = mixed_pdf(tmp_path / "m.pdf")
+    copy = pdfium.PdfDocument(str(preparse.copy_of(path)))
     assert upright.level_share(copy[1], (0.0, 0.0, 5.0, 5.0)) is None
 
 
@@ -207,7 +103,7 @@ def _document(
 
 
 def test_levelled_keeps_each_item_from_the_copy_it_reads_level_in(tmp_path: Path) -> None:
-    path = _mixed(tmp_path)
+    path = mixed_pdf(tmp_path / "m.pdf")
     document = _document(
         path,
         [
@@ -256,7 +152,7 @@ def test_on_the_twin_a_picture_or_blank_stays_while_it_holds_an_item_kept_there(
     held: tuple[str, ...] | None,
     kept: bool,
 ) -> None:
-    path = _mixed(tmp_path)
+    path = mixed_pdf(tmp_path / "m.pdf")
     document = _document(path, [])
 
     def prov(marks: tuple[str, ...] | None) -> ProvenanceItem:
@@ -353,7 +249,7 @@ _BLANK = ()  # an item over no printed character: dropped on the twin
 def test_levelled_orders_a_turned_pages_items_as_the_twin_reads_them(
     tmp_path: Path, twin: Placed, turned: Placed, order: list[str]
 ) -> None:
-    path = _mixed(tmp_path)
+    path = mixed_pdf(tmp_path / "m.pdf")
     items = [(text, 1, _region(path, 1, marks)) for text, marks in turned]
     items += [(text, 2, _region(path, 2, marks) if marks else _NOWHERE) for text, marks in twin]
     assert _texts(upright.levelled(_document(path, items), path)) == order
@@ -385,7 +281,7 @@ Node = list[tuple[str, int, tuple[str, ...]]]  # one item under the body, or a g
 def test_a_turned_items_top_node_moves_unless_it_holds_another_pages_items(
     tmp_path: Path, nodes: list[Node], order: list[str]
 ) -> None:
-    path = _mixed(tmp_path)
+    path = mixed_pdf(tmp_path / "m.pdf")
     document = _document(path, [])
     for node in nodes:
         group = document.add_group() if len(node) > 1 else None
@@ -402,7 +298,7 @@ def test_printed_order_puts_a_twins_items_after_its_page(
 ) -> None:
     path = tmp_path / "p.pdf"
     path.write_bytes(b"%PDF")
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
     texts = docling([["on page 1"], ["on page 2"], ["on the twin of page 1"]]).texts
     assert [t.text for t in upright.printed_order(texts, path)] == [
         "on page 1",

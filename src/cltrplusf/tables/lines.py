@@ -13,8 +13,8 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
 from cltrplusf.config import TABLE_LINE_GAP
-from cltrplusf.filed import _opened
 from cltrplusf.geometry import Word, displayer, joined, printed_lines
+from cltrplusf.preparse import opened
 from cltrplusf.printed import split_figures
 from cltrplusf.tables.model import Box, Piece, Style
 
@@ -37,7 +37,7 @@ def read_glyphs(path: Path, pages: Sequence[int]) -> dict[int, list[Glyph]]:
     """Every printed character of these 1-based pages: where it sits, whether its font is bold (by
     weight, or by a bold name when the weight is unset), its size (its box's height, to the half
     point: pdfium's font size is before the text matrix scales it) and its fill colour."""
-    pdf = _opened(path)
+    pdf = opened(path)
     out: dict[int, list[Glyph]] = {}
     try:
         for p in pages:

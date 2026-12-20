@@ -28,7 +28,7 @@ from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed, upright
+from cltrplusf import corpus, filed, preparse, upright
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
@@ -104,7 +104,7 @@ def inputs_on(
     parsed = parsed or reading(name)
     if parsed is None:
         raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
-    printed = upright.printed_pages(VERIFY / name)
+    printed = preparse.printed_pages(VERIFY / name)
     items = [
         i
         for i in upright.printed_order(filed._docling_tables(parsed), VERIFY / name)
@@ -489,8 +489,8 @@ def run_fingerprint() -> str:
     beneath, and the eval code that scores it."""
     parts = (
         reading_fingerprint(),
-        upright.fingerprint(),
-        upright.copy_fingerprint(),
+        preparse.fingerprint(),
+        preparse.copy_fingerprint(),
         upright.placing_fingerprint(),
         corpus.parse_fingerprint(),
         eval_fingerprint(),

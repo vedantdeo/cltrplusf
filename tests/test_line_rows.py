@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import config, filed, geometry, line_rows
+from cltrplusf import config, filed, geometry, line_rows, preparse
 from cltrplusf.chunk import Document
 from cltrplusf.corpus import assembled, elements_of, table_rows
 from cltrplusf.geometry import Box, Word
@@ -666,7 +666,7 @@ def test_layout_reads_header_and_columns_of_words(grid: Grid, header: int, text:
 def test_a_pdf_is_read_with_its_rupee_fonts_as_the_rupee_sign(tmp_path: Path) -> None:
     path = tmp_path / "report.pdf"
     path.write_bytes(build_pdf([["({`} crore)"]], second_font="Rupee"))
-    pdf = filed._opened(path)
+    pdf = preparse.opened(path)
     words = "".join(w for w, _, _ in geometry.page_words(pdf[0]))
     assert "₹" in words and "`" not in words, words
 

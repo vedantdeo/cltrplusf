@@ -1,195 +1,31 @@
-"""Pages drawn sideways turned upright before a parse: a page whose characters mostly sit at 90 or
-270 degrees, counted with its own `/Rotate`, gets the rotation that shows it upright, in a
-temporary copy. A turned page still printing a share level gets a twin appended, as printed, and
-each item Docling reads there is kept from the copy where it reads level (`levelled`). A PDF with
-no such page is used as it is, under its own key."""
+"""Docling's reading of a PDF with twins (`preparse.printed_pages`), settled: each item kept from
+the copy where it reads level (`levelled`), the turned page's items placed in the twin's reading
+order, tables by the page they print on (`printed_order`); `reading_key` names caches built from
+it."""
 
 from __future__ import annotations
 
-import atexit
-import functools
 import hashlib
 import inspect
-import json
-import math
-import shutil
-import tempfile
-from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
 import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
 from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import DocItem, NodeItem
 from docling_core.types.doc.labels import DocItemLabel
-from pypdf import PdfReader, PdfWriter
-from pypdf.generic import NameObject, NumberObject
 
-from cltrplusf import geometry
-from cltrplusf.config import (
-    UPRIGHT_MIN_CHARS,
-    UPRIGHT_SHARE,
-    UPRIGHT_TWIN_SHARE,
-)
+from cltrplusf import geometry, preparse
 from cltrplusf.geometry import Box, box_of, page_chars, printed_box
-
-Turns = dict[int, int]  # a 0-based page index, and the /Rotate that shows it upright
-
-
-def _angles(page: pdfium.PdfPage) -> Counter[int]:
-    """How many printed characters a page draws at each quarter turn, in its unrotated frame."""
-    text = page.get_textpage()
-    out: Counter[int] = Counter()
-    for i in range(text.count_chars()):
-        if pdfium_c.FPDFText_GetUnicode(text, i) <= 32:
-            continue
-        angle = pdfium_c.FPDFText_GetCharAngle(text, i)
-        if angle >= 0:
-            out[round(math.degrees(angle) / 90) % 4 * 90] += 1
-    return out
-
-
-def turns_of(path: Path) -> Turns:
-    """Each sideways page and the `/Rotate` that shows it upright: its characters' main angle and
-    its own rotation, added, at 90 or 270 on at least `UPRIGHT_SHARE` of its characters."""
-    pdf = pdfium.PdfDocument(str(path))
-    try:
-        out: Turns = {}
-        for n in range(len(pdf)):
-            page = pdf[n]
-            rotation = page.get_rotation()
-            shown: Counter[int] = Counter()
-            for angle, count in _angles(page).items():
-                shown[(angle + rotation) % 360] += count
-            total = sum(shown.values())
-            sideways = max((90, 270), key=lambda a: shown[a])
-            if total >= UPRIGHT_MIN_CHARS and shown[sideways] > UPRIGHT_SHARE * total:
-                out[n] = (rotation + (90 if sideways == 270 else 270)) % 360
-        return out
-    finally:
-        pdf.close()
-
-
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
-
-
-def _write_copy(path: Path, found: Turns, copy: Path) -> None:
-    writer = PdfWriter(clone_from=path)
-    for n, rotation in found.items():
-        writer.pages[n][NameObject("/Rotate")] = NumberObject(rotation)
-    partial = copy.with_suffix(".partial")
-    with partial.open("wb") as out:
-        writer.write(out)
-    partial.replace(copy)
-
-
-# Everything that decides the pre-parse: the turn rule, its settings, and how the copy is written.
-_FINGERPRINT = hashlib.sha256(
-    (
-        "".join(inspect.getsource(f) for f in (_angles, turns_of, _write_copy))
-        + f"|{UPRIGHT_MIN_CHARS}|{UPRIGHT_SHARE}"
-    ).encode()
-).hexdigest()[:8]
-
-
-def twins_of(path: Path, turned: Turns) -> list[int]:
-    """The turned pages (0-based) still printing at least `UPRIGHT_TWIN_SHARE` of their characters
-    level, counted with their own `/Rotate`: a level table beside a sideways one."""
-    pdf = pdfium.PdfDocument(str(path))
-    try:
-        out: list[int] = []
-        for n in sorted(turned):
-            page = pdf[n]
-            counts = _angles(page)
-            level = sum(c for a, c in counts.items() if (a + page.get_rotation()) % 180 == 0)
-            if level >= UPRIGHT_TWIN_SHARE * sum(counts.values()):
-                out.append(n)
-        return out
-    finally:
-        pdf.close()
-
-
-def _append_twins(path: Path, twins: Sequence[int], copy: Path) -> None:
-    """Each of `twins` (0-based pages of `path`) appended to the end of `copy`, as printed."""
-    writer = PdfWriter(clone_from=copy)
-    source = PdfReader(str(path))
-    for n in twins:
-        writer.add_page(source.pages[n])
-    partial = copy.with_suffix(".partial")
-    with partial.open("wb") as out:
-        writer.write(out)
-    partial.replace(copy)
-
-
-_WORK = Path(tempfile.mkdtemp(prefix="cltrplusf-upright-"))  # turned copies, this process only
-atexit.register(shutil.rmtree, _WORK, ignore_errors=True)
-
-
-@functools.cache
-def _preparse(
-    path: Path, digest: str
-) -> tuple[tuple[tuple[int, int], ...], tuple[tuple[int, int], ...], Path]:
-    found = turns_of(path)
-    if not found:
-        return (), (), path
-    copy = _WORK / f"{digest}-{_FINGERPRINT}.pdf"
-    _write_copy(path, found, copy)
-    twins = twins_of(path, found)
-    if twins:
-        _append_twins(path, twins, copy)
-    count = len(PdfReader(str(path)).pages)
-    printed = tuple((count + k + 1, n + 1) for k, n in enumerate(twins))
-    return tuple(sorted(found.items())), printed, copy
-
-
-def preparse(path: Path) -> tuple[Turns, Path]:
-    """The pages turned and the PDF Docling reads: a temporary copy with those pages upright, or
-    the path itself when none turns. Worked out each time, not cached; held for this process."""
-    found, _, read = _preparse(path, _digest(path))
-    return dict(found), read
-
-
-def printed_pages(path: Path) -> dict[int, int]:
-    """Each twin page of the copy (1-based) and the page of `path` it reprints; empty for none."""
-    return dict(_preparse(path, _digest(path))[1])
-
-
-def turns(path: Path) -> Turns:
-    """The pages the pre-parse turns, and to which `/Rotate`."""
-    return preparse(path)[0]
-
-
-def upright(path: Path) -> Path:
-    """The PDF Docling reads: the pre-parse's copy, or the path itself when no page turns."""
-    return preparse(path)[1]
-
-
-def key(path: Path) -> str:
-    """The PDF's bytes as a cache key: its digest, and for a PDF the pre-parse turns, a mark of
-    the pages turned and the pre-parse's fingerprint."""
-    found = turns(path)
-    if not found:
-        return _digest(path)
-    made = json.dumps(sorted(found.items())) + _FINGERPRINT
-    if twins := printed_pages(path):
-        made += json.dumps(sorted(twins.items())) + _COPY_FINGERPRINT
-    return f"{_digest(path)}u{hashlib.sha256(made.encode()).hexdigest()[:6]}"
 
 
 def reading_key(path: Path) -> str:
     """`key`, and for a PDF with a twin the placing fingerprint too: the key of a cache built from
     the levelled, placed reading rather than from Docling's parse."""
-    found = key(path)
-    return f"{found}p{_PLACING_FINGERPRINT}" if printed_pages(path) else found
-
-
-def fingerprint() -> str:
-    """The hash of everything that decides the pre-parse."""
-    return _FINGERPRINT
+    found = preparse.key(path)
+    return f"{found}p{_PLACING_FINGERPRINT}" if preparse.printed_pages(path) else found
 
 
 def level_share(page: pdfium.PdfPage, box: Box) -> float | None:
@@ -209,12 +45,12 @@ def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
     its twin kept only from the copy where most of its characters print level (`level_share`); an
     item printing none is kept on the original page. A picture, or an item printing nothing, is
     also kept in a copy while it holds an item kept there. Unchanged for a PDF with no twin."""
-    printed = printed_pages(path)
+    printed = preparse.printed_pages(path)
     if not printed:
         return document
     pages = set(printed) | set(printed.values())
     layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
-    pdf = pdfium.PdfDocument(str(upright(path)))
+    pdf = pdfium.PdfDocument(str(preparse.copy_of(path)))
     try:
         dropped: dict[str, DocItem] = {}
         hollow: set[str] = set()
@@ -325,16 +161,9 @@ def _covered(boxes: Sequence[Box], box: Box) -> float:
 def printed_order[T: DocItem](items: Sequence[T], path: Path) -> list[T]:
     """Docling's items in the order of the pages they print on, a twin's items after its page's;
     as they are for no PDF at `path`."""
-    printed = printed_pages(path) if path.is_file() else {}
+    printed = preparse.printed_pages(path) if path.is_file() else {}
     return sorted(items, key=lambda item: printed.get(item.prov[0].page_no, item.prov[0].page_no))
 
-
-# What decides the copy Docling reads, apart from `_FINGERPRINT`: a PDF with no twin keeps its key.
-_COPY_FINGERPRINT = hashlib.sha256(
-    (
-        "".join(inspect.getsource(f) for f in (twins_of, _append_twins)) + f"|{UPRIGHT_TWIN_SHARE}"
-    ).encode()
-).hexdigest()[:8]
 
 # What decides which items are kept from the copies and where they go; never part of `key`.
 _PLACING_FINGERPRINT = hashlib.sha256(
@@ -344,11 +173,6 @@ _PLACING_FINGERPRINT = hashlib.sha256(
     ).encode()
     + inspect.getsource(geometry).encode()
 ).hexdigest()[:8]
-
-
-def copy_fingerprint() -> str:
-    """The hash of everything deciding which turned pages get a twin and how it is appended."""
-    return _COPY_FINGERPRINT
 
 
 def placing_fingerprint() -> str:

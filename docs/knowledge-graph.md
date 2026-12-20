@@ -11,10 +11,11 @@ before reading the tree.
 | `geometry` | where things sit on a PDF page: boxes in the page's own space and as displayed (`crop_box`, `displayed`, `raw_of`, `displayer`, `printed_box` from a turned page to the page as printed), its words (`split_runs`, `page_words`, `on_display`) and characters (`page_chars`, with the quarter turn each prints at), words into printed lines (`printed_lines`, `joined`), a Docling item's box (`box_of`); the lowest module | nothing |
 | `printed` | a printed cell as a number (`number`, `is_figure`, `figure_row`); a run printing several figures cut into one a figure (`split_figures`) | `geometry` |
 | `chunk` | `Document`, `Table`, `Heading`, `Chunk`, `Inventory`; the chunkers | `config` |
-| `upright` | the pre-parse: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy Docling reads (`turns_of`, `preparse`, `upright`); a turned page still printing `UPRIGHT_TWIN_SHARE` level gets a twin appended as printed (`twins_of`, `printed_pages`), each item kept from the copy where most of its characters print level, a picture or an item printing nothing also wherever it holds one kept (`levelled`) and the turned copy's items placed in the twin's reading order, before the twin's dropped item covering most of each (`_order_twin`, `printed_box`); tables by the page they print on (`printed_order`); `key` marks a turned PDF's cache key, from what decides the copy only; `reading_key` adds the placing rules (`placing_fingerprint`) for caches built from the placed reading; not cached, held per process | `config` |
-| `corpus` | Docling conversion and its cache, keyed by `upright.key` (`parse_fingerprint`, `ingest_fingerprint`), rupee fonts, furniture, `load_corpus`; `elements_of` with a twin's elements on the page it prints on; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk` |
+| `preparse` | the PDF as Docling reads it, worked out before the parse and held per process: pages whose characters mostly sit at 90 or 270 degrees, with the page's own `/Rotate` counted, turned upright in a temporary copy (`turns_of`, `turns`, `copy_of`); a turned page still printing `UPRIGHT_TWIN_SHARE` level gets a twin appended as printed (`twins_of`, `printed_pages`); rupee fonts read as ₹ (`rupees_decoded`, `rupee_fingerprint`); `docling_input` what Docling parses and `opened` what every reader of a page's words, glyphs and drawings opens; `key` names a PDF's caches by its bytes and, for a turned PDF, what decides the copy (`copy_fingerprint`) | `config` |
+| `upright` | Docling's reading of a twinned PDF settled: each item kept from the copy where most of its characters print level, a picture or an item printing nothing also wherever it holds one kept (`levelled`), the turned copy's items placed in the twin's reading order, before the twin's dropped item covering most of each (`_order_twin`); tables by the page they print on (`printed_order`); `reading_key` adds the placing rules (`placing_fingerprint`) to `preparse.key` for caches built from the placed reading | `geometry`, `preparse` |
+| `corpus` | Docling conversion of `preparse.docling_input` and its cache, keyed by `preparse.key` (`parse_fingerprint`, `ingest_fingerprint`), furniture, `load_corpus`; `elements_of` with a twin's elements on the page it prints on; the corpus root from `CLTRPLUSF_HOME` | `config`, `chunk`, `preparse`, `upright` |
 | `line_rows` | Docling's tables re-rowed by printed line | `geometry`, `config`, `printed` |
-| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `line_rows`, `printed`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
+| `filed` | a filed PDF's words and re-rowed tables, memoised (`load_words_cached`, `load_lines_cached`) by `config.FILED_READER`: `with_line_rows` (default) or `with_tables`, each under its own cache stem and fingerprint (`lines_fingerprint`) | `corpus`, `chunk`, `geometry`, `line_rows`, `preparse`, `printed`, `upright`, `config`; `tables.read`, `tables.render` lazily (they import `filed`) |
 | `hits` | `Hit`, `rank_ids` | nothing |
 | `embed` | `Embedder`, `LocalEmbedder` | `config` |
 | `dense`, `sparse`, `fuse`, `rerank` | the rankers | `config`, `chunk`, `hits`, `embed`, `corpus` (`dense`, for its cache dir) |
@@ -47,14 +48,14 @@ before reading the tree.
 - Every setting lives in `config`.
 - A cache is kept only where it saves about 5 minutes a document and its step changes rarely
   (the Docling parse); a frequently changed step gets a cache only after asking Vedant.
-- Docling reads a PDF through `upright.upright`: a PDF with no sideways page keeps its plain key
-  and cached parse; one with sideways pages gets a turned key and is parsed again
-  (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from the run's
-  progress file, `scripts/progress.py`).
+- Docling reads a PDF through `preparse.docling_input`, cached or not: a PDF with no sideways
+  page keeps its plain key and cached parse; one with sideways pages gets a turned key and is
+  parsed again (`scripts/reparse.py`; `--status` gives pages a minute and a finish time from
+  the run's progress file, `scripts/progress.py`).
 - A page appears once downstream: a twin's items carry their printed page number, so chunks,
   sections, tables and eval labels never see an appended page (`scripts/twin_audit.py` checks
   every twinned page's characters: none never read, lost, or kept from both copies).
-- A twinned PDF's Docling parse and words are keyed by the copy alone (`upright.key`); its
+- A twinned PDF's Docling parse and words are keyed by the copy alone (`preparse.key`); its
   rendered document, lines and eval inputs also by the placing rules (`upright.reading_key`), so
   changing which items are kept or where they go never forces a re-parse.
 - A push needs a full `table_eval.py --all` of both sets (verify, holdout) for the current

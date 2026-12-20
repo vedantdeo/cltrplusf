@@ -7,22 +7,21 @@ are read by a fake Docling (`cltrplusf.testing.fake_docling`), so no test downlo
 
 from __future__ import annotations
 
+import importlib
 from dataclasses import replace
 from pathlib import Path
-from typing import cast
+from types import SimpleNamespace
 
 import pypdfium2 as pdfium
 import pytest
-from docling.datamodel.base_models import DocumentStream, InputFormat
+from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling_core.types.doc.base import BoundingBox, CoordOrigin, Size
 from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.labels import DocItemLabel
-from pypdf import PdfReader
-from pypdf.generic import DictionaryObject, StreamObject
 
-from cltrplusf import corpus, filed, geometry
+from cltrplusf import corpus, filed, geometry, preparse
 from cltrplusf.config import DOCLING_QUEUE_MAX_SIZE, PAGE_SEPARATOR
 from cltrplusf.corpus import (
     FY25_REPORTS,
@@ -37,7 +36,6 @@ from cltrplusf.corpus import (
     parse_cached,
     parse_file,
     read_pages,
-    rupees_decoded,
     strip_furniture,
     table_rows,
     to_document,
@@ -53,9 +51,11 @@ from cltrplusf.testing import (
     build_pdf,
     docling,
     lines_of,
+    mixed_pdf,
     printed_pdf,
 )
 
+_CONVERT = corpus.convert
 pytestmark = pytest.mark.usefixtures("fake_docling")
 
 HEADER = "RELIANCE INDUSTRIES LIMITED | INTEGRATED ANNUAL REPORT 2024-25"
@@ -496,180 +496,6 @@ def test_republishing_the_report_keeps_one_parse(tmp_path: Path, fake_docling: l
     assert len(list(cache.glob("RELIANCE-FY25.*.docling"))) == 1, "superseded parses are swept"
 
 
-DIFFERENCES = b"<< /BaseEncoding /WinAnsiEncoding /Differences [31 /grave] >>"
-
-
-@pytest.mark.parametrize(
-    ("line", "font", "encoding", "to_unicode", "read_as"),
-    [
-        pytest.param(
-            "({`} crore)",
-            "ABCDEF+RupeeForadian",
-            b"/WinAnsiEncoding",
-            None,
-            "(₹ crore)",
-            id="Foradian's backtick is the rupee",
-        ),
-        pytest.param(
-            "{`}1,068.03 crore",
-            "Rupee",
-            b"/WinAnsiEncoding",
-            None,
-            "₹1,068.03 crore",
-            id="Rupee's backtick is the rupee",
-        ),
-        pytest.param(
-            "{`}205.36",
-            "IndianRupee-Regular",
-            b"/WinAnsiEncoding",
-            None,
-            "₹205.36",
-            id="a styled family name is still its family",
-        ),
-        pytest.param(
-            "({C} in millions)",
-            "ITFRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "(₹ in millions)",
-            id="ITFRupee's C is the rupee",
-        ),
-        pytest.param(
-            "{H} 44,685 {J}9,723 {K}26 ({I} Cr) {D}10 {E}5 {L}9",
-            "ITFRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "₹ 44,685 ₹9,723 ₹26 (₹ Cr) ₹10 ₹5 ₹9",
-            id="every ITFRupee key seen in the reports is the rupee",
-        ),
-        pytest.param(
-            "{\x1f}10",
-            "Rupee",
-            DIFFERENCES,
-            None,
-            "₹10",
-            id="a backtick moved by Differences is still the rupee",
-        ),
-        pytest.param(
-            "{` - ^}",
-            "Rupee",
-            b"/WinAnsiEncoding",
-            {"`": "`", "-": "-", "^": "^"},
-            "₹ - ^",
-            id="a map already present changes only its backtick",
-        ),
-        pytest.param(
-            "{R} 23,768",
-            "RupeeForadian",
-            b"/WinAnsiEncoding",
-            None,
-            "R 23,768",
-            id="Foradian's R is printed as an R",
-        ),
-        pytest.param(
-            "{Others China 118.6 – -}",
-            "RupeeForadian",
-            b"/WinAnsiEncoding",
-            None,
-            "Others China 118.6 – -",
-            id="Foradian's letters, digits and dashes stay",
-        ),
-        pytest.param("{C}", "Rupee", b"/WinAnsiEncoding", None, "C", id="Rupee's C stays a C"),
-        pytest.param(
-            "{` A Z c 0}",
-            "ITFRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "` A Z c 0",
-            id="ITFRupee's other keys stay",
-        ),
-        pytest.param(
-            "({`} crore) Class C",
-            "Courier",
-            b"/WinAnsiEncoding",
-            None,
-            "(` crore) Class C",
-            id="a font that is not a rupee font is untouched",
-        ),
-        pytest.param(
-            "{`}",
-            "SuperRupee",
-            b"/WinAnsiEncoding",
-            None,
-            "`",
-            id="a family merely containing Rupee is untouched",
-        ),
-        pytest.param(
-            "{`}",
-            "Rupee",
-            b"/MacRomanEncoding",
-            None,
-            "`",
-            id="an encoding other than WinAnsi is untouched",
-        ),
-    ],
-)
-def test_only_a_rupee_font_s_rupee_keys_read_as_the_rupee_sign(
-    tmp_path: Path,
-    line: str,
-    font: str,
-    encoding: bytes,
-    to_unicode: dict[str, str] | None,
-    read_as: str,
-) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([[line]], font, encoding, to_unicode))
-    source = rupees_decoded(path)
-    reader = PdfReader(source.stream if isinstance(source, DocumentStream) else source)
-    assert reader.pages[0].extract_text().strip() == read_as
-
-
-def test_a_pdf_without_a_rupee_font_is_passed_on_untouched(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["({`} crore)"]], second_font="Courier"))
-    assert rupees_decoded(path) == path
-
-
-def test_a_decoded_pdf_keeps_its_file_name_for_the_parser(tmp_path: Path) -> None:
-    path = tmp_path / "HDFCBANK-FY25.pdf"
-    path.write_bytes(build_pdf([["({`} crore)"]], second_font="Rupee"))
-    source = rupees_decoded(path)
-    assert isinstance(source, DocumentStream) and source.name == path.name, source
-
-
-def test_a_rupee_font_inside_a_form_xobject_is_read_as_the_rupee_sign_too(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["Balance Sheet"]], "ITFRupee", boxed="({C} in millions)"))
-
-    source = rupees_decoded(path)
-
-    assert isinstance(source, DocumentStream), "a font only an XObject draws with is repaired"
-    text = PdfReader(source.stream).pages[0].extract_text()
-    assert "(₹ in millions)" in text and "(C in" not in text, text
-
-
-def test_a_form_xobject_that_draws_itself_is_walked_once(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["Notes"]], "ITFRupee", boxed="({C} in crore)", loops=True))
-
-    source = rupees_decoded(path)
-
-    assert isinstance(source, DocumentStream), source
-
-
-def test_a_code_moved_by_differences_is_mapped_by_its_own_code(tmp_path: Path) -> None:
-    path = tmp_path / "report.pdf"
-    path.write_bytes(build_pdf([["{\x1f}10"]], "Rupee", DIFFERENCES))
-    source = rupees_decoded(path)
-    assert isinstance(source, DocumentStream), source
-    resources = cast(DictionaryObject, PdfReader(source.stream).pages[0]["/Resources"])
-    font = cast(DictionaryObject, cast(DictionaryObject, resources["/Font"])["/F2"].get_object())
-    cmap = cast(StreamObject, font["/ToUnicode"].get_object()).get_data()
-    assert b"<1F> <20B9>" in cmap and b"<60> <20B9>" in cmap, cmap
-
-
-# Cells tile x 50-490 in two columns, three rows from y 660 down; the caption band is y 660-700,
-# the empty margin x 490-550, and the first row y 573-660.
 LAID_OUT = Grid(
     rows=(("Particulars", "2025"), ("Revenue", "9,74,864"), ("Profit", "79,020")),
     box=(50, 400, 550, 700),
@@ -865,3 +691,51 @@ def test_elements_of_a_twinned_document_are_on_the_pages_they_print_on(
     document.body.children = [document.body.children[i] for i in body]
     found = elements_of(document, printed)
     assert [[e.text for e in page] for page in found] == pages
+
+
+def test_the_uncached_and_cached_readings_hand_docling_the_same_pdf(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = printed_pdf(
+        tmp_path / "p.pdf",
+        [(100.0, 700.0 - 20 * i, f"Revenue {i},234") for i in range(6)],
+        angle=90,
+    )
+    handed: list[object] = []
+
+    class Converter:
+        def convert(self, source: object) -> SimpleNamespace:
+            handed.append(source)
+            return SimpleNamespace(document=DoclingDocument(name="p"), pages=[])
+
+    monkeypatch.setattr(corpus, "convert", _CONVERT)  # the real one, under the module's fake
+    monkeypatch.setattr(corpus, "_converter", Converter)
+    monkeypatch.setattr(corpus, "_queue_capped", lambda: None)
+    corpus.read_elements(path)
+    corpus.parse_cached(path, "p", tmp_path / "cache")
+    assert handed == [preparse.copy_of(path)] * 2, "the page turned upright both ways"
+
+
+def test_the_uncached_reading_drops_a_twin_page_as_the_cached_one_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = mixed_pdf(tmp_path / "m.pdf")
+
+    class Converter:
+        def convert(self, source: object) -> SimpleNamespace:
+            return SimpleNamespace(document=docling([[], []]), pages=[])
+
+    monkeypatch.setattr(corpus, "convert", _CONVERT)
+    monkeypatch.setattr(corpus, "_converter", Converter)
+    assert preparse.printed_pages(path) == {2: 1}
+    assert len(corpus.read_elements(path)) == 1, "the twin is read into the page it prints on"
+
+
+def test_the_parse_fingerprint_moves_with_the_rupee_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    before = corpus.parse_fingerprint()
+    monkeypatch.setattr(preparse, "_RUPEE_FINGERPRINT", "another rupee rule")
+    try:
+        assert importlib.reload(corpus).parse_fingerprint() != before
+    finally:
+        monkeypatch.undo()
+        importlib.reload(corpus)

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import tables, upright
+from cltrplusf import preparse, tables
 from cltrplusf.chunk import Document, Inventory, by_element
 from cltrplusf.corpus import assembled, elements_of
 from cltrplusf.hits import Hit
@@ -343,7 +343,7 @@ def test_a_twins_table_pairs_at_the_page_it_prints_on(
 
     parsed = docling([[grid("On page 1")], [grid("On page 2")], [grid("On the twin of page 1")]])
     parsed.body.children = [parsed.body.children[i] for i in body]
-    monkeypatch.setattr(upright, "printed_pages", lambda p: {3: 1})
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
     document = assembled("R-FY25", elements_of(parsed, {3: 1}), source=str(report.path))
     [first] = tables.read_tables(report.path, report.parsed)
     readings = [replace(first, page=p) for p in (1, 1, 2)]  # in the order they print in

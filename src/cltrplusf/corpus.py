@@ -20,12 +20,11 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from importlib.metadata import version
-from io import BytesIO
 from pathlib import Path
 from typing import TypedDict, cast
 
 from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
-from docling.datamodel.base_models import DocumentStream, InputFormat
+from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling_core.types.doc.base import BoundingBox
@@ -37,18 +36,8 @@ from docling_core.types.doc.items.table.table import TableItem
 from docling_core.types.doc.items.table.table_data import TableData
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 from docling_core.types.doc.labels import DocItemLabel
-from pypdf import PdfWriter
-from pypdf._codecs.adobe_glyphs import adobe_glyphs
-from pypdf.generic import (
-    ArrayObject,
-    DecodedStreamObject,
-    DictionaryObject,
-    NameObject,
-    PdfObject,
-    StreamObject,
-)
 
-from cltrplusf import upright
+from cltrplusf import preparse, upright
 from cltrplusf.chunk import Document, Heading, Table
 from cltrplusf.config import (
     DOCLING_DEVICE,
@@ -58,7 +47,6 @@ from cltrplusf.config import (
     FURNITURE_MIN_PAGES,
     FURNITURE_RATIO,
     PAGE_SEPARATOR,
-    PDF_RUPEE_KEYS,
 )
 
 REPO = Path(os.environ.get("CLTRPLUSF_HOME") or Path.cwd()).resolve()  # the project holding corpus/
@@ -104,131 +92,6 @@ def _converter() -> DocumentConverter:
     )
 
 
-_BFCHAR_BLOCK = re.compile(rb"beginbfchar(.*?)endbfchar", re.DOTALL)
-_BFCHAR = re.compile(rb"(<[0-9A-Fa-f]+>\s*)<([0-9A-Fa-f]{4})>")
-_RUPEE = "\u20b9"
-
-
-def _family(font: DictionaryObject) -> str:
-    """A font's family: its name without the subset tag or the style, `ABCDEF+IndianRupee-Regular`
-    being `IndianRupee`."""
-    return str(font.get("/BaseFont", "")).lstrip("/").split("+")[-1].split("-")[0]
-
-
-def _rupee_entries(cmap: bytes, keys: str) -> bytes:
-    """A ToUnicode map with every single-character entry reading as one of `keys` read as ₹."""
-
-    def entry(match: re.Match[bytes]) -> bytes:
-        read = chr(int(match.group(2), 16))
-        return match.group(1) + (b"<20B9>" if read in keys else b"<" + match.group(2) + b">")
-
-    return _BFCHAR_BLOCK.sub(lambda block: _BFCHAR.sub(entry, block.group(0)), cmap)
-
-
-def _simple_font_map(font: DictionaryObject, keys: str) -> bytes | None:
-    """A ToUnicode map for a one-byte WinAnsi font, each code read as its encoding reads it and the
-    codes for `keys` as ₹; None for any other encoding."""
-    encoding = font.get("/Encoding")
-    encoding = encoding.get_object() if encoding is not None else None
-    differences: list[object] = []
-    if isinstance(encoding, DictionaryObject):
-        differences = list(cast(ArrayObject, encoding.get("/Differences", ArrayObject())))
-        encoding = encoding.get("/BaseEncoding")
-    if encoding != "/WinAnsiEncoding":
-        return None
-    read: dict[int, str] = {}
-    for code in range(0x20, 0x100):
-        try:
-            read[code] = bytes([code]).decode("cp1252")
-        except UnicodeDecodeError:
-            continue
-    code = 0
-    for item in differences:
-        if isinstance(item, int):
-            code = item
-            continue
-        glyph = adobe_glyphs.get(str(item))
-        if glyph is None:
-            read.pop(code, None)
-        else:
-            read[code] = glyph
-        code += 1
-    entries = [
-        f"<{code:02X}> <{ord(_RUPEE if text in keys else text):04X}>"
-        for code, text in sorted(read.items())
-        if len(text) == 1
-    ]
-    blocks = (entries[i : i + 100] for i in range(0, len(entries), 100))
-    return (
-        "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n"
-        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n"
-        "/CMapName /Adobe-Identity-UCS def /CMapType 2 def\n"
-        "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n"
-        + "".join(
-            f"{len(block)} beginbfchar\n" + "\n".join(block) + "\nendbfchar\n" for block in blocks
-        )
-        + "endcmap CMapName currentdict /CMap defineresource pop end end\n"
-    ).encode()
-
-
-def _fonts_of(resources: PdfObject | None, seen: set[int]) -> list[DictionaryObject]:
-    """Every font a page's resources reach, through the form XObjects it draws too; `seen` holds
-    the forms already walked, so a form that draws itself ends."""
-    if resources is None:
-        return []
-    held = cast(DictionaryObject, resources.get_object())
-    found: list[DictionaryObject] = []
-    fonts = held.get("/Font")
-    for ref in (
-        cast(DictionaryObject, fonts.get_object()) if fonts else DictionaryObject()
-    ).values():
-        found.append(cast(DictionaryObject, ref.get_object()))
-    forms = held.get("/XObject")
-    for ref in (
-        cast(DictionaryObject, forms.get_object()) if forms else DictionaryObject()
-    ).values():
-        form = ref.get_object()
-        if (
-            isinstance(form, StreamObject)
-            and form.get("/Subtype") == "/Form"
-            and id(form) not in seen
-        ):
-            seen.add(id(form))
-            found += _fonts_of(form.get("/Resources"), seen)
-    return found
-
-
-def rupees_decoded(path: Path) -> Path | DocumentStream:
-    """The PDF in memory with the keys `PDF_RUPEE_KEYS` names read as ₹ in their fonts, those its
-    form XObjects draw with included; the path itself if no font needed it."""
-    writer = PdfWriter(clone_from=path)
-    changed = False
-    seen: set[int] = set()
-    for page in writer.pages:
-        for font in _fonts_of(page.get("/Resources"), seen):
-            keys = PDF_RUPEE_KEYS.get(_family(font))
-            if keys is None:
-                continue
-            if "/ToUnicode" in font:
-                stream = cast(StreamObject, font["/ToUnicode"].get_object())
-                before = stream.get_data()
-                after = _rupee_entries(before, keys)
-                if after != before:
-                    stream.set_data(after)
-                    changed = True
-            elif (cmap := _simple_font_map(font, keys)) is not None:
-                stream = DecodedStreamObject()
-                stream.set_data(cmap)
-                font[NameObject("/ToUnicode")] = writer._add_object(stream)  # no public way in
-                changed = True
-    if not changed:
-        return path
-    out = BytesIO()
-    writer.write(out)
-    out.seek(0)
-    return DocumentStream(name=path.name, stream=out)
-
-
 Line = tuple[str, BoundingBox]  # a printed line and its box, origin bottom-left
 
 
@@ -254,17 +117,6 @@ def _stray_caption(table: TableItem, height: float, lines: Sequence[Line]) -> li
     return sorted(found, key=lambda found_line: (-found_line[1].t, found_line[1].l))
 
 
-def _captions(table: TableItem, document: DoclingDocument) -> list[str]:
-    """A table's caption lines, in order."""
-    return [
-        line
-        for ref in table.captions
-        if isinstance(caption := ref.resolve(document), TextItem)
-        for line in caption.text.split("\n")
-        if line.strip()
-    ]
-
-
 def captions_restored(
     document: DoclingDocument, lines: Mapping[int, Sequence[Line]]
 ) -> DoclingDocument:
@@ -276,7 +128,7 @@ def captions_restored(
     for table in tables:
         number = table.prov[0].page_no
         height = document.pages[number].size.height
-        known = set(_captions(table, document))
+        known = set(_notes(table.captions, document))
         caption = [
             (text, box)
             for text, box in _stray_caption(table, height, lines.get(number, ()))
@@ -296,9 +148,9 @@ def captions_restored(
 
 
 def convert(path: Path) -> DoclingDocument:
-    """A PDF as Docling reads it, ₹ and dropped captions restored. The only function here that
-    touches the parser."""
-    result = _converter().convert(rupees_decoded(path))
+    """The PDF at `path` as Docling reads it (`preparse.docling_input`), dropped captions restored.
+    The only function here that touches the parser."""
+    result = _converter().convert(preparse.docling_input(path))
     lines = {
         page.page_no: [
             (cell.text, cell.rect.to_bounding_box().to_bottom_left_origin(page.size.height))
@@ -362,7 +214,7 @@ def elements_of(
     included, running page headers kept apart as `running`, a table printed one row a line between
     its caption lines (counted as header rows) and its footnotes, its filled cells joined by
     spaces. A page with nothing on it comes back with no elements, not missing (invariant 19).
-    A page `printed` maps to another (a twin, `upright.printed_pages`) has its elements on that
+    A page `printed` maps to another (a twin, `preparse.printed_pages`) has its elements on that
     page and is itself left out.
     """
     printed = printed or {}
@@ -403,8 +255,9 @@ def elements_of(
 
 
 def read_elements(path: Path) -> list[list[Element]]:
-    """Every page of a PDF as its elements, as Docling lays them out."""
-    return elements_of(convert(path))
+    """Every page of a PDF as its elements, as Docling lays them out, read as the cache reads it
+    (`parse_cached`) but never kept."""
+    return elements_of(upright.levelled(convert(path), path), preparse.printed_pages(path))
 
 
 def read_pages(path: Path) -> list[str]:
@@ -569,20 +422,9 @@ _PARSE_FINGERPRINT = hashlib.sha256(
     (
         "".join(
             inspect.getsource(function)
-            for function in (
-                _converter,
-                _family,
-                _rupee_entries,
-                _simple_font_map,
-                _fonts_of,
-                rupees_decoded,
-                _stray_caption,
-                _captions,
-                captions_restored,
-                convert,
-            )
+            for function in (_converter, _stray_caption, _notes, captions_restored, convert)
         )
-        + f"docling {version('docling')}|{DOCLING_OCR}|{sorted(PDF_RUPEE_KEYS.items())}"
+        + f"docling {version('docling')}|{DOCLING_OCR}|{preparse.rupee_fingerprint()}"
     ).encode()
 ).hexdigest()[:12]
 
@@ -623,8 +465,8 @@ def ingest_fingerprint() -> str:
 
 def parse_file(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Path:
     """Where Docling's own reading of this PDF is kept, keyed by its bytes, the pages turned
-    upright (`upright.key`) and the parse alone."""
-    return cache_dir / f"{doc_id}.{upright.key(path)}-{_PARSE_FINGERPRINT}.docling"
+    upright (`preparse.key`) and the parse alone."""
+    return cache_dir / f"{doc_id}.{preparse.key(path)}-{_PARSE_FINGERPRINT}.docling"
 
 
 def _queue_capped() -> None:
@@ -646,7 +488,7 @@ def parse_cached(path: Path, doc_id: str, cache_dir: Path = CACHE_DIR) -> Doclin
         except ValueError:
             kept.unlink(missing_ok=True)
     _queue_capped()
-    document = convert(upright.upright(path))
+    document = convert(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{doc_id}.*.docling"):
         stale.unlink(missing_ok=True)
@@ -757,7 +599,7 @@ def load_pdf_cached(path: Path, doc_id: str | None = None, cache_dir: Path = CAC
             cached.unlink(missing_ok=True)
 
     parsed = parse_cached(path, name, cache_dir)
-    document = assembled(name, elements_of(parsed, upright.printed_pages(path)), source=str(path))
+    document = assembled(name, elements_of(parsed, preparse.printed_pages(path)), source=str(path))
     cache_dir.mkdir(parents=True, exist_ok=True)
     for stale in cache_dir.glob(f"{name}-*.json"):
         stale.unlink(missing_ok=True)

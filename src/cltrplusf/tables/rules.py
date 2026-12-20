@@ -13,8 +13,8 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
 from cltrplusf.config import TABLE_FILL_MIN, TABLE_RULE_JOIN, TABLE_RULE_MIN, TABLE_RULE_THICK
-from cltrplusf.filed import _opened
 from cltrplusf.geometry import displayer
+from cltrplusf.preparse import opened
 from cltrplusf.tables.model import Box, Rule
 
 
@@ -124,9 +124,9 @@ def _shapes(page: pdfium.PdfPage) -> Iterator[tuple[Box, bool]]:
 
 
 def read_rules(path: Path, pages: Sequence[int]) -> dict[int, tuple[Rule, ...]]:
-    """Every rule drawn on these 1-based pages, as displayed (`filed._opened`: sideways pages
+    """Every rule drawn on these 1-based pages, as displayed (`preparse.opened`: sideways pages
     upright, as Docling read them)."""
-    pdf = _opened(path)
+    pdf = opened(path)
     try:
         return {p: joined(e for box, _ in _shapes(pdf[p - 1]) for e in edges(box)) for p in pages}
     finally:
@@ -136,7 +136,7 @@ def read_rules(path: Path, pages: Sequence[int]) -> dict[int, tuple[Rule, ...]]:
 def read_fills(path: Path, pages: Sequence[int]) -> dict[int, tuple[Box, ...]]:
     """Every shaded area of these 1-based pages, as displayed: a filled shape in a colour other
     than white, wider and taller than `TABLE_FILL_MIN` (thinner ones are rules)."""
-    pdf = _opened(path)
+    pdf = opened(path)
     try:
         return {
             p: tuple(
