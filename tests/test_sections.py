@@ -360,3 +360,15 @@ def test_a_twins_table_pairs_at_the_page_it_prints_on(
     pairs, skipped = paired(document, parsed, readings, printed={3: 1})
     assert skipped == 0
     assert [table.rows[0][0] for table, _ in pairs] == [*order, "On page 2"]
+
+
+def test_a_table_read_as_nothing_does_not_hold_back_the_next(report: Report) -> None:
+    sales = (("Sales", "2025", "2024"), ("Revenue", "10", "9"))
+    first = Grid(rows=sales, header_rows=1, box=(50, 580, 300, 712))
+    second = Grid(rows=(*sales, ("Total", "10", "9")), header_rows=1, box=(50, 580, 300, 712))
+    parsed = docling([[first], [second]])
+    document = assembled("R-FY25", elements_of(parsed), source=str(report.path))
+    [reading] = tables.read_tables(report.path, report.parsed)
+    pairs, skipped = paired(document, parsed, [None, reading], printed={})
+    assert skipped == 1, "the first, read as nothing"
+    assert [table.rows[-1][0] for table, _ in pairs] == ["Total"], "the second, by its own item"

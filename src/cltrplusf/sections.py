@@ -14,7 +14,7 @@ from docling_core.types.doc.document import DoclingDocument
 from cltrplusf import corpus, preparse, tables
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
-from cltrplusf.corpus import cached_reading, table_rows
+from cltrplusf.corpus import cached_reading
 from cltrplusf.embed import Embedder
 from cltrplusf.keys import column_headers, keyed_search, table_context, years_in
 from cltrplusf.rank import Ranker, Scope
@@ -99,17 +99,13 @@ def paired(
     a box holding no word."""
     items = corpus.tables_of(parsed, printed)
     out: list[tuple[Table, tables.Table]] = []
-    skipped, k = 0, 0
-    for table in document.tables:
-        j = k
-        while j < len(items) and corpus._slice_of(table.rows, table_rows(items[j].data)) is None:
-            j += 1
-        reading = read[j] if j < len(items) else None
+    skipped = 0
+    for table, match in zip(document.tables, corpus.matched(document.tables, items), strict=True):
+        reading = read[match[0]] if match is not None else None
         if reading is None:
             skipped += 1
             continue
         out.append((table, reading))
-        k = j + 1
     return out, skipped
 
 
