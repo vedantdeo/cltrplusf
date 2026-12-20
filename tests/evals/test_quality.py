@@ -223,10 +223,22 @@ def test_a_word_printed_twice_must_be_kept_twice() -> None:
             0,
             id="words the grid adds are no loss",
         ),
+        pytest.param(
+            [("Particulars", "2025"), ("Other income", "(1,324)"), ("Total", "5")],
+            0,
+            id="the unit's line kept as the table's unit",
+        ),
     ],
 )
 def test_grid_lost(grid: list[tuple[str, ...]], lost: int) -> None:
-    assert grid_lost(_table(_PRINTED, []), grid) == lost, grid
+    table = _table([["(₹", "crore)"], *_PRINTED], [])
+    table.unit = "(₹ crore)"
+    assert grid_lost(table, grid) == lost, grid
+
+
+def test_a_unit_never_read_is_lost() -> None:
+    grid = [("Particulars", "2025"), ("Other income", "(1,324)"), ("Total", "5")]
+    assert grid_lost(_table([["(₹", "crore)"], *_PRINTED], []), grid) == 2
 
 
 @pytest.mark.parametrize(

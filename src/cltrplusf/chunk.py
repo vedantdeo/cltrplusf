@@ -48,14 +48,15 @@ def squeeze(text: str) -> str:
 @dataclass(frozen=True)
 class Table:
     """A table the parser found: the span of `Document.text` it was printed as, its cells row by
-    row, an empty cell as '', how many of its leading rows are column headers, and which rows open
-    a section of it."""
+    row, an empty cell as '', how many of its leading rows are column headers, which rows open
+    a section of it, and the unit its figures are stated in ("(₹ in crore)"), "" when not read."""
 
     start: int
     end: int
     rows: tuple[tuple[str, ...], ...]
     header_rows: int = 0
     sections: tuple[int, ...] = ()
+    unit: str = ""
 
 
 @dataclass(frozen=True)
@@ -524,14 +525,14 @@ def table_label(
     doc: Document, table: Table, section: str | None, before: str, page: str = ""
 ) -> str:
     """The line that opens every chunk of a table: its report and page, its section, the basis
-    its section or rows name or, failing them, its page's running header, the scale stated in its
-    own top rows, its section or, failing both, anywhere on its page (a page's scale line can come
-    after the table in reading order), with the multiplier it names, and its column headings'
-    years."""
+    its section or rows name or, failing them, its page's running header, its unit as read or the
+    scale stated in its own top rows, its section or, failing both, anywhere on its page (a page's
+    scale line can come after the table in reading order), with the multiplier it names, and its
+    column headings' years."""
     top = "\n".join(
         " ".join(c for c in row if c) for row in table.rows[: max(table.header_rows, 2)]
     )
-    scale = scale_of(top) or scale_of(before) or scale_of(page)
+    scale = table.unit or scale_of(top) or scale_of(before) or scale_of(page)
     basis = _basis_of(f"{section or ''}\n{before}\n{top}") or _basis_of(
         _running_of(doc, table.start)
     )

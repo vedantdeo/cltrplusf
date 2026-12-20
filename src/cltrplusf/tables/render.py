@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 
+from cltrplusf.chunk import scale_of
 from cltrplusf.config import TABLE_PHRASE_GAP, TABLE_RULE_JOIN
 from cltrplusf.tables.columns import place, segments
 from cltrplusf.tables.model import Grid, GridCell, Piece, Row, Rule, Table
@@ -71,7 +72,7 @@ def _clusters(pieces: Sequence[Piece], gap: float) -> list[list[Piece]]:
 
 def _bands(table: Table, head_segments: Sequence[Rule]) -> list[list[int]]:
     """The header's lines grouped into drawn rows: split at each horizontal rule, and each top or
-    foot of a vertical segment, between them."""
+    foot of a vertical segment, between them; the table's unit line (`_unit_line`) in none."""
     head = table.lines[: table.header_lines]
     top = min(p.box[1] for line in head for p in line)
     bottom = max(p.box[3] for line in head for p in line)
@@ -80,7 +81,10 @@ def _bands(table: Table, head_segments: Sequence[Rule]) -> list[list[int]]:
         | {y for s in head_segments for y in (s.start, s.end) if top < y < bottom}
     )
     out: dict[int, list[int]] = {}
+    unit = _unit_line(table)
     for i, line in enumerate(head):
+        if i == unit:
+            continue
         middle = (min(p.box[1] for p in line) + max(p.box[3] for p in line)) / 2
         out.setdefault(sum(y < middle for y in ys), []).append(i)
     return [out[k] for k in sorted(out)]
@@ -159,6 +163,17 @@ def _drawn_head(table: Table, width: int) -> tuple[Rows, list[list[int]]] | None
     return tuple(rows), ids
 
 
+def _unit_line(table: Table) -> int | None:
+    """The header line left out as the table's unit (`Table.unit`): its one line stating a unit,
+    when that line is the unit as read and nothing else. Units on several lines are the columns'."""
+    head = table.lines[: table.header_lines]
+    stating = [i for i, line in enumerate(head) if scale_of(" ".join(p.text for p in line))]
+    if len(stating) != 1:
+        return None
+    i = stating[0]
+    return i if " ".join(p.text for p in head[i]).strip() == table.unit else None
+
+
 def _drawn_cells(rows: Rows, ids: Sequence[Sequence[int]]) -> list[GridCell]:
     """Drawn header rows as cells: positions of one numbered cell side by side as one span."""
     cells: list[GridCell] = []
@@ -201,9 +216,10 @@ def _title(row: Row) -> bool:
 
 
 def grid_rows(table: Table) -> tuple[Rows, Rows]:
-    """The table's header rows, and its body rows with each block's header lines where they print;
-    a body row holds its label in column 0 and each cell in its own column. Columns past the
-    printed ones hold previous years folded from brackets (`prior.fold`), headed a year back."""
+    """The table's header rows, less its unit line (`_unit_line`), and its body rows with each
+    block's header lines where they print; a body row holds its label in column 0 and each cell in
+    its own column. Columns past the printed ones hold previous years folded from brackets
+    (`prior.fold`), headed a year back."""
     columns = place(table.lines, table.columns)
     width = 1 + max((c for line in columns for c in line), default=0)
     total = max([width] + [1 + max(r.cells, default=0) for r in table.rows])
@@ -224,7 +240,12 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
         )
 
     drawn = _drawn_head(table, width)
-    head = _year_back(drawn[0] if drawn is not None else rows(0, table.header_lines), width, total)
+    if drawn is not None:
+        printed = drawn[0]
+    else:
+        unit = _unit_line(table)
+        printed = tuple(r for i, r in enumerate(rows(0, table.header_lines)) if i != unit)
+    head = _year_back(printed, width, total)
     placed_rows: list[tuple[int, tuple[str, ...]]] = []
     for start, end in table.blocks[1:]:
         lines = rows(start, end)

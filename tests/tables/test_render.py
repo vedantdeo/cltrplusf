@@ -10,7 +10,7 @@ import pytest
 from cltrplusf.pages import read_words
 from cltrplusf.tables import read_table
 from cltrplusf.tables.model import Cell, Piece, Row, Rule, Table
-from cltrplusf.tables.render import _drawn_head, as_cells, grid
+from cltrplusf.tables.render import _drawn_head, as_cells, grid, grid_rows
 from cltrplusf.testing import printed_pdf
 
 
@@ -146,3 +146,98 @@ def test_drawn_head_drops_no_word(
     words = Counter(w for row in rows for text in row for w in text.split())
     assert words == Counter(w for p in head for w in p.text.split()), rows
     assert rows[0] == expected, rows
+
+
+_UNIT = [
+    Piece("(Rs", (250, 88, 265, 96)),
+    Piece("in", (267, 88, 275, 96)),
+    Piece("crore)", (277, 88, 300, 96)),
+]
+_HEAD = [
+    Piece("Particulars", (50, 100, 95, 108)),
+    Piece("2025", (180, 100, 200, 108)),
+    Piece("2024", (280, 100, 300, 108)),
+]
+
+
+@pytest.mark.parametrize(
+    ("lines", "unit", "drawn_at", "expected"),
+    [
+        pytest.param(
+            [_UNIT, _HEAD],
+            "(Rs in crore)",
+            [],
+            [("Particulars", "2025", "2024")],
+            id="a line stating only the unit is no header row",
+        ),
+        pytest.param(
+            [_UNIT, _HEAD],
+            "",
+            [],
+            [("", "", "(Rs in crore)"), ("Particulars", "2025", "2024")],
+            id="with no unit read, the line stays a row",
+        ),
+        pytest.param(
+            [
+                [
+                    *(
+                        Piece(p.text, (p.box[0] - 100, p.box[1], p.box[2] - 100, p.box[3]))
+                        for p in _UNIT
+                    ),
+                    *_UNIT,
+                ],
+                _HEAD,
+            ],
+            "(Rs in crore)",
+            [],
+            [("", "(Rs in crore)", "(Rs in crore)"), ("Particulars", "2025", "2024")],
+            id="a unit printed over each column stays the columns'",
+        ),
+        pytest.param(
+            [[*_UNIT[:2], Piece("crore)*", (277, 88, 303, 96))], _HEAD],
+            "(Rs in crore)",
+            [],
+            [("", "", "(Rs in crore)*"), ("Particulars", "2025", "2024")],
+            id="a unit line printing more than the unit stays",
+        ),
+        pytest.param(
+            [
+                [
+                    Piece(p.text, (p.box[0] - 100, p.box[1] - 12, p.box[2] - 100, p.box[3] - 12))
+                    for p in _UNIT
+                ],
+                _UNIT,
+                _HEAD,
+            ],
+            "(Rs in crore)",
+            [],
+            [("", "(Rs in crore)", ""), ("", "", "(Rs in crore)"), ("Particulars", "2025", "2024")],
+            id="units on two lines are the columns'",
+        ),
+        pytest.param(
+            [_UNIT, _HEAD],
+            "(Rs in crore)",
+            [120, 225],
+            [("Particulars", "2025", "2024")],
+            id="a drawn header leaves the unit's band out too",
+        ),
+    ],
+)
+def test_the_unit_is_the_table_s_not_a_header_row(
+    lines: list[list[Piece]], unit: str, drawn_at: list[float], expected: list[tuple[str, ...]]
+) -> None:
+    table = Table(
+        page=1,
+        box=(45, 85, 305, 130),
+        lines=[*lines, _BODY],
+        header_lines=len(lines),
+        label_right=100,
+        rows=[],
+        root=Row("", {}, {}, 0, False, []),
+        columns=[(50, 100), (150, 200), (250, 300)],
+        rules=tuple(Rule(False, x, 86, 130) for x in drawn_at),
+        unit=unit,
+    )
+    head, _ = grid_rows(table)
+    assert list(head) == expected, head
+    assert grid(table).header == len(expected)

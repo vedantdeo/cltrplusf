@@ -183,7 +183,9 @@ Out for now (24, Vedant, 2026-11-28: English tables first): every PDF is checked
 pages before it joins the data (CANBK 484/621 and BANKINDIA 192/373 dropped; SBIN's 2/593 kept).
 Long term (31): government-owned companies publish Hindi beside English and Devanagari extracts
 garbled (vowel signs on lines of their own); detect the language per page, then repair or read the
-English twin.
+English twin. Gold has no bilingual tables yet (Vedant, 2026-12-20: English first): when this
+starts, add a bilingual group to gold (CANBK, BANKINDIA; re-download and parse them), scored on
+its own, outside the 0.95 exit.
 
 ## aigent's side: the cross-check and retrieval
 
