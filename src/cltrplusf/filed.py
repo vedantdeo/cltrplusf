@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 from docling_core.types.doc.document import DoclingDocument
 
@@ -23,25 +23,17 @@ from cltrplusf.corpus import (
     assembled,
     document_from_json,
     elements_of,
+    matched,
     parse_cached,
     table_rows,
     tables_of,
     write_cached,
 )
-
-if TYPE_CHECKING:
-    from cltrplusf.tables.lines import Glyph
-    from cltrplusf.tables.model import Box, Rule
+from cltrplusf.tables.lines import Glyph, read_glyphs, read_words
+from cltrplusf.tables.read import Sources, reading_fingerprint, with_tables
+from cltrplusf.tables.rules import read_fills, read_rules
 
 Rows = tuple[tuple[str, ...], ...]
-
-
-def _slice_of(rows: Rows, body: Rows) -> int | None:
-    """Where `body` sits inside a rendered table's rows, after its caption lines; None if not."""
-    for start in range(len(rows) - len(body) + 1):
-        if rows[start : start + len(body)] == body:
-            return start
-    return None
 
 
 def with_line_rows(
@@ -57,15 +49,11 @@ def with_line_rows(
     matches none of Docling's."""
     items = tables_of(parsed, printed)
     tables: list[Table] = []
-    k = 0
-    for table in document.tables:
-        while k < len(items) and _slice_of(table.rows, table_rows(items[k].data)) is None:
-            k += 1
-        if k == len(items):
+    for table, match in zip(document.tables, matched(document.tables, items), strict=True):
+        if match is None:
             raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
-        item, k = items[k], k + 1
+        item, start = items[match[0]], match[1]
         body = table_rows(item.data)
-        start = _slice_of(table.rows, body) or 0
         page_no = item.prov[0].page_no
         shape = line_rows.layout(item, body, parsed.pages[page_no].size.height)
         rebuilt = (
@@ -86,91 +74,6 @@ def with_line_rows(
             )
         )
     return replace(document, tables=tuple(tables))
-
-
-def with_tables(
-    document: Document,
-    parsed: DoclingDocument,
-    words: Mapping[int, Sequence[geometry.Word]],
-    glyphs: Mapping[int, Sequence[Glyph]],
-    rules: Mapping[int, Sequence[Rule]] | None = None,
-    fills: Mapping[int, Sequence[Box]] | None = None,
-    *,
-    printed: Mapping[int, int],
-) -> Document:
-    """A rendered PDF with each table re-rowed from the words, glyphs, drawn lines and shaded areas
-    of its page by `tables.read_table`, previous years in brackets where the document says so: its
-    header lines, then its body rows in print order; its captions and footnotes kept, and a table
-    split across pages or holding no word left as Docling read it.
-    ValueError when a rendered table matches none of Docling's. Not yet what `load_lines_cached`
-    reads by."""
-    from cltrplusf.tables import read, render  # tables reads its words through this module
-    from cltrplusf.tables.prior import states_prior_in_brackets
-
-    prior = states_prior_in_brackets(parsed)
-    items = tables_of(parsed, printed)
-    tables: list[Table] = []
-    k = 0
-    for table in document.tables:
-        while k < len(items) and _slice_of(table.rows, table_rows(items[k].data)) is None:
-            k += 1
-        if k == len(items):
-            raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
-        item, k = items[k], k + 1
-        if len(item.prov) != 1:
-            tables.append(table)
-            continue
-        body = table_rows(item.data)
-        start = _slice_of(table.rows, body) or 0
-        page_no = item.prov[0].page_no
-        height = parsed.pages[page_no].size.height
-        cells = read.cells_of(item, height)
-        box = geometry.box_of(parsed, item)
-        found = read.read_table(
-            page_no,
-            box,
-            cells,
-            words.get(page_no, ()),
-            glyphs.get(page_no, ()),
-            prior,
-            (rules or {}).get(page_no, ()),
-            (fills or {}).get(page_no, ()),
-        )
-        if found is None:
-            tables.append(table)
-            continue
-        head, rebuilt = render.grid_rows(found)
-        kept = start + len(head)
-        tables.append(
-            replace(
-                table,
-                rows=table.rows[:start] + head + rebuilt + table.rows[start + len(body) :],
-                header_rows=kept,
-                sections=tuple(s for s in table.sections if s < kept),
-            )
-        )
-    return replace(document, tables=tuple(tables))
-
-
-def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[geometry.Word]]:
-    """The words of these 1-based pages of a PDF, placed on each page as displayed, boxes rounded
-    to a hundredth of a point."""
-    pdf = preparse.opened(path)
-    try:
-        out: dict[int, list[geometry.Word]] = {}
-        for page_no in pages:
-            page = pdf[page_no - 1]
-            left, bottom, right, top = geometry.crop_box(page)
-            placed = geometry.on_display(
-                geometry.page_words(page), page.get_rotation(), right - left, top - bottom
-            )
-            out[page_no] = [
-                (text, (round(a, 2), round(b, 2), round(c, 2), round(d, 2)), spaced)
-                for text, (a, b, c, d), spaced in placed
-            ]
-        return out
-    finally:
-        pdf.close()
 
 
 # Everything that decides a filed PDF's words: rarely changed, so kept below the re-rowing.
@@ -199,7 +102,10 @@ _WORDS_FINGERPRINT = hashlib.sha256(
 _LINES_FINGERPRINT = hashlib.sha256(
     (
         inspect.getsource(line_rows)
-        + "".join(inspect.getsource(f) for f in (_slice_of, with_line_rows, printed))
+        + "".join(
+            inspect.getsource(f)
+            for f in (corpus._slice_of, corpus.matched, with_line_rows, printed)
+        )
         + f"|{VERIFY_LINE_GAP}|{VERIFY_BAND_MIN_SHARE}|{VERIFY_WRAP_GAP}"
         + f"|{_WORDS_FINGERPRINT}|{corpus.ingest_fingerprint()}"
     ).encode()
@@ -262,7 +168,7 @@ def load_lines_cached(
     words: Callable[[Path, str, DoclingDocument, Path], dict[int, list[geometry.Word]]] = (
         load_words_cached
     ),
-    glyphs: Callable[[Path, Sequence[int]], Mapping[int, Sequence[Glyph]]] | None = None,
+    glyphs: Callable[[Path, Sequence[int]], Mapping[int, Sequence[Glyph]]] = read_glyphs,
 ) -> Document:
     """A filed PDF as the cross-check reads it: rendered from Docling's cached reading, its tables
     re-rowed from its cached words by `FILED_READER` (`with_line_rows`, or `with_tables` with its
@@ -281,20 +187,11 @@ def load_lines_cached(
     if _reader() == "lines":
         rebuilt = with_line_rows(document, reading, found, printed=twinned)
     else:
-        if glyphs is None:
-            from cltrplusf.tables.lines import read_glyphs as glyphs
-        from cltrplusf.tables.rules import read_fills, read_rules
-
         pages = sorted({item.prov[0].page_no for item in tables_of(reading)})
-        rebuilt = with_tables(
-            document,
-            reading,
-            found,
-            glyphs(path, pages),
-            read_rules(path, pages),
-            read_fills(path, pages),
-            printed=twinned,
+        drawn = Sources(
+            found, glyphs(path, pages), read_rules(path, pages), read_fills(path, pages)
         )
+        rebuilt = with_tables(document, reading, drawn, printed=twinned)
     for stale in cache_dir.glob(f"{doc_id}-{_reader()}-*.json"):
         stale.unlink(missing_ok=True)
     write_cached(kept, rebuilt)
@@ -308,10 +205,7 @@ def words_fingerprint() -> str:
 
 def lines_fingerprint() -> str:
     """The hash of everything that decides how a filed PDF's tables are re-rowed by
-    `FILED_READER`: for `tables`, its reading fingerprint and `with_tables` too."""
+    `FILED_READER`: for `tables`, its reading fingerprint too."""
     if _reader() == "lines":
         return _LINES_FINGERPRINT
-    from cltrplusf.tables.read import reading_fingerprint  # tables imports this module
-
-    mine = inspect.getsource(with_tables) + reading_fingerprint()
-    return hashlib.sha256(f"{_LINES_FINGERPRINT}|{mine}".encode()).hexdigest()[:12]
+    return hashlib.sha256(f"{_LINES_FINGERPRINT}|{reading_fingerprint()}".encode()).hexdigest()[:12]

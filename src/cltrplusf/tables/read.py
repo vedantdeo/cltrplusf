@@ -5,19 +5,22 @@ from __future__ import annotations
 import hashlib
 import inspect
 import sys
-from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NamedTuple
 
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table import TableItem
 
-from cltrplusf import corpus, filed, geometry, preparse, printed
+from cltrplusf import corpus, geometry, preparse, printed
+from cltrplusf.chunk import Document
+from cltrplusf.chunk import Table as DocumentTable
 from cltrplusf.config import TABLE_TEXT_SHARE
+from cltrplusf.tables import render
 from cltrplusf.tables.columns import detect, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
-from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs
+from cltrplusf.tables.lines import Glyph, lines_in, read_glyphs, read_words
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
@@ -275,7 +278,7 @@ def reading_fingerprint() -> str:
     """The hash of everything that decides a reading and how it is printed and scored: every
     `tables` module, the geometry and printed figures beneath, and every `TABLE_` setting."""
     from cltrplusf import config
-    from cltrplusf.tables import (
+    from cltrplusf.tables import (  # module names its own functions shadow
         bands,
         columns,
         header,
@@ -313,6 +316,45 @@ def cells_of(item: TableItem, height: float) -> list[Cell]:
     ]
 
 
+@dataclass(frozen=True)
+class Sources:
+    """What the pages of a PDF give `read_table`, by 1-based page: words, glyphs, drawn lines and
+    shaded areas."""
+
+    words: Mapping[int, Sequence[geometry.Word]]
+    glyphs: Mapping[int, Sequence[Glyph]]
+    rules: Mapping[int, Sequence[Rule]] = field(default_factory=dict[int, Sequence[Rule]])
+    fills: Mapping[int, Sequence[Box]] = field(default_factory=dict[int, Sequence[Box]])
+
+
+def sources(path: Path, pages: Sequence[int]) -> Sources:
+    """The words, glyphs, drawn lines and shaded areas of these pages of a PDF."""
+    return Sources(
+        read_words(path, pages),
+        read_glyphs(path, pages),
+        read_rules(path, pages),
+        read_fills(path, pages),
+    )
+
+
+def read_item(
+    parsed: DoclingDocument, item: TableItem, found: Sources, prior: bool
+) -> Table | None:
+    """One Docling table read from what the page Docling read it on prints (`found`), previous
+    years in brackets when `prior`; None when its box holds no word."""
+    page = item.prov[0].page_no
+    return read_table(
+        page,
+        geometry.box_of(parsed, item),
+        cells_of(item, parsed.pages[page].size.height),
+        found.words.get(page, ()),
+        found.glyphs.get(page, ()),
+        prior,
+        found.rules.get(page, ()),
+        found.fills.get(page, ()),
+    )
+
+
 def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     """Each table Docling found in a PDF, in the order of the pages they print on
     (`corpus.tables_of`), read from the words of the page Docling read it on and reported on
@@ -321,31 +363,51 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     prior = states_prior_in_brackets(parsed)
     printed = preparse.printed_pages(path)
     items = corpus.tables_of(parsed, printed)
-    pages = sorted({item.prov[0].page_no for item in items})
-    words = filed.read_words(path, pages)
-    glyphs = read_glyphs(path, pages)
-    drawn = read_rules(path, pages)
-    shaded = read_fills(path, pages)
+    found = sources(path, sorted({item.prov[0].page_no for item in items}))
     out: list[Table | None] = []
     for item in items:
-        page = item.prov[0].page_no
-        height = parsed.pages[page].size.height
-        box = geometry.box_of(parsed, item)
-        cells = cells_of(item, height)
-        found = read_table(
-            page,
-            box,
-            cells,
-            words.get(page, []),
-            glyphs.get(page, []),
-            prior,
-            drawn.get(page, ()),
-            shaded.get(page, ()),
-        )
-        if found is not None:
-            found.page = printed.get(page, page)
-        out.append(found)
+        table = read_item(parsed, item, found, prior)
+        if table is not None:
+            page = item.prov[0].page_no
+            table.page = printed.get(page, page)
+        out.append(table)
     return out
+
+
+def with_tables(
+    document: Document, parsed: DoclingDocument, found: Sources, *, printed: Mapping[int, int]
+) -> Document:
+    """A rendered PDF with each table re-rowed by `read_item` from what its page prints (`found`),
+    previous years in brackets where the document says so: its header lines, then its body rows in
+    print order; its captions and footnotes kept, and a table split across pages or holding no word
+    left as Docling read it. `printed` is its PDF's twins. ValueError when a rendered table matches
+    none of Docling's. Not yet what `filed.load_lines_cached` reads by."""
+    prior = states_prior_in_brackets(parsed)
+    items = corpus.tables_of(parsed, printed)
+    tables: list[DocumentTable] = []
+    for table, match in zip(document.tables, corpus.matched(document.tables, items), strict=True):
+        if match is None:
+            raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
+        item, start = items[match[0]], match[1]
+        if len(item.prov) != 1:
+            tables.append(table)
+            continue
+        body = corpus.table_rows(item.data)
+        read = read_item(parsed, item, found, prior)
+        if read is None:
+            tables.append(table)
+            continue
+        head, rebuilt = render.grid_rows(read)
+        kept = start + len(head)
+        tables.append(
+            replace(
+                table,
+                rows=table.rows[:start] + head + rebuilt + table.rows[start + len(body) :],
+                header_rows=kept,
+                sections=tuple(s for s in table.sections if s < kept),
+            )
+        )
+    return replace(document, tables=tuple(tables))
 
 
 def read_tables(path: Path, parsed: DoclingDocument) -> list[Table]:

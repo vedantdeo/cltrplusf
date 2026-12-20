@@ -15,9 +15,10 @@ import table_eval as te
 from PIL import Image, ImageDraw, ImageFont
 from samples import Inputs
 
-from cltrplusf import filed, preparse
+from cltrplusf import preparse
 from cltrplusf.tables.columns import segments
 from cltrplusf.tables.header import gutter_floor, section_row
+from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Extent, Rule, Table
 
 SCALE = 3  # pixels per point
@@ -41,7 +42,7 @@ def read_on(inputs: Inputs, pdf_path: Path) -> int:
     page = inputs.key[1]
     twins = [t for t, p in preparse.printed_pages(pdf_path).items() if p == page]
     for candidate in twins:
-        if tuple(filed.read_words(pdf_path, [candidate]).get(candidate, [])) == inputs.words:
+        if tuple(read_words(pdf_path, [candidate]).get(candidate, [])) == inputs.words:
             return candidate
     return page
 

@@ -33,14 +33,12 @@ from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
 from cltrplusf.tables.columns import docling_disagrees
-from cltrplusf.tables.lines import read_glyphs
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint
+from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint, sources
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
-from cltrplusf.tables.rules import read_fills, read_rules
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -112,10 +110,7 @@ def inputs_on(
     ]
     wanted = sorted({i.prov[0].page_no for i in items})
     prior = states_prior_in_brackets(parsed)
-    words = filed.read_words(VERIFY / name, wanted)
-    glyphs = read_glyphs(VERIFY / name, wanted)
-    drawn = read_rules(VERIFY / name, wanted)
-    shaded = read_fills(VERIFY / name, wanted)
+    found = sources(VERIFY / name, wanted)
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
@@ -128,11 +123,11 @@ def inputs_on(
             (name, shown, k),
             box,
             tuple(cells_of(item, height)),
-            tuple(words.get(page, [])),
-            tuple(glyphs.get(page, [])),
+            tuple(found.words.get(page, [])),
+            tuple(found.glyphs.get(page, [])),
             prior,
-            drawn.get(page, ()),
-            shaded.get(page, ()),
+            tuple(found.rules.get(page, ())),
+            tuple(found.fills.get(page, ())),
         )
 
 

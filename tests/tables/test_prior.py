@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf import filed
 from cltrplusf.tables import Cell, Row, read_table
+from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.nest import adds_up
 from cltrplusf.tables.prior import fold, states_prior_in_brackets, year_back
 from cltrplusf.tables.render import grid_rows
@@ -130,7 +130,7 @@ def _cells() -> list[Cell]:
 
 
 def test_with_the_note_previous_years_are_columns_whose_totals_add_up(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
     table = read_table(1, (50, 80, 300, 190), _cells(), words, prior_in_brackets=True)
     assert table is not None
     assert [r.label for r in table.rows] == ["Deposits", "Advances", "Total"]
@@ -158,7 +158,7 @@ def test_with_the_note_previous_years_are_columns_whose_totals_add_up(tmp_path: 
 
 
 def test_without_the_note_brackets_stay_rows_of_their_own(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
     table = read_table(1, (50, 80, 300, 190), _cells(), words)
     assert table is not None
     assert sum(1 for r in table.rows if not r.label) == 3, [r.label for r in table.rows]

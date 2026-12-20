@@ -11,7 +11,7 @@ from pathlib import Path
 
 from docling_core.types.doc.document import DoclingDocument
 
-from cltrplusf import corpus, filed, preparse, tables, twins
+from cltrplusf import corpus, preparse, tables, twins
 from cltrplusf.chunk import Chunk, Document, Inventory, Table, squeeze
 from cltrplusf.config import SECTION_CHUNKS, SECTION_ROWS
 from cltrplusf.corpus import CACHE_DIR, parse_file, table_rows
@@ -102,7 +102,7 @@ def paired(
     skipped, k = 0, 0
     for table in document.tables:
         j = k
-        while j < len(items) and filed._slice_of(table.rows, table_rows(items[j].data)) is None:
+        while j < len(items) and corpus._slice_of(table.rows, table_rows(items[j].data)) is None:
             j += 1
         reading = read[j] if j < len(items) else None
         if reading is None:

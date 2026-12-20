@@ -238,6 +238,35 @@ def tables_of(
     return [item for _, item in sorted(found, key=lambda pair: pair[0])]
 
 
+def _slice_of(rows: Sequence[tuple[str, ...]], body: Sequence[tuple[str, ...]]) -> int | None:
+    """Where `body` sits inside a rendered table's rows, after its caption lines; None if not."""
+    for start in range(len(rows) - len(body) + 1):
+        if rows[start : start + len(body)] == body:
+            return start
+    return None
+
+
+def matched(tables: Sequence[Table], items: Sequence[TableItem]) -> list[tuple[int, int] | None]:
+    """Each rendered table's Docling item, as its index in `items` (in the order they render,
+    `tables_of`) and where the item's rows start among the table's; None for a table holding none
+    of the items after the last one matched."""
+    out: list[tuple[int, int] | None] = []
+    k = 0
+    for table in tables:
+        j, start = k, None
+        while j < len(items):
+            start = _slice_of(table.rows, table_rows(items[j].data))
+            if start is not None:
+                break
+            j += 1
+        if start is None:
+            out.append(None)
+            continue
+        out.append((j, start))
+        k = j + 1
+    return out
+
+
 def elements_of(
     document: DoclingDocument, printed: Mapping[int, int] | None = None
 ) -> list[list[Element]]:

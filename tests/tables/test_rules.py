@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Box, Rule
 from cltrplusf.tables.rules import edges, fills_within, joined, read_fills, read_rules, within
 from cltrplusf.testing import printed_pdf
@@ -167,7 +168,6 @@ def test_fills_within(fill: Box, expected: Box | None) -> None:
 
 
 def test_a_table_keeps_the_rules_and_shading_drawn_across_its_box(tmp_path: Path) -> None:
-    from cltrplusf import filed
     from cltrplusf.tables import read_table
 
     printed = [
@@ -183,7 +183,7 @@ def test_a_table_keeps_the_rules_and_shading_drawn_across_its_box(tmp_path: Path
         "0.8 0.8 0.9 rg 50 200 200 16 re f",  # far below
     ]
     path = printed_pdf(tmp_path / "t.pdf", printed, drawn=drawn)
-    words = filed.read_words(path, [1])[1]
+    words = read_words(path, [1])[1]
     table = read_table(
         1,
         (45.0, 80.0, 260.0, 120.0),

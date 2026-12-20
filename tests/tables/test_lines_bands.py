@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf.line_rows import Word
+from cltrplusf.geometry import Word
 from cltrplusf.tables.bands import bands, docling_columns
 from cltrplusf.tables.lines import Glyph, bold, dates_joined, lines_in, read_glyphs, style
 from cltrplusf.tables.model import Box, Cell, Style

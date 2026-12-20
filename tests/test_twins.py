@@ -15,6 +15,7 @@ from docling_core.types.doc.items.text import TextItem
 from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import corpus, filed, preparse, twins
+from cltrplusf.tables.lines import read_words
 from cltrplusf.testing import mixed_pdf, printed_pdf
 
 _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in range(6)]
@@ -22,9 +23,7 @@ _LINES = [(100.0, 700.0 - 20 * i, f"Revenue from operations {i},234") for i in r
 
 def _region(path: Path, page: int, marks: tuple[str, ...]) -> tuple[float, float, float, float]:
     """The box, on a page of the copy as displayed, round the words holding any of `marks`."""
-    boxes = [
-        b for text, b, _ in filed.read_words(path, [page])[page] if any(m in text for m in marks)
-    ]
+    boxes = [b for text, b, _ in read_words(path, [page])[page] if any(m in text for m in marks)]
     return (
         min(b[0] for b in boxes),
         min(b[1] for b in boxes),

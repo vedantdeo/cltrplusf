@@ -13,7 +13,15 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
 from cltrplusf.config import TABLE_LINE_GAP
-from cltrplusf.geometry import Word, displayer, joined, printed_lines
+from cltrplusf.geometry import (
+    Word,
+    crop_box,
+    displayer,
+    joined,
+    on_display,
+    page_words,
+    printed_lines,
+)
 from cltrplusf.preparse import opened
 from cltrplusf.printed import split_figures
 from cltrplusf.tables.model import Box, Piece, Style
@@ -135,3 +143,22 @@ def lines_in(box: Box, words: Sequence[Word], glyphs: Sequence[Glyph] = ()) -> l
         pieces = dates_joined(split_figures(joined(ordered, height)))
         out.append([Piece(t, b, bold(b, glyphs), style(b, glyphs)) for t, b in pieces])
     return out
+
+
+def read_words(path: Path, pages: Sequence[int]) -> dict[int, list[Word]]:
+    """The words of these 1-based pages of a PDF, placed on each page as displayed, boxes rounded
+    to a hundredth of a point."""
+    pdf = opened(path)
+    try:
+        out: dict[int, list[Word]] = {}
+        for page_no in pages:
+            page = pdf[page_no - 1]
+            left, bottom, right, top = crop_box(page)
+            placed = on_display(page_words(page), page.get_rotation(), right - left, top - bottom)
+            out[page_no] = [
+                (text, (round(a, 2), round(b, 2), round(c, 2), round(d, 2)), spaced)
+                for text, (a, b, c, d), spaced in placed
+            ]
+        return out
+    finally:
+        pdf.close()

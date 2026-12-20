@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import cast
 
-from cltrplusf.line_rows import Word
+from cltrplusf.geometry import Word
 from cltrplusf.tables.lines import Glyph
 from cltrplusf.tables.model import Box, Cell, Rule
 

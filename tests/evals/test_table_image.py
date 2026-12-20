@@ -6,11 +6,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import table_image
 from samples import Inputs
 from table_image import inked, read_on
 
-from cltrplusf import filed, preparse
-from cltrplusf.line_rows import Word
+from cltrplusf import preparse
+from cltrplusf.geometry import Word
 from cltrplusf.tables.model import Extent, Rule
 
 
@@ -48,6 +49,6 @@ def test_read_on_finds_the_copy_whose_words_a_table_was_read_from(
         1: [("Sales", (1.0, 1.0, 2.0, 2.0), True)],
         3: [("Revenue", (1.0, 1.0, 2.0, 2.0), True)],
     }
-    monkeypatch.setattr(filed, "read_words", lambda p, pages: {n: on_page[n] for n in pages})
+    monkeypatch.setattr(table_image, "read_words", lambda p, pages: {n: on_page[n] for n in pages})
     inputs = Inputs(("r.pdf", 1, 0), (0.0, 0.0, 9.0, 9.0), (), words, (), False)
     assert read_on(inputs, Path("r.pdf")) == page

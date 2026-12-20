@@ -13,7 +13,8 @@ import pytest
 import table_eval as te
 from samples import COUNTS, Inputs, Record, read_run
 
-from cltrplusf import filed, preparse, twins
+from cltrplusf import preparse, twins
+from cltrplusf.tables import read as tables_read
 from cltrplusf.testing import Grid, docling
 
 
@@ -146,9 +147,8 @@ def test_inputs_on_keys_a_twins_tables_by_their_printed_page(
     (tmp_path / "r.pdf").write_bytes(b"%PDF")
     monkeypatch.setattr(te, "VERIFY", tmp_path)
     monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
-    for reader in ("read_glyphs", "read_rules", "read_fills"):
-        monkeypatch.setattr(te, reader, lambda p, wanted: {})
-    monkeypatch.setattr(filed, "read_words", lambda p, wanted: {})
+    for reader in ("read_words", "read_glyphs", "read_rules", "read_fills"):
+        monkeypatch.setattr(tables_read, reader, lambda p, wanted: {})
     grid = Grid(
         rows=(("Particulars", "2025"), ("Sales", "10")), header_rows=1, box=(50, 600, 300, 700)
     )

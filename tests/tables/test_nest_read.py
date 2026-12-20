@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf import filed, preparse
+from cltrplusf import preparse
 from cltrplusf.tables import Cell, Row, keys, read_table, read_tables, sections
 from cltrplusf.tables import read as reading
+from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Kind, Piece, Rule, Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
 from cltrplusf.tables.read import _lead
@@ -198,9 +199,8 @@ _CELLS = [
 
 
 def _read(tmp_path: Path) -> Table:
-    from cltrplusf import filed
 
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
     bold = [
         ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, True, 6.0, 0) for t, b, _ in words if t == "Secured:"
     ]
@@ -227,9 +227,8 @@ def test_read_table_keeps_every_printed_number(tmp_path: Path) -> None:
 
 
 def test_read_table_finds_nothing_in_an_empty_box(tmp_path: Path) -> None:
-    from cltrplusf import filed
 
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
     assert read_table(1, (400, 400, 500, 500), _CELLS, words) is None
 
 
@@ -398,9 +397,8 @@ def _block_cells() -> list[Cell]:
 
 
 def _blocked(tmp_path: Path, blocks: list[tuple[int, int, str]] = _BLOCKS) -> Table:
-    from cltrplusf import filed
 
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", blocks), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", blocks), [1])[1]
     table = read_table(1, (50, 85, 310, 215), _block_cells(), words)
     assert table is not None
     return table
@@ -464,9 +462,8 @@ def test_read_table_keeps_every_number_across_blocks(tmp_path: Path) -> None:
 def _grid(
     tmp_path: Path, printed: Sequence[tuple[float, float, str]], cells: list[Cell]
 ) -> tuple[Rows, Rows]:
-    from cltrplusf import filed
 
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
     table = read_table(1, (50, 70, 310, 215), cells, words)
     assert table is not None
     return grid_rows(table)
@@ -558,7 +555,6 @@ def test_a_blocks_header_lines_print_where_they_sit_in_the_body(tmp_path: Path) 
 
 
 def test_a_table_of_values_with_no_label_column_is_one_of_figures(tmp_path: Path) -> None:
-    from cltrplusf import filed
 
     printed = [
         (427.0, 700.0, "As at"),
@@ -570,7 +566,7 @@ def test_a_table_of_values_with_no_label_column_is_one_of_figures(tmp_path: Path
         (418.0, 658.0, "4311.58"),
         (522.0, 658.0, "4282.70"),
     ]
-    words = filed.read_words(printed_pdf(tmp_path / "v.pdf", printed), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "v.pdf", printed), [1])[1]
     table = read_table(1, (370.0, 80.0, 570.0, 140.0), [], words)
     assert table is not None
     assert (table.kind, table.header_lines) == ("figures", 2), table.lines
@@ -616,9 +612,8 @@ def test_read_items_reads_a_twins_table_after_its_pages(
     path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
     grid = Grid(rows=(("Particulars", "2025", "2024"),), header_rows=1, box=(50, 600, 300, 712))
     monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
-    for name in ("read_glyphs", "read_rules", "read_fills"):
+    for name in ("read_words", "read_glyphs", "read_rules", "read_fills"):
         monkeypatch.setattr(reading, name, lambda p, pages: {})
-    monkeypatch.setattr(filed, "read_words", lambda p, pages: {})
     called: list[int] = []
 
     def table(page: int, *rest: object, **named: object) -> None:

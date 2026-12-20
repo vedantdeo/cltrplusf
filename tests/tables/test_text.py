@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from cltrplusf import filed
 from cltrplusf.tables import Cell, read_table
+from cltrplusf.tables.lines import read_words
 from cltrplusf.tables.model import Box
 from cltrplusf.tables.text import docling_rows, header_lines, text_rows
 from cltrplusf.testing import piece, printed_pdf
@@ -113,7 +113,7 @@ def _cells() -> list[Cell]:
 
 
 def test_read_table_reads_a_table_of_text_flat_by_doclings_rows(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED), [1])[1]
     table = read_table(1, (50, 80, 320, 170), _cells(), words)
     assert table is not None and table.kind == "text"
     assert [[p.text for p in line] for line in table.header] == [["Policy", "Applies"]]
@@ -128,7 +128,7 @@ def test_read_table_reads_a_table_of_text_flat_by_doclings_rows(tmp_path: Path) 
 
 
 def test_a_table_printing_no_value_all_in_doclings_header_is_text(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED[:2]), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _PRINTED[:2]), [1])[1]
     header = [c for c in _cells() if c.row == 0]
     table = read_table(1, (50, 80, 320, 170), header, words)
     assert table is not None and (table.kind, table.header_lines, table.rows) == ("text", 1, [])
@@ -151,7 +151,7 @@ _SUMMING = [  # values on three of its seven body rows, and a total that adds up
 
 
 def test_a_table_whose_total_adds_up_is_figures_however_few_its_values(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _SUMMING), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _SUMMING), [1])[1]
     cells = []
     for row, baseline in enumerate(b for _, b, t in _SUMMING if _ == 55):
         top = 792 - baseline - 8
@@ -179,7 +179,7 @@ _HOLDINGS = [  # header lines over the value columns, which Docling did not mark
 
 
 def test_header_lines_over_the_value_columns_do_not_make_a_table_text(tmp_path: Path) -> None:
-    words = filed.read_words(printed_pdf(tmp_path / "p.pdf", _HOLDINGS), [1])[1]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", _HOLDINGS), [1])[1]
     cells = []
     for row, baseline in enumerate(sorted({b for _, b, _ in _HOLDINGS[4:]}, reverse=True)):
         top = 792 - baseline - 8
