@@ -136,9 +136,28 @@ def test_boxes_holding_no_table_are_written_by_key_and_kept_when_none_are_given(
     assert "no_tables" not in json.loads(path.read_text())
 
 
-def test_boxes_holding_no_table_on_disk_are_not_gold_tables() -> None:
-    both = {g.key for g in read_gold()} & {g.key for g in read_no_tables()}
-    assert not both, both
+def test_a_table_continued_over_pages_keeps_its_later_boxes(tmp_path: Path) -> None:
+    path = tmp_path / "grids.json"
+    grid = Grid((GridCell(0, 0, "x"),), 1)
+    gold = Gold("a.pdf", 3, 1, "tune", grid, continued=((4, 0), (5, 0)))
+    write_gold([gold, Gold("b.pdf", 1, 0, "tune", grid)], path)
+    first, plain = json.loads(path.read_text())["tables"]
+    assert first["continued"] == [{"page": 4, "table": 0}, {"page": 5, "table": 0}]
+    assert "continued" not in plain
+    assert read_gold(path)[0] == gold
+    assert gold.keys == (("a.pdf", 3, 1), ("a.pdf", 4, 0), ("a.pdf", 5, 0))
+
+
+def test_every_box_on_disk_is_labelled_once() -> None:
+    boxes = [k for g in [*read_gold(), *read_no_tables()] for k in g.keys]
+    twice = {k for k in boxes if boxes.count(k) > 1}
+    assert not twice, twice
+
+
+def test_continued_boxes_on_disk_are_on_the_pages_that_follow() -> None:
+    for gold in read_gold():
+        pages = [gold.page, *(p for p, _ in gold.continued)]
+        assert pages == list(range(gold.page, gold.page + len(pages))), gold.keys
 
 
 _CHAINED = [("a.pdf", 3, 0), ("a.pdf", 3, 1), ("b.pdf", 7, 0), ("b.pdf", 8, 0)]

@@ -109,7 +109,7 @@ def pick(found: Sequence[Candidate], quota: int, results: int) -> list[te.Key]:
 
 def merged(existing: Sequence[Gold], keys: Iterable[te.Key], split: str) -> list[Gold]:
     """The gold tables with `keys` added unlabelled; a table already there is left as it is."""
-    have = {g.key for g in existing}
+    have = {k for g in existing for k in g.keys}
     new = [Gold(n, p, t, split, Grid((), 0)) for n, p, t in keys if (n, p, t) not in have]
     return [*existing, *new]
 
@@ -281,12 +281,13 @@ def review() -> None:
         if not gold.grid.cells:
             continue
         te.use(_set_of(gold))
-        png = _page_png(gold.name, gold.page, *_box(*gold.key))
-        src = "data:image/png;base64," + base64.b64encode(png).decode()
+        pngs = [_page_png(n, p, *_box(n, p, t)) for n, p, t in gold.keys]
+        srcs = ["data:image/png;base64," + base64.b64encode(png).decode() for png in pngs]
+        images = "".join(f"<img src='{src}'>" for src in srcs)
         parts.append(
             f"<h3>{html.escape(gold.name)} p{gold.page} t{gold.table} ({gold.split}, "
             f"{gold.grid.header} header rows)</h3>"
-            f"<section><img src='{src}'>{gold_html(gold)}</section>"
+            f"<section><div>{images}</div>{gold_html(gold)}</section>"
         )
     REVIEW.write_text("".join(parts))
     print(REVIEW)
@@ -295,12 +296,13 @@ def review() -> None:
 def scored() -> dict[Key, tuple[str, Score]]:
     """Each labelled table's split and score, read from inputs kept per set (`kept_inputs`): PDFs
     are reread only when the labelled tables or the reading code change. A chain's tables are read
-    in one go (`table_eval.read_chain`), every other table alone."""
+    in one go (`table_eval.read_chain`), every other table alone; one continued over pages is
+    scored on what its first box reads, until the reader joins them."""
     golds = [g for g in read_gold() if g.grid.cells]
     found: dict[Key, Inputs] = {}
     for name in sorted({_set_of(g) for g in golds}):
         te.use(name)
-        keys = sorted(g.key for g in golds if _set_of(g) == name)
+        keys = sorted(k for g in golds if _set_of(g) == name for k in g.keys)
         body = json.dumps(keys).encode()
         found.update((i.key, i) for i in te.kept_inputs(f"gold-{name}", body, keys))
     tables: dict[Key, Table | None] = {}

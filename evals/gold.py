@@ -33,11 +33,13 @@ RULE = (
     "its box; an icon "
     "a legend explains a mark (* for the legend's first, ** its second) with the legend's words "
     "its note, any other icon an empty cell; a date line printed above the header, a header row; "
-    "the heading naming the table, printed just above its box or in it, its title, one printed "
-    "in it also kept as a section heading row, never a header row (a continuing box printing "
-    "none, the title of the table above); an unlabelled row adding up the rows above it labelled "
-    "Total; a table printed inside a cell a table of its own, naming that cell, its words not the "
-    "cell's"
+    "the heading naming the table, printed just above its box or in it, its title, a sentence "
+    "introducing the table joined to it, or its title when no heading is printed; one printed in "
+    "the box also kept as a section heading row, never a header row (a box printing none under "
+    "the heading of the table above, that table's title); a table continued over a page break one "
+    "table, its header, printed again, kept once; an unlabelled row adding up the rows above it "
+    "labelled Total; a table printed inside a cell a table of its own, naming that cell, its words "
+    "not the cell's"
 )
 
 Key = tuple[str, int, int]
@@ -52,7 +54,8 @@ _SUP = re.compile(r"<sup>(.*?)</sup>")
 class Gold:
     """A labelled table: where it is, its split, and its grid as printed; a grid with no cells is
     selected but not yet labelled. `inside` is the cell a nested table prints in: its table's index
-    on the page, its row and its column."""
+    on the page, its row and its column. `continued` is the later boxes (page, table) of a table
+    printed over several pages, in order."""
 
     name: str
     page: int
@@ -60,10 +63,16 @@ class Gold:
     split: str
     grid: Grid
     inside: tuple[int, int, int] | None = None
+    continued: tuple[tuple[int, int], ...] = ()
 
     @property
     def key(self) -> Key:
         return (self.name, self.page, self.table)
+
+    @property
+    def keys(self) -> tuple[Key, ...]:
+        """Every box the table prints in, its own first."""
+        return (self.key, *((self.name, p, t) for p, t in self.continued))
 
 
 @dataclass(frozen=True)
@@ -108,6 +117,7 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
                 tuple(Note(n["mark"], n["text"]) for n in t.get("notes", [])),
             ),
             (i["table"], i["row"], i["col"]) if (i := t.get("inside")) else None,
+            tuple((b["page"], b["table"]) for b in t.get("continued", [])),
         )
         for t in body["tables"]
     ]
@@ -159,6 +169,11 @@ def write_gold(
             **(
                 {"inside": dict(zip(("table", "row", "col"), g.inside, strict=True))}
                 if g.inside
+                else {}
+            ),
+            **(
+                {"continued": [{"page": p, "table": t} for p, t in g.continued]}
+                if g.continued
                 else {}
             ),
             "title": g.grid.title,

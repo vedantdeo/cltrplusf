@@ -207,6 +207,43 @@ def test_a_holdout_table_from_a_training_report_is_read_from_its_own_set(
     assert (gold_grids._set_of(kept), gold_grids._set_of(unlisted)) == ("verify", "holdout")
 
 
+def test_a_continued_table_keeps_inputs_for_every_box_and_scores_its_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import gold_grids
+    import table_eval as te
+
+    from cltrplusf.tables.model import Table
+
+    gold = Gold("a.pdf", 1, 2, "tune", Grid((GridCell(0, 0, "x"),), 0), continued=((2, 0),))
+    asked: list[list[tuple[str, int, int]]] = []
+
+    def kept_inputs(sample: str, body: bytes, keys: list[tuple[str, int, int]]) -> list[object]:
+        asked.append(keys)
+        return [type("I", (), {"key": k})() for k in keys]
+
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: [gold])
+    monkeypatch.setattr(gold_grids, "read_chains", lambda: [])
+    monkeypatch.setattr(te, "kept_inputs", kept_inputs)
+    monkeypatch.setattr(te, "read", lambda i: cast(Table, cast(Inputs, i).key))
+    monkeypatch.setattr(
+        gold_grids.render,
+        "grid",
+        lambda t: Grid((GridCell(0, 0, "x" if t == gold.key else "other"),), 0),
+    )
+    found = gold_grids.scored()
+    assert asked == [[("a.pdf", 1, 2), ("a.pdf", 2, 0)]]
+    assert list(found) == [gold.key]
+    assert found[gold.key][1].adjusted == 1.0, found
+
+
+def test_a_later_box_of_a_continued_table_is_not_picked_again() -> None:
+    import gold_grids
+
+    gold = Gold("a.pdf", 1, 2, "tune", Grid((), 0), continued=((2, 0),))
+    assert gold_grids.merged([gold], [("a.pdf", 2, 0)], "tune") == [gold]
+
+
 def test_a_chains_tables_are_read_in_one_go_in_order_and_averaged(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

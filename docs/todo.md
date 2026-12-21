@@ -110,7 +110,9 @@ at render; read by the state machine leaving the table open in the neutral out-o
 the page's foot (Vedant, 2026-11-30). Gate on page furniture only between, column x-overlap (not
 count), the repeated header matched and not dropped (33), carried forward = brought forward; the
 joined table sums better (report #8). `crosscheck.sheets` already carries columns across a break.
-Until then an accepted regression, kept out of the gold chains. Cases: HCLTECH results Sep-2026
+The gold holds such a table as one, its later boxes in `continued` (Vedant, 2026-12-21: Sun Pharma
+FY24 p25-26, HCLTECH FY26 p197-198, HDFC Bank FY24 p257-258), scored on its first box's reading
+until the reader joins them. Other cases: HCLTECH results Sep-2026
 p12-p18 (entity list, holdout), Wipro FY24 p327-328, FY25 p246-247 and p463-464, FY26 p252-253.
 
 ### 58 — Table title fine tuning, and notes
@@ -151,6 +153,11 @@ The direction (Vedant, 2026-12-21): a filing becomes a list of sections, nested 
 its text and tables whole; page numbers are metadata only. The gold checks that structure is made
 properly, and the agent workflow queries it for RAG. So whatever belongs to a table (header, unit,
 title, notes) is attached to it, whichever page prints it.
+
+### 61 — "000s omitted" as a unit
+
+SBI prints its accounts "(000s omitted)" (SBIN FY26 p210): figures in thousands. `states.scale_of`
+reads no unit from it, nor `chunk`'s scale words, so its figures go unscaled (Vedant, 2026-12-21).
 
 ### 44 — Figures checked across years
 

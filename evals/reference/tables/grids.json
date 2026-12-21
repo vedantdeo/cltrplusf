@@ -1,81 +1,6 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, its notes wherever they print, on a later page too (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, one printed in it also kept as a section heading row, never a header row (a continuing box printing none, the title of the table above); an unlabelled row adding up the rows above it labelled Total; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, its notes wherever they print, on a later page too (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, a sentence introducing the table joined to it, or its title when no heading is printed; one printed in the box also kept as a section heading row, never a header row (a box printing none under the heading of the table above, that table's title); a table continued over a page break one table, its header, printed again, kept once; an unlabelled row adding up the rows above it labelled Total; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
  "tables": [
-  {
-   "name": "annual/AXISBANK-FY26.pdf",
-   "page": 9,
-   "table": 0,
-   "split": "holdout",
-   "title": "",
-   "header": 1,
-   "unit": "",
-   "notes": [],
-   "cells": [
-    {
-     "row": 0,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
-     "text": "Sr. No."
-    },
-    {
-     "row": 0,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "Particulars"
-    },
-    {
-     "row": 0,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "Amount (₹ per annum)"
-    },
-    {
-     "row": 0,
-     "col": 3,
-     "rows": 1,
-     "cols": 1,
-     "text": "Additional details, if applicable"
-    },
-    {
-     "row": 1,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 1,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 1,
-     "col": 2,
-     "rows": 1,
-     "cols": 2,
-     "text": "The remuneration policy of the Bank covers the terms of the malus / clawback provisions pertaining to the remuneration and the Committee is vested with the authority to invoke these malus / clawback provisions. The Bank follows the balanced scorecard approach towards his performance management, which ensures adequate focus on both financial and non-financial goals of the Bank. The non-financial goals, inter alia, cover areas of people, internal process and control, execution and customer satisfaction."
-    },
-    {
-     "row": 2,
-     "col": 0,
-     "rows": 1,
-     "cols": 2,
-     "text": "Other terms"
-    },
-    {
-     "row": 2,
-     "col": 2,
-     "rows": 1,
-     "cols": 2,
-     "text": "As per the Bank’s policy and as may be agreed by the Board, from time to time."
-    }
-   ]
-  },
   {
    "name": "annual/AXISBANK-FY26.pdf",
    "page": 57,
@@ -1363,7 +1288,7 @@
    "page": 453,
    "table": 2,
    "split": "holdout",
-   "title": "h) Repo Transactions",
+   "title": "h) Repo Transactions. Details of securities sold/purchased under repos/reverse repos including LAF and MSF transactions (including Triparty repos and repos under Targeted Long Term Repo Operations):",
    "header": 2,
    "unit": "(₹ in crores)",
    "notes": [],
@@ -2096,7 +2021,7 @@
    "page": 468,
    "table": 1,
    "split": "holdout",
-   "title": "",
+   "title": "Movement in position of accounts where resolution plan is implemented under RBI Resolution Framework for Covid-19 related stress as per RBI circular dated 6 August, 2020 (Resolution Framework 1.0) and 5 May, 2021 (Resolution Framework 2.0) during the half year ended 31 March, 2025:",
    "header": 1,
    "unit": "(₹ in crores except number of accounts)",
    "notes": [
@@ -2133,7 +2058,7 @@
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": "Of (A), aggregate debt that slipped into NPA during H2 FY25<sup>2</sup>"
+     "text": "Of (A), aggregate debt that slipped into NPA during H2 FY25"
     },
     {
      "row": 0,
@@ -2147,7 +2072,7 @@
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": "Of (A) amount paid by the borrowers during H2 FY25"
+     "text": "Of (A) amount paid by the borrowers during H2 FY25<sup>2</sup>"
     },
     {
      "row": 0,
@@ -3146,7 +3071,7 @@
    "page": 564,
    "table": 1,
    "split": "holdout",
-   "title": "",
+   "title": "The fair value of the options/units is estimated on the date of the grant using the Black-Scholes options pricing model, with the following assumptions:",
    "header": 2,
    "unit": "",
    "notes": [],
@@ -11114,7 +11039,7 @@
    "page": 349,
    "table": 2,
    "split": "tune",
-   "title": "Cash flow hedge as on 31 March 2026:",
+   "title": "Cash flow hedge as on 31 March 2026: The details of impact for foreign exchange contracts taken during the year is as follows:",
    "header": 1,
    "unit": "",
    "notes": [
@@ -13643,6 +13568,12 @@
    "page": 197,
    "table": 2,
    "split": "holdout",
+   "continued": [
+    {
+     "page": 198,
+     "table": 0
+    }
+   ],
    "title": "E. 1 Thematic Focus: Water, Sanitation and Hygiene (“WASH”) No. of Projects: 6 Projects Period: FY 2020-21 to 2023-24 Impact Assessment Agency: Protiviti India Member Private Limited",
    "header": 1,
    "unit": "",
@@ -13689,98 +13620,65 @@
      "rows": 1,
      "cols": 1,
      "text": "Project objective: To foster WASH access among residents through waste management systems, strengthening institutional as well as community capacity and infrastructure development to improve service efficiency. The project impact: Benefitted total population of 50,000. 89 electric collection vehicles deployed across 24 sectors. 86 composting units established and 8.2 tonnes waste diverted. 18+ Garbage Vulnerable Points eliminated and converted into public spaces. SROI: 1.5:1"
-    }
-   ]
-  },
-  {
-   "name": "annual/HCLTECH-FY26.pdf",
-   "page": 198,
-   "table": 0,
-   "split": "holdout",
-   "title": "E. 1 Thematic Focus: Water, Sanitation and Hygiene (“WASH”) No. of Projects: 6 Projects Period: FY 2020-21 to 2023-24 Impact Assessment Agency: Protiviti India Member Private Limited",
-   "header": 1,
-   "unit": "",
-   "notes": [],
-   "cells": [
-    {
-     "row": 0,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
-     "text": "S. No."
     },
     {
-     "row": 0,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "Project Name, Implemented By & Location"
-    },
-    {
-     "row": 0,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "Project objectives Vs Impact (“n” refers to the total number of units sample size)"
-    },
-    {
-     "row": 1,
+     "row": 2,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "113/114"
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Clean Urban Village Project Focusing on Promotion of Sanitation and Making Available Safe Drinking Water HCLFoundation (CSR00001087) Hand in Hand Inclusive Development and Services (CSR00001154) Gautam Buddha Nagar, Uttar Pradesh"
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "Project objective: To foster WASH access among residents through waste management systems, strengthening institutional as well as community capacity and infrastructure development to improve service efficiency. The project impact: Benefitted 2,16,200+ people (34,500 Households). Infrastructure and Service delivery have improved in all the 40 urban villages (n=64). SROI: 1.5:1"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "115"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Chakachak Urban Village Project Focusing on Promotion of Sanitation HCLFoundation (CSR00001087) Gautam Buddha Nagar, Uttar Pradesh"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "Project objective: To foster WASH access among residents through waste management systems, strengthening institutional as well as community capacity and infrastructure development to improve service efficiency. The project impact: Benefitted total population of 1,80,000+ (3,000 average population in urban village of Noida). 62 villages are categorized as “Chakachak Villages” by HCLFoundation implying they have improved in elimination of open dumps in public areas (though some private plot dumping might persist). Regular cleaning and active community monitoring. SROI: 1.5:1"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "116/117"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Clean Sectors Project Focusing on Promotion of Sanitation HCLFoundation (CSR00001087) Nehru Foundation for Development (CSR00001260) Gautam Buddha Nagar, Uttar Pradesh"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 2,
      "rows": 1,
      "cols": 1,
@@ -15420,7 +15318,7 @@
    "page": 359,
    "table": 0,
    "split": "holdout",
-   "title": "",
+   "title": "The below table discloses the movement in balance of deferred contract cost:",
    "header": 2,
    "unit": "(All amounts in crores of ₹, except share data and as stated otherwise)",
    "notes": [],
@@ -17815,6 +17713,12 @@
    "page": 257,
    "table": 1,
    "split": "tune",
+   "continued": [
+    {
+     "page": 258,
+     "table": 0
+    }
+   ],
    "title": "",
    "header": 0,
    "unit": "",
@@ -18029,119 +17933,107 @@
      "rows": 1,
      "cols": 1,
      "text": "0.59 percent to 1.85 percent"
-    }
-   ]
-  },
-  {
-   "name": "annual/HDFCBANK-FY24.pdf",
-   "page": 258,
-   "table": 0,
-   "split": "tune",
-   "title": "",
-   "header": 0,
-   "unit": "",
-   "notes": [],
-   "cells": [
+    },
     {
-     "row": 0,
+     "row": 10,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "V."
     },
     {
-     "row": 0,
+     "row": 10,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "The price of the underlying share in the market at the time of share linked instrument grant"
     },
     {
-     "row": 0,
+     "row": 10,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "For ESOS, the market price per share at the time of grant of options was ₹ 1,643.90 for ESOS 45, ESOS 46 and ESOS47, and ₹ 1,496.50 for ESOS 48, ESOS 49, ESOS 50 and ESOS 51 and ₹ 1,427.35 for ESOS 52 and ESOS 53 and ₹ 1,417.10 for ESOS 54 and 55. For RSU, the market price per share was ₹ 1,643.90 for RSU 004, ₹ 1,496.50 for RSU 005 and RSU 006 and ₹ 1,417.10 for RSU 007 and RSU 008"
     },
     {
-     "row": 1,
+     "row": 11,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "VI."
     },
     {
-     "row": 1,
+     "row": 11,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "The weighted average market price of Bank’s shares on NSE at the time of share linked instruments grant"
     },
     {
-     "row": 1,
+     "row": 11,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "For ESOS, the weighted average market price at the time of grant was ₹ 1,643.76 for ESOS 45, ESOS 46 and ESOS47, and ₹ 1,505.86 for ESOS 48, ESOS 49, ESOS 50 and ESOS 51 and ₹ 1,442.66 for ESOS 52 and ESOS 53 and ₹ 1,420.94 for ESOS 54 and 55 For RSU, the weighted average market price was ₹ 1,643.76 for RSU 004, ₹ 1,505.86 for RSU 005 and RSU 006 and ₹ 1,420.94 for RSU 007 and RSU 008."
     },
     {
-     "row": 2,
+     "row": 12,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "VII."
     },
     {
-     "row": 2,
+     "row": 12,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Method used and assumptions made to incorporate effects of expected early exercise"
     },
     {
-     "row": 2,
+     "row": 12,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "The Black-Scholes model is used to calculate the fair value of options at the time of grant."
     },
     {
-     "row": 3,
+     "row": 13,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "VIII."
     },
     {
-     "row": 3,
+     "row": 13,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "How expected volatility was determined, including explanation of the extent to which expected volatility was based on historical volatility"
     },
     {
-     "row": 3,
+     "row": 13,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "Stock expected volatility is completely based on GARCH volatility forecasting model using historical stock prices from the market."
     },
     {
-     "row": 4,
+     "row": 14,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "IX."
     },
     {
-     "row": 4,
+     "row": 14,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Whether and how any other features of the share linked instrument grant were incorporated into the measurement of fair value, such as a market condition"
     },
     {
-     "row": 4,
+     "row": 14,
      "col": 2,
      "rows": 1,
      "cols": 1,
@@ -18154,7 +18046,7 @@
    "page": 258,
    "table": 1,
    "split": "tune",
-   "title": "",
+   "title": "Furnish the details relating to such asset(s) so created or acquired through Corporate Social Responsibility amount spent in the Financial Year:",
    "header": 3,
    "unit": "",
    "notes": [],
@@ -18362,7 +18254,7 @@
    "page": 277,
    "table": 1,
    "split": "tune",
-   "title": "",
+   "title": "Details of the Board of Directors including their directorships/memberships in committees of public companies as at the date of this report are as under:",
    "header": 1,
    "unit": "",
    "notes": [
@@ -19966,7 +19858,7 @@
    "page": 502,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "The break-up of the same is as follows:",
    "header": 1,
    "unit": "(₹ crore)",
    "notes": [],
@@ -20438,7 +20330,7 @@
    "page": 314,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Following Directors of the Bank are also the director(s) of the Bank’s subsidiaries / step down subsidiaries as on the date of this report:",
    "header": 1,
    "unit": "",
    "notes": [
@@ -21772,7 +21664,7 @@
    "page": 643,
    "table": 2,
    "split": "tune",
-   "title": "Unclaimed Equity Shares",
+   "title": "Unclaimed Equity Shares. the Bank has, during the financial year 2025-26, transferred the following equity shares, in respect of which dividend has remained unclaimed for a consecutive period of 7 (seven) years, to IEPF.",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -22181,7 +22073,7 @@
    "page": 25,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "4. Your User ID details are given below:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -22401,7 +22293,7 @@
    "page": 204,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "The following table sets forth, for the periods indicated, the details of dividend received from subsidiaries/joint ventures/associates:",
    "header": 1,
    "unit": "₹ in billion",
    "notes": [
@@ -23711,7 +23603,7 @@
    "page": 295,
    "table": 0,
    "split": "tune",
-   "title": "Gratuity",
+   "title": "Gratuity. The following tables set forth, for the periods indicated, movement of the present value of the defined benefit obligation, fair value of plan assets and other details for gratuity benefits.",
    "header": 1,
    "unit": "₹ in million",
    "notes": [
@@ -24631,7 +24523,7 @@
    "page": 299,
    "table": 1,
    "split": "tune",
-   "title": "",
+   "title": "The following table sets forth, for the periods indicated, the movement in provision for legal and fraud cases, operational risk and other contingencies.",
    "header": 1,
    "unit": "₹ in million",
    "notes": [],
@@ -24727,7 +24619,7 @@
    "page": 399,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "The following table sets forth, the business segment results for the year ended March 31, 2023.",
    "header": 1,
    "unit": "₹ in million",
    "notes": [
@@ -27287,7 +27179,7 @@
    "page": 122,
    "table": 0,
    "split": "holdout",
-   "title": "Financial calendar",
+   "title": "Financial calendar. Our tentative calendar for declaration of results for the financial year 2026-27 are as follows:",
    "header": 0,
    "unit": "",
    "notes": [],
@@ -29035,7 +28927,7 @@
    "page": 244,
    "table": 3,
    "split": "holdout",
-   "title": "",
+   "title": "The reconciliation of the number of shares outstanding and the amount of share capital as at March 31, 2026 and March 31, 2025 is as follows:",
    "header": 2,
    "unit": "(In ₹ crore, except as stated otherwise)",
    "notes": [],
@@ -29236,7 +29128,7 @@
    "page": 249,
    "table": 2,
    "split": "holdout",
-   "title": "",
+   "title": "Trade payables ageing schedule for the year ended as on March 31, 2026 and March 31, 2025 are as follows:",
    "header": 2,
    "unit": "(In ₹ crore)",
    "notes": [],
@@ -29598,7 +29490,7 @@
    "page": 259,
    "table": 3,
    "split": "holdout",
-   "title": "",
+   "title": "The weighted-average assumptions used to determine benefit obligations as at March 31, 2026 and March 31, 2025 are as follows:",
    "header": 3,
    "unit": "",
    "notes": [
@@ -32681,7 +32573,7 @@
    "page": 325,
    "table": 0,
    "split": "holdout",
-   "title": "",
+   "title": "The summary of grants made during year ended March 31, 2026 and March 31, 2025 is as follows:",
    "header": 2,
    "unit": "",
    "notes": [],
@@ -33246,7 +33138,7 @@
    "page": 60,
    "table": 2,
    "split": "tune",
-   "title": "Details of Risk Management Committee Meetings",
+   "title": "Details of Risk Management Committee Meetings. Three meetings of the Risk Management Committee were held, as follows:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -41236,7 +41128,7 @@
    "page": 165,
    "table": 1,
    "split": "tune",
-   "title": "",
+   "title": "The estimated useful lives of intangible assets of the Company with finite lives are as follows:",
    "header": 0,
    "unit": "",
    "notes": [],
@@ -46029,7 +45921,7 @@
    "page": 146,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "The estimated useful lives of assets based on technical evaluation by management are as follows:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -47493,7 +47385,7 @@
    "page": 242,
    "table": 1,
    "split": "tune",
-   "title": "4. PROVIDE THE EXECUTIVE SUMMARY ALONG WITH WEB-LINK(S) OF IMPACT ASSESSMENT OF CSR PROJECTS CARRIED OUT IN PURSUANCE OF RULE 8(3) OF THE COMPANIES (CORPORATE SOCIAL RESPONSIBILITY POLICY) RULES, 2014:",
+   "title": "4. PROVIDE THE EXECUTIVE SUMMARY ALONG WITH WEB-LINK(S) OF IMPACT ASSESSMENT OF CSR PROJECTS CARRIED OUT IN PURSUANCE OF RULE 8(3) OF THE COMPANIES (CORPORATE SOCIAL RESPONSIBILITY POLICY) RULES, 2014: The executive summary of the impact assessment reports pertaining to the CSR Projects for which Impact assessment was conducted and completed is given below in the table.",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -48332,7 +48224,7 @@
    "page": 344,
    "table": 1,
    "split": "tune",
-   "title": "Meetings and Attendance:",
+   "title": "Meetings and Attendance: The details of attendance of the Directors at these meetings were, as under:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -52800,7 +52692,7 @@
    "page": 153,
    "table": 2,
    "split": "tune",
-   "title": "9. Open-ness of business",
+   "title": "9. Open-ness of business. Provide details of concentration of purchases and sales with trading houses, dealers, and related parties along-with loans and advances& investments, with related parties, in the following format:",
    "header": 1,
    "unit": "",
    "notes": [
@@ -60643,7 +60535,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Reliance Digital Health Limited - Zero Coupon Unsecured Optionally Fully Convertible Debentures of ₹ 10 each<sup>$</sup>"
+     "text": "Reliance Digital Health Limited - Zero Coupon Unsecured Optionally Fully Convertible Debentures of ₹ 10 each"
     },
     {
      "row": 2,
@@ -61378,7 +61270,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Petronet VK Limited of ₹ 10 each [₹ 20,000; (Previous Year ₹ 20,000)]"
+     "text": "Petronet VK Limited of ₹ 10 each<sup>$</sup> [₹ 20,000; (Previous Year ₹ 20,000)]"
     },
     {
      "row": 23,
@@ -62013,7 +61905,7 @@
    "page": 75,
    "table": 1,
    "split": "tune",
-   "title": "Defined Contribution Plans",
+   "title": "Defined Contribution Plans. Contribution to Defined Contribution Plans, recognised as expense for the year is as under:",
    "header": 1,
    "unit": "(₹ in crore)",
    "notes": [],
@@ -65447,7 +65339,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Big Tree Entertainment Private Limited of ₹ 10 each<sup>$</sup>"
+     "text": "Big Tree Entertainment Private Limited of ₹ 10 each"
     },
     {
      "row": 3,
@@ -65797,7 +65689,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Indian Vaccines Corporation Limited of ₹ 10 each"
+     "text": "Indian Vaccines Corporation Limited of ₹ 10 each<sup>$</sup>"
     },
     {
      "row": 13,
@@ -66639,7 +66531,7 @@
    "page": 70,
    "table": 1,
    "split": "tune",
-   "title": "Annual General Meetings",
+   "title": "Annual General Meetings. The date, time and venue of the Annual General Meetings held during preceding 3 (Three) years and the special resolution(s) passed thereat, are as follows:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -72230,7 +72122,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Less: Provisions<sup>*</sup> for impairment / NPI"
+     "text": "Less: Provisions for impairment / NPI"
     },
     {
      "row": 10,
@@ -72286,7 +72178,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Less: Other Provisions"
+     "text": "Less: Other Provisions<sup>*</sup>"
     },
     {
      "row": 11,
@@ -73388,7 +73280,7 @@
    "page": 378,
    "table": 1,
    "split": "holdout",
-   "title": "c. List of group entities considered for regulatory consolidation as on 31.03.2026",
+   "title": "c. List of group entities considered for regulatory consolidation as on 31.03.2026. Following is the list of group entities considered under regulatory scope of consolidation:",
    "header": 1,
    "unit": "(₹ In Crores)",
    "notes": [
@@ -76269,6 +76161,12 @@
    "page": 25,
    "table": 1,
    "split": "tune",
+   "continued": [
+    {
+     "page": 26,
+     "table": 0
+    }
+   ],
    "title": "Currently Marketed Specialty Portfolio",
    "header": 1,
    "unit": "",
@@ -76282,8 +76180,36 @@
      "text": "Sun Pharma press releases"
     },
     {
+     "mark": "4",
+     "text": "Sun Pharma press releases"
+    },
+    {
+     "mark": "6",
+     "text": "Sun Pharma press releases"
+    },
+    {
+     "mark": "9",
+     "text": "Sun Pharma press releases"
+    },
+    {
+     "mark": "10",
+     "text": "Sun Pharma press releases"
+    },
+    {
      "mark": "3",
      "text": "LEVULAN® KERASTICK® website"
+    },
+    {
+     "mark": "5",
+     "text": "Product labels"
+    },
+    {
+     "mark": "7",
+     "text": "Product labels"
+    },
+    {
+     "mark": "8",
+     "text": "Product labels"
     }
    ],
    "cells": [
@@ -76342,169 +76268,114 @@
      "rows": 1,
      "cols": 1,
      "text": "For photodynamic therapy (treatment) of minimally to moderately thick actinic keratoses of the face or scalp, or actinic keratoses of the upper extremities First and only PDT approved to treat the face and scalp as well as the upper arms, forearms, and hands<sup>3</sup> Current Markets: US"
-    }
-   ]
-  },
-  {
-   "name": "annual/SUNPHARMA-FY24.pdf",
-   "page": 26,
-   "table": 0,
-   "split": "tune",
-   "title": "Currently Marketed Specialty Portfolio",
-   "header": 1,
-   "unit": "",
-   "notes": [
-    {
-     "mark": "4",
-     "text": "Sun Pharma press releases"
     },
     {
-     "mark": "6",
-     "text": "Sun Pharma press releases"
-    },
-    {
-     "mark": "9",
-     "text": "Sun Pharma press releases"
-    },
-    {
-     "mark": "10",
-     "text": "Sun Pharma press releases"
-    },
-    {
-     "mark": "5",
-     "text": "Product labels"
-    },
-    {
-     "mark": "7",
-     "text": "Product labels"
-    },
-    {
-     "mark": "8",
-     "text": "Product labels"
-    }
-   ],
-   "cells": [
-    {
-     "row": 0,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
-     "text": "Product"
-    },
-    {
-     "row": 0,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "Description"
-    },
-    {
-     "row": 1,
+     "row": 4,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "ABSORICA LD"
     },
     {
-     "row": 1,
+     "row": 4,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Treatment of severe recalcitrant nodular acne in non-pregnant patients 12 years of age and older with multiple inflammatory nodules with a diameter of 5 mm or greater After one 20-week course of ABSORICA therapy, 95% of patients didn’t require additional isotretinoin treatment up to two years posttreatment<sup>4</sup> Current Markets: US"
     },
     {
-     "row": 2,
+     "row": 5,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "ODOMZO"
     },
     {
-     "row": 2,
+     "row": 5,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Treatment of adult patients with locally advanced basal cell carcinoma (BCC) that has recurred following surgery or radiation therapy, or those who are not candidates for surgery or radiation therapy. ODOMZO was shown to shrink laBCC in almost 6 out of 10 patients (56%) in a clinical study. laBCC Patients were treated with ODOMZO<sup>®</sup> and followed for at least 18 months<sup>5</sup> Currently marketed in US, Canada, Germany, France, Denmark, Switzerland, Spain, Italy, Australia and Israel"
     },
     {
-     "row": 3,
+     "row": 6,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "CEQUA"
     },
     {
-     "row": 3,
+     "row": 6,
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": "To increase tear production in patients<sup>6</sup> with keratoconjunctivitis sicca (dry eye) Phase 3 confirmatory study observed clinically and statistically significant improvements in tear production and ocular surface integrity in patients Current Markets: US, Canada Out-licensed to CMS for Greater China in June 2019"
+     "text": "To increase tear production in patients with keratoconjunctivitis sicca (dry eye) Phase 3 confirmatory study observed clinically and statistically significant improvements in tear production and ocular surface integrity in patients<sup>6</sup> Current Markets: US, Canada Out-licensed to CMS for Greater China in June 2019"
     },
     {
-     "row": 4,
+     "row": 7,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "BROMSITE"
     },
     {
-     "row": 4,
+     "row": 7,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Treatment of postoperative inflammation and prevention of ocular pain in patients undergoing cataract surgery More than 2x as many patients treated with Bromsite<sup>®</sup> were inflammation-free at day 15 than those treated with vehicle and nearly 80% of patients treated with Bromsite<sup>®</sup> were pain-free at day 1 post surgery<sup>7</sup> Current Markets: US"
     },
     {
-     "row": 5,
+     "row": 8,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "XELPROS"
     },
     {
-     "row": 5,
+     "row": 8,
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": "Reduction of elevated intraocular pressure (IOP) in patients with open-angle glaucoma or ocular hypertension<sup>8</sup>. In clinical trials, XELPROS demonstrated reductions from baseline in IOP in patients with open-angle glaucoma or ocular hypertension Current Markets: US"
+     "text": "Reduction of elevated intraocular pressure (IOP) in patients with open-angle glaucoma or ocular hypertension. In clinical trials, XELPROS demonstrated reductions from baseline in IOP in patients with open-angle glaucoma or ocular hypertension<sup>8</sup> Current Markets: US"
     },
     {
-     "row": 6,
+     "row": 9,
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "YONSA<sup>®</sup>"
+     "text": "YONSA"
     },
     {
-     "row": 6,
+     "row": 9,
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": "In combination with methylprednisolone<sup>9</sup> for the treatment of patients with metastatic castration resistant prostate cancer (CRPC). YONSA was shown in clinical studies to be an effective form of abiraterone acetate, and can be taken with or without food, in combination with methylprednisolone Current Markets: US"
+     "text": "In combination with methylprednisolone for the treatment of patients with metastatic castration resistant prostate cancer (CRPC). YONSA<sup>®</sup> was shown in clinical studies to be an effective form of abiraterone acetate, and can be taken with or without food, in combination with methylprednisolone<sup>9</sup> Current Markets: US"
     },
     {
-     "row": 7,
+     "row": 10,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "SEZABY"
     },
     {
-     "row": 7,
+     "row": 10,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "First and only product approved in the US for treating seizures in neonatal patients NEOLEV2 study compared phenobarbital to levetiracetam in the first-line treatment of neonatal seizures. 24 hours following the administration, 73% vs. 25% were seizure-free in the respective groups.<sup>10</sup> Current Markets: US"
     },
     {
-     "row": 8,
+     "row": 11,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Sprinkle Portfolio"
     },
     {
-     "row": 8,
+     "row": 11,
      "col": 1,
      "rows": 1,
      "cols": 1,
@@ -77071,7 +76942,7 @@
    "page": 80,
    "table": 1,
    "split": "tune",
-   "title": "Meetings and Composition:",
+   "title": "Meetings and Composition: The composition of the NRC and a summary of the attendance at meetings are given below:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -81357,7 +81228,7 @@
    "page": 301,
    "table": 1,
    "split": "tune",
-   "title": "",
+   "title": "(i) Deferred tax assets (Net)",
    "header": 1,
    "unit": "₹ in Million",
    "notes": [
@@ -84298,7 +84169,7 @@
    "page": 213,
    "table": 0,
    "split": "tune",
-   "title": "Tata and other brand vehicles",
+   "title": "Tata and other brand vehicles. The following table sets forth our total wholesale sales worldwide of Tata Commercial Vehicles and Tata Passenger Vehicles:",
    "header": 2,
    "unit": "",
    "notes": [],
@@ -84567,7 +84438,7 @@
    "page": 323,
    "table": 1,
    "split": "tune",
-   "title": "(A) Senior notes (Euro MTF listed debt)",
+   "title": "(A) Senior notes (Euro MTF listed debt). Details of the tranches of the senior notes outstanding are as follows:",
    "header": 1,
    "unit": "(₹ in crores)",
    "notes": [
@@ -84973,7 +84844,7 @@
    "page": 459,
    "table": 0,
    "split": "tune",
-   "title": "Credit quality of financial assets and impairment loss",
+   "title": "Credit quality of financial assets and impairment loss. The ageing of trade receivables as of balance sheet date is given below.",
    "header": 4,
    "unit": "(₹ in crores)",
    "notes": [],
@@ -86581,7 +86452,7 @@
    "page": 511,
    "table": 1,
    "split": "tune",
-   "title": "Item No. 15",
+   "title": "Item No. 15. Details of the proposed RPTs of the Company with Automobile Corporation of Goa Limited (‘ACGL’), including the information required to be disclosed in the Explanatory Statement pursuant to the SEBI Master Circular No. SEBI/HO/CFD/PoD2/CIR/P/2023/120 dated July 11, 2023 read with SEBI Circular No. SEBI/HO/CFD/CMD1/CIR/P/2021/662 dated November 22, 2021, are as follows:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -87364,7 +87235,7 @@
    "page": 412,
    "table": 1,
    "split": "tune",
-   "title": "",
+   "title": "The following table discloses the amounts that have been offset in arriving at the balance sheet presentation and the amounts that are available for offset only under certain conditions as at March 31, 2025:",
    "header": 1,
    "unit": "(₹ in crores)",
    "notes": [],
@@ -90626,7 +90497,7 @@
    "page": 219,
    "table": 2,
    "split": "holdout",
-   "title": "",
+   "title": "The assumptions used in determining the present value obligation of interest guarantee under the deterministic approach are as follows:",
    "header": 1,
    "unit": "(₹ crore)",
    "notes": [],
@@ -90818,7 +90689,7 @@
    "page": 301,
    "table": 1,
    "split": "holdout",
-   "title": "",
+   "title": "The following table sets out the details of the defined benefit provident fund plan and the amounts recognised in the financial statements:",
    "header": 1,
    "unit": "(₹ crore)",
    "notes": [],
@@ -93090,7 +92961,7 @@
    "page": 217,
    "table": 3,
    "split": "tune",
-   "title": "",
+   "title": "Cash and non-cash changes in liabilities arising from financing activities:",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
    "notes": [],
@@ -95570,7 +95441,7 @@
    "page": 236,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "The below table presents foreign currency risk from non-derivative financial assets/(liabilities) as of March 31, 2025 and 2024:",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
    "notes": [
@@ -95930,7 +95801,7 @@
    "page": 362,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Revenues from the United States of America and United Kingdom contributed more than 10% of Company’s total revenues as per table below:",
    "header": 1,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
    "notes": [],
@@ -96026,7 +95897,7 @@
    "page": 463,
    "table": 2,
    "split": "tune",
-   "title": "",
+   "title": "The principal assumptions used for the purpose of actuarial valuation of these defined benefit plans are as follows:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -96858,7 +96729,7 @@
    "page": 362,
    "table": 2,
    "split": "tune",
-   "title": "",
+   "title": "Expected future contribution and estimated future benefit payments from the fund are as follows:",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -97010,7 +96881,7 @@
    "page": 363,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Expected future contribution and estimated future benefit payments from the fund are as follows:",
    "header": 1,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
    "notes": [],
@@ -97162,7 +97033,7 @@
    "page": 484,
    "table": 2,
    "split": "tune",
-   "title": "31. RELATED PARTY RELATIONSHIP AND TRANSACTIONS",
+   "title": "31. RELATED PARTY RELATIONSHIP AND TRANSACTIONS. The list of subsidiaries, associate and joint venture as of March 31, 2026 are provided in the table below:",
    "header": 1,
    "unit": "",
    "notes": [
@@ -100414,7 +100285,7 @@
    "page": 5,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
    "notes": [
@@ -100935,7 +100806,7 @@
    "page": 5,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
    "notes": [
@@ -101461,7 +101332,7 @@
    "page": 8,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
    "notes": [],
@@ -101893,7 +101764,7 @@
    "page": 4,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
    "notes": [],
@@ -102409,7 +102280,7 @@
    "page": 8,
    "table": 0,
    "split": "tune",
-   "title": "",
+   "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
    "notes": [],
@@ -103250,36 +103121,6 @@
  ],
  "chains": [
   {
-   "split": "holdout",
-   "tables": [
-    {
-     "name": "annual/HCLTECH-FY26.pdf",
-     "page": 197,
-     "table": 2
-    },
-    {
-     "name": "annual/HCLTECH-FY26.pdf",
-     "page": 198,
-     "table": 0
-    }
-   ]
-  },
-  {
-   "split": "tune",
-   "tables": [
-    {
-     "name": "annual/HDFCBANK-FY24.pdf",
-     "page": 257,
-     "table": 1
-    },
-    {
-     "name": "annual/HDFCBANK-FY24.pdf",
-     "page": 258,
-     "table": 0
-    }
-   ]
-  },
-  {
    "split": "tune",
    "tables": [
     {
@@ -103306,21 +103147,6 @@
      "name": "annual/POWERGRID-FY24.pdf",
      "page": 265,
      "table": 4
-    }
-   ]
-  },
-  {
-   "split": "tune",
-   "tables": [
-    {
-     "name": "annual/SUNPHARMA-FY24.pdf",
-     "page": 25,
-     "table": 1
-    },
-    {
-     "name": "annual/SUNPHARMA-FY24.pdf",
-     "page": 26,
-     "table": 0
     }
    ]
   },
