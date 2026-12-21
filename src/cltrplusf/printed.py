@@ -17,11 +17,18 @@ ENUMERATOR = re.compile(r"\(?(?:[a-z]|[ivx]+|\d{1,2})[.)](?=\s|$)")  # a), (ii),
 FIGURE = re.compile(r"(?!\d+\.$)[(\[{]?[-+]?[\d,.]*\d[\d,.]*%?[)\]}]?%?")  # (12) {99) 9.8%; no `1.`
 NIL = r"\.\.|[-–—]"  # what prints a nil figure
 RAISED = re.compile(r"<sup>.*?</sup>")  # a mark printed raised, as the tables reader keeps it
+FORMAT_TAGS = ("sup",)  # tags the reader writes into a cell for formatting, sorted: never words
+_TAG = re.compile(rf"</?(?:{'|'.join(FORMAT_TAGS)})>")
 
 
 def bare(text: str) -> str:
     """Text less the marks printed raised in it."""
     return RAISED.sub("", text)
+
+
+def untagged(text: str) -> str:
+    """Text less the tags the reader writes for formatting (`FORMAT_TAGS`), what they hold kept."""
+    return _TAG.sub("", text)
 
 
 def number(text: str) -> tuple[float, int, bool] | None:

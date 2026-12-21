@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 
-from cltrplusf import printed
+from cltrplusf import printed, tables
 from cltrplusf.geometry import Box
-from cltrplusf.printed import ENUMERATOR, figure_row, figures_only, is_figure, number
+from cltrplusf.printed import (
+    ENUMERATOR,
+    FORMAT_TAGS,
+    figure_row,
+    figures_only,
+    is_figure,
+    number,
+    untagged,
+)
 
 
 @pytest.mark.parametrize(
@@ -132,3 +143,20 @@ def _p(text: str, left: float, right: float) -> tuple[str, Box]:
 )
 def test_split_figures(piece: tuple[str, Box], split: list[tuple[str, Box]]) -> None:
     assert printed.split_figures([piece]) == split
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("4,489.05<sup>*</sup>", "4,489.05*", id="a tag goes, what it holds stays"),
+        pytest.param("a < b, supply > 5", "a < b, supply > 5", id="printed signs are no tags"),
+        pytest.param("<other>5", "<other>5", id="a tag not listed is printed text"),
+    ],
+)
+def test_untagged(text: str, expected: str) -> None:
+    assert untagged(text) == expected
+
+
+def test_format_tags_lists_every_tag_the_tables_reader_writes() -> None:
+    source = "".join(p.read_text() for p in Path(tables.__file__).parent.glob("*.py"))
+    assert tuple(sorted(set(re.findall(r"</?([a-z]+)>", source)))) == FORMAT_TAGS
