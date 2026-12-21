@@ -17,6 +17,7 @@ from gold_grids import (
     box_lines,
     choose,
     gold_html,
+    left_alone,
     merged,
     pick,
     printed_lines,
@@ -282,3 +283,34 @@ def test_report_averages_titles_and_notes_over_the_tables_stating_them(
     report({"tune": found})
     printed = capsys.readouterr().out
     assert printed.endswith("(3); title 0.750 (2); notes 0.250 (1)\n"), printed
+
+
+@pytest.mark.parametrize(
+    ("read", "alone"),
+    [
+        pytest.param(None, True, id="no table read"),
+        pytest.param(Grid((), 0), True, id="a table with no cells"),
+        pytest.param(Grid((GridCell(0, 0, "Partner"),), 0), False, id="names read as a table"),
+    ],
+)
+def test_left_alone_is_a_box_read_as_no_table(
+    monkeypatch: pytest.MonkeyPatch, read: Grid | None, alone: bool
+) -> None:
+    import gold_grids as gg
+
+    signed = Gold("a.pdf", 9, 1, "tune", Grid((), 0))
+    inputs = Inputs(signed.key, (0, 0, 1, 1), (), (), (), False)
+    monkeypatch.setattr(gg, "read_no_tables", lambda: [signed])
+    monkeypatch.setattr(gg, "_set_of", lambda gold: "verify")
+    monkeypatch.setattr(gg.te, "use", lambda name: None)
+    monkeypatch.setattr(gg.te, "kept_inputs", lambda sample, body, keys: [inputs])
+    monkeypatch.setattr(gg.te, "read", lambda i: read)
+    monkeypatch.setattr(gg.render, "grid", lambda table: table)
+    assert left_alone() == {"tune": [alone]}
+
+
+def test_report_counts_the_boxes_left_alone_apart(capsys: pytest.CaptureFixture[str]) -> None:
+    report({"tune": [Score(1, 1, 1)]}, empty={"tune": [True, False]})
+    printed = capsys.readouterr().out.splitlines()
+    assert "adjusted 1.000  (1)" in printed[0], printed
+    assert printed[1].split() == ["no", "table", "tune", "left", "alone", "1/2"], printed

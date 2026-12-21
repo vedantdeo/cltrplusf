@@ -29,7 +29,10 @@ RULE = (
     "a cell; a box printing no header of its own, continuing the columns of the table above it, "
     "that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed "
     "full size kept as printed; the notes those marks point to, printed with the table, its notes "
-    "(mark and text, in print order); the heading naming the table, printed just above its box or "
+    "(mark and text, in print order), never a row of cells, even printed inside its box; an icon "
+    "a legend explains a mark (* for the legend's first, ** its second) with the legend's words "
+    "its note, any other icon an empty cell; a date line printed above the header, a header row; "
+    "the heading naming the table, printed just above its box or "
     "as a caption in it, its title, not a cell (a continuing box, the title of the table above)"
 )
 
@@ -111,12 +114,26 @@ def read_chains(path: Path = GOLD) -> list[Chain]:
     ]
 
 
+def read_no_tables(path: Path = GOLD) -> list[Gold]:
+    """The boxes a reader should read no table from (signature blocks), as golds with no cells."""
+    body = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        Gold(t["name"], t["page"], t["table"], t["split"], Grid((), 0))
+        for t in body.get("no_tables", [])
+    ]
+
+
 def write_gold(
-    golds: Iterable[Gold], path: Path = GOLD, chains: Iterable[Chain] | None = None
+    golds: Iterable[Gold],
+    path: Path = GOLD,
+    chains: Iterable[Chain] | None = None,
+    no_tables: Iterable[Gold] | None = None,
 ) -> None:
     """The gold file in its canonical order: tables by key, cells by row then column, each with
-    the same fields in the same order; chains by their first table, the file's own kept when none
-    are given."""
+    the same fields in the same order; chains by their first table and boxes holding no table by
+    key, the file's own kept when none are given."""
+    if no_tables is None:
+        no_tables = read_no_tables(path) if path.exists() else []
     if chains is None:
         chains = read_chains(path) if path.exists() else []
     ordered = [
@@ -146,6 +163,12 @@ def write_gold(
     body: dict[str, object] = {"rule": RULE, "tables": tables}
     if ordered:
         body["chains"] = ordered
+    empty = [
+        {"name": g.name, "page": g.page, "table": g.table, "split": g.split}
+        for g in sorted(no_tables, key=lambda g: g.key)
+    ]
+    if empty:
+        body["no_tables"] = empty
     path.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
 
 

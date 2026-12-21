@@ -32,7 +32,17 @@ from cltrplusf.tables.model import Grid, GridCell
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
-from gold import GOLD, Gold, Key, Score, read_chains, read_gold, score, write_gold  # noqa: E402
+from gold import (  # noqa: E402
+    GOLD,
+    Gold,
+    Key,
+    Score,
+    read_chains,
+    read_gold,
+    read_no_tables,
+    score,
+    write_gold,
+)
 from samples import Inputs  # noqa: E402
 
 REVIEW = te.RUNS / "gold-review.html"
@@ -327,8 +337,24 @@ def chain_scores(found: dict[Key, tuple[str, Score]]) -> dict[str, list[tuple[fl
     return out
 
 
+def left_alone() -> dict[str, list[bool]]:
+    """Whether the reader read no table from each box holding none (`read_no_tables`), by split."""
+    golds = read_no_tables()
+    out: dict[str, list[bool]] = defaultdict(list)
+    for name in sorted({_set_of(g) for g in golds}):
+        te.use(name)
+        split = {g.key: g.split for g in golds if _set_of(g) == name}
+        keys = sorted(split)
+        for i in te.kept_inputs(f"no-tables-{name}", json.dumps(keys).encode(), keys):
+            table = te.read(i)
+            out[split[i.key]].append(table is None or not render.grid(table).cells)
+    return out
+
+
 def report(
-    found: dict[str, list[Score]], chains: dict[str, list[tuple[float, int]]] | None = None
+    found: dict[str, list[Score]],
+    chains: dict[str, list[tuple[float, int]]] | None = None,
+    empty: dict[str, list[bool]] | None = None,
 ) -> None:
     for split in ("tune", "holdout"):
         got = found.get(split, [])
@@ -349,6 +375,9 @@ def report(
             mean = sum(a for a, _ in linked) / len(linked)
             held = sum(k for _, k in linked)
             print(f"chains {split:11} adjusted {mean:.3f}  ({len(linked)} chains, {held} tables)")
+        alone = (empty or {}).get(split, [])
+        if alone:
+            print(f"no table {split:9} left alone {sum(alone)}/{len(alone)}")
 
 
 def main() -> None:
@@ -366,7 +395,7 @@ def main() -> None:
         review()
     if args.score:
         found = scored()
-        report(scores(found), chain_scores(found))
+        report(scores(found), chain_scores(found), left_alone())
 
 
 if __name__ == "__main__":

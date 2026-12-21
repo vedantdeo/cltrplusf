@@ -16,6 +16,7 @@ from gold import (
     notes_score,
     read_chains,
     read_gold,
+    read_no_tables,
     score,
     title_score,
     unit_score,
@@ -103,7 +104,7 @@ def test_the_gold_file_on_disk_is_in_canonical_order(tmp_path: Path) -> None:
     if not GOLD.exists():
         pytest.skip("no gold grids yet")
     copy = tmp_path / "grids.json"
-    write_gold(read_gold(GOLD), copy, read_chains(GOLD))
+    write_gold(read_gold(GOLD), copy, read_chains(GOLD), read_no_tables(GOLD))
     assert copy.read_text() == GOLD.read_text(), "grids.json is not in canonical order"
 
 
@@ -119,6 +120,25 @@ def test_chains_are_written_by_their_first_table_and_kept_when_none_are_given(
     assert read_chains(path) == [first, later]
     write_gold(golds, path, [])
     assert "chains" not in json.loads(path.read_text())
+
+
+def test_boxes_holding_no_table_are_written_by_key_and_kept_when_none_are_given(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "grids.json"
+    later, first = (Gold(n, 4, 1, "tune", Grid((), 0)) for n in ("b.pdf", "a.pdf"))
+    write_gold([], path, no_tables=[later, first])
+    assert read_no_tables(path) == [first, later]
+    assert read_gold(path) == []
+    write_gold([], path)  # a writer given none keeps the file's
+    assert read_no_tables(path) == [first, later]
+    write_gold([], path, no_tables=[])
+    assert "no_tables" not in json.loads(path.read_text())
+
+
+def test_boxes_holding_no_table_on_disk_are_not_gold_tables() -> None:
+    both = {g.key for g in read_gold()} & {g.key for g in read_no_tables()}
+    assert not both, both
 
 
 _CHAINED = [("a.pdf", 3, 0), ("a.pdf", 3, 1), ("b.pdf", 7, 0), ("b.pdf", 8, 0)]

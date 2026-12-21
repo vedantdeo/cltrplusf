@@ -1,5 +1,5 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, printed with the table, its notes (mark and text, in print order); the heading naming the table, printed just above its box or as a caption in it, its title, not a cell (a continuing box, the title of the table above)",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, printed with the table, its notes (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or as a caption in it, its title, not a cell (a continuing box, the title of the table above)",
  "tables": [
   {
    "name": "annual/AXISBANK-FY26.pdf",
@@ -2095,7 +2095,7 @@
    "table": 2,
    "split": "holdout",
    "title": "a) Details of derivative portfolio",
-   "header": 1,
+   "header": 2,
    "unit": "(₹ in crores)",
    "notes": [],
    "cells": [
@@ -2104,378 +2104,378 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Particulars"
+     "text": "As at 31 March, 2026"
     },
     {
      "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Particulars"
+    },
+    {
+     "row": 1,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "Level 1"
     },
     {
-     "row": 0,
+     "row": 1,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "Level 2"
     },
     {
-     "row": 0,
+     "row": 1,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "Level 3"
     },
     {
-     "row": 0,
+     "row": 1,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "Total"
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Interest Rate Derivatives"
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 1,
+     "row": 2,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "MTM – Assets"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "7,603.77"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 2,
+     "row": 3,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "7,603.77"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "MTM – Liabilities"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "(7,069.82)"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 3,
+     "row": 4,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "(7,069.82)"
     },
     {
-     "row": 4,
+     "row": 5,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Net Gain/ Loss recognised in Profit & Loss Account"
     },
     {
-     "row": 4,
+     "row": 5,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 4,
+     "row": 5,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "533.95"
     },
     {
-     "row": 4,
+     "row": 5,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 4,
+     "row": 5,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "533.95"
     },
     {
-     "row": 5,
+     "row": 6,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Exchange Rate Derivatives"
     },
     {
-     "row": 5,
+     "row": 6,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 5,
+     "row": 6,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 5,
+     "row": 6,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 5,
+     "row": 6,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 6,
+     "row": 7,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "MTM – Assets"
     },
     {
-     "row": 6,
+     "row": 7,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "196.48"
     },
     {
-     "row": 6,
+     "row": 7,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "40,676.76"
     },
     {
-     "row": 6,
+     "row": 7,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 6,
+     "row": 7,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "40,873.24"
     },
     {
-     "row": 7,
+     "row": 8,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "MTM – Liabilities"
     },
     {
-     "row": 7,
+     "row": 8,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "(135.33)"
     },
     {
-     "row": 7,
+     "row": 8,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "(38,621.76)"
     },
     {
-     "row": 7,
+     "row": 8,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 7,
+     "row": 8,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "(38,757.09)"
     },
     {
-     "row": 8,
+     "row": 9,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Net Gain/ Loss recognised in Profit & Loss Account"
     },
     {
-     "row": 8,
+     "row": 9,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "61.15"
     },
     {
-     "row": 8,
+     "row": 9,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "2,055.00"
     },
     {
-     "row": 8,
+     "row": 9,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 8,
+     "row": 9,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "2,116.15"
     },
     {
-     "row": 9,
+     "row": 10,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Credit Risk Derivatives"
     },
     {
-     "row": 9,
+     "row": 10,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 9,
+     "row": 10,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 9,
-     "col": 3,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 9,
-     "col": 4,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 10,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
-     "text": "MTM – Assets"
-    },
-    {
-     "row": 10,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "-"
-    },
-    {
-     "row": 10,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "-"
-    },
-    {
      "row": 10,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": "-"
+     "text": ""
     },
     {
      "row": 10,
@@ -2489,7 +2489,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "MTM – Liabilities"
+     "text": "MTM – Assets"
     },
     {
      "row": 11,
@@ -2524,7 +2524,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "Net Gain/ Loss recognised in Profit & Loss Account"
+     "text": "MTM – Liabilities"
     },
     {
      "row": 12,
@@ -2556,174 +2556,209 @@
     },
     {
      "row": 13,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Net Gain/ Loss recognised in Profit & Loss Account"
+    },
+    {
+     "row": 13,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 13,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 13,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "-"
+    },
+    {
+     "row": 13,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 14,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Other Derivatives"
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 14,
+     "row": 15,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "MTM – Assets"
     },
     {
-     "row": 14,
+     "row": 15,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 14,
+     "row": 15,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 14,
+     "row": 15,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 14,
+     "row": 15,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 15,
+     "row": 16,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "MTM – Liabilities"
     },
     {
-     "row": 15,
+     "row": 16,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 15,
+     "row": 16,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 15,
+     "row": 16,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 15,
+     "row": 16,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 16,
+     "row": 17,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Net Gain/ Loss recognised in Profit & Loss Account"
     },
     {
-     "row": 16,
+     "row": 17,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 16,
+     "row": 17,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 16,
+     "row": 17,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 16,
+     "row": 17,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 17,
+     "row": 18,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Total"
     },
     {
-     "row": 17,
+     "row": 18,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "61.15"
     },
     {
-     "row": 17,
+     "row": 18,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "2,588.95"
     },
     {
-     "row": 17,
+     "row": 18,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "-"
     },
     {
-     "row": 17,
+     "row": 18,
      "col": 4,
      "rows": 1,
      "cols": 1,
@@ -10975,976 +11010,906 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "* includes Revenue from operations: ₹ 60,386.43 crore"
-    },
-    {
-     "row": 5,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 5,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 5,
-     "col": 3,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 5,
-     "col": 4,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 6,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
      "text": "Segment result**"
     },
     {
-     "row": 6,
+     "row": 5,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "12,016.19"
     },
     {
-     "row": 6,
+     "row": 5,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "1,306.98"
     },
     {
-     "row": 6,
+     "row": 5,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "888.58"
     },
     {
-     "row": 6,
+     "row": 5,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "14,211.75"
     },
     {
-     "row": 7,
+     "row": 6,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Finance costs"
     },
     {
-     "row": 7,
+     "row": 6,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "260.21"
     },
     {
-     "row": 7,
+     "row": 6,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 7,
+     "row": 6,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 7,
+     "row": 6,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "260.21"
     },
     {
-     "row": 8,
+     "row": 7,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Tax expense"
     },
     {
-     "row": 8,
+     "row": 7,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 8,
+     "row": 7,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 8,
+     "row": 7,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 8,
+     "row": 7,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "3,377.04"
     },
     {
-     "row": 9,
+     "row": 8,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Non-controlling interest"
     },
     {
-     "row": 9,
+     "row": 8,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "(169.71)"
     },
     {
-     "row": 9,
+     "row": 8,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 9,
+     "row": 8,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 9,
+     "row": 8,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "(169.71)"
     },
     {
-     "row": 10,
+     "row": 9,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Profit for the year"
     },
     {
-     "row": 10,
+     "row": 9,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "11,925.69"
     },
     {
-     "row": 10,
+     "row": 9,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "1,306.98"
     },
     {
-     "row": 10,
+     "row": 9,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "888.58"
     },
     {
-     "row": 10,
+     "row": 9,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "10,744.21"
     },
     {
-     "row": 11,
-     "col": 0,
-     "rows": 1,
-     "cols": 1,
-     "text": "** Components of Statement of profit and loss account like employee benefit expense, depreciation and amortisation expense and other expenses are not separately disclosed, as these are all majorly related to the automative segment of the Group."
-    },
-    {
-     "row": 11,
-     "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 11,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 11,
-     "col": 3,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 11,
-     "col": 4,
-     "rows": 1,
-     "cols": 1,
-     "text": ""
-    },
-    {
-     "row": 12,
+     "row": 10,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Segment assets"
     },
     {
-     "row": 12,
+     "row": 10,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "30,161.47"
     },
     {
-     "row": 12,
+     "row": 10,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "25,579.02"
     },
     {
-     "row": 12,
+     "row": 10,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "19,774.15"
     },
     {
-     "row": 12,
+     "row": 10,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "75,514.64"
     },
     {
-     "row": 13,
+     "row": 11,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Investments in associate of subsidiary"
     },
     {
-     "row": 13,
+     "row": 11,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "169.18"
     },
     {
-     "row": 13,
+     "row": 11,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 13,
+     "row": 11,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 13,
+     "row": 11,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "169.18"
     },
     {
-     "row": 14,
+     "row": 12,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Unallocated corporate assets"
     },
     {
-     "row": 14,
+     "row": 12,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 14,
+     "row": 12,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 14,
+     "row": 12,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 14,
+     "row": 12,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "1,539.17"
     },
     {
-     "row": 15,
+     "row": 13,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Total assets"
     },
     {
-     "row": 15,
+     "row": 13,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "30,330.65"
     },
     {
-     "row": 15,
+     "row": 13,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "25,579.02"
     },
     {
-     "row": 15,
+     "row": 13,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "19,774.15"
     },
     {
-     "row": 15,
+     "row": 13,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "77,222.99"
     },
     {
-     "row": 16,
+     "row": 14,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Segment liabilities"
     },
     {
-     "row": 16,
+     "row": 14,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "13,216.26"
     },
     {
-     "row": 16,
+     "row": 14,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 16,
+     "row": 14,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "16,003.17"
     },
     {
-     "row": 16,
+     "row": 14,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "29,219.43"
     },
     {
-     "row": 17,
+     "row": 15,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Unallocated corporate liabilities"
     },
     {
-     "row": 17,
+     "row": 15,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 17,
+     "row": 15,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 17,
+     "row": 15,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 17,
+     "row": 15,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "412.70"
     },
     {
-     "row": 18,
+     "row": 16,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Total liabilities"
     },
     {
-     "row": 18,
+     "row": 16,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "13,216.26"
     },
     {
-     "row": 18,
+     "row": 16,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 18,
+     "row": 16,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "16,003.17"
     },
     {
-     "row": 18,
+     "row": 16,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "29,632.13"
     },
     {
-     "row": 19,
+     "row": 17,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Capital employed (excluding unallocable)"
     },
     {
-     "row": 19,
+     "row": 17,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "17,114.39"
     },
     {
-     "row": 19,
+     "row": 17,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "25,579.02"
     },
     {
-     "row": 19,
+     "row": 17,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "3,770.98"
     },
     {
-     "row": 19,
+     "row": 17,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "46,464.39"
     },
     {
-     "row": 20,
+     "row": 18,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Capital employed (unallocable)"
     },
     {
-     "row": 20,
+     "row": 18,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 18,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 18,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 18,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "1,126.47"
     },
     {
-     "row": 21,
+     "row": 19,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Total capital employed"
     },
     {
-     "row": 21,
+     "row": 19,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "17,114.39"
     },
     {
-     "row": 21,
+     "row": 19,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "25,579.02"
     },
     {
-     "row": 21,
+     "row": 19,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "3,770.98"
     },
     {
-     "row": 21,
+     "row": 19,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "47,590.86"
     },
     {
-     "row": 22,
+     "row": 20,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Reconciliation of segment liabilities"
     },
     {
-     "row": 22,
+     "row": 20,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 20,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 20,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 20,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 23,
+     "row": 21,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Total segment liabilities as above"
     },
     {
-     "row": 23,
+     "row": 21,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 23,
+     "row": 21,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 23,
+     "row": 21,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 23,
+     "row": 21,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "29,632.13"
     },
     {
-     "row": 24,
+     "row": 22,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Add: Considered as part of capital employed"
     },
     {
-     "row": 24,
+     "row": 22,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 24,
+     "row": 22,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 24,
+     "row": 22,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 24,
+     "row": 22,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 25,
+     "row": 23,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Sales tax deferral"
     },
     {
-     "row": 25,
+     "row": 23,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 25,
+     "row": 23,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 25,
+     "row": 23,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 25,
+     "row": 23,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "73.30"
     },
     {
-     "row": 26,
+     "row": 24,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Non Current Borrowings (Other than financial service business)"
     },
     {
-     "row": 26,
+     "row": 24,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 26,
+     "row": 24,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 26,
+     "row": 24,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 26,
+     "row": 24,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "5,305.55"
     },
     {
-     "row": 27,
+     "row": 25,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Lease Liabilities"
     },
     {
-     "row": 27,
+     "row": 25,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 27,
+     "row": 25,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 27,
+     "row": 25,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 27,
+     "row": 25,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "659.26"
     },
     {
-     "row": 28,
+     "row": 26,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Deferred tax liabilities"
     },
     {
-     "row": 28,
+     "row": 26,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 28,
+     "row": 26,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 28,
+     "row": 26,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 28,
+     "row": 26,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "1,304.30"
     },
     {
-     "row": 29,
+     "row": 27,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Government grant (current and non-current)"
     },
     {
-     "row": 29,
+     "row": 27,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 29,
+     "row": 27,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 29,
+     "row": 27,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 29,
+     "row": 27,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "28.03"
     },
     {
-     "row": 30,
+     "row": 28,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Total liabilities as per Balance Sheet"
     },
     {
-     "row": 30,
+     "row": 28,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 30,
+     "row": 28,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 30,
+     "row": 28,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 30,
+     "row": 28,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "37,002.57"
     },
     {
-     "row": 31,
+     "row": 29,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Capital expenditure"
     },
     {
-     "row": 31,
+     "row": 29,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "678.95"
     },
     {
-     "row": 31,
+     "row": 29,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "1.66"
     },
     {
-     "row": 31,
+     "row": 29,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "13.55"
     },
     {
-     "row": 31,
+     "row": 29,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "694.16"
     },
     {
-     "row": 32,
+     "row": 30,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Depreciation and write downs"
     },
     {
-     "row": 32,
+     "row": 30,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "634.82"
     },
     {
-     "row": 32,
+     "row": 30,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 32,
+     "row": 30,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "9.87"
     },
     {
-     "row": 32,
+     "row": 30,
      "col": 4,
      "rows": 1,
      "cols": 1,
@@ -26076,7 +26041,16 @@
    "title": "Attendance details of the Risk Management Committee",
    "header": 4,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Present"
+    },
+    {
+     "mark": "**",
+     "text": "Attended through video call"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -26188,28 +26162,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 4,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 4,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 4,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 4,
@@ -26244,28 +26218,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 5,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 5,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 5,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 5,
@@ -26300,28 +26274,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 6,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 6,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 6,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 6,
@@ -26356,28 +26330,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 7,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 7,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 7,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 7,
@@ -26412,28 +26386,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 8,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 8,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 8,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 8,
@@ -26468,28 +26442,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 9,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 9,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 9,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 9,
@@ -26524,28 +26498,28 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 10,
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 10,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "*"
     },
     {
      "row": 10,
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "**"
     },
     {
      "row": 10,
@@ -102723,6 +102697,32 @@
      "table": 0
     }
    ]
+  }
+ ],
+ "no_tables": [
+  {
+   "name": "annual/HCLTECH-FY26.pdf",
+   "page": 325,
+   "table": 1,
+   "split": "holdout"
+  },
+  {
+   "name": "annual/HCLTECH-FY26.pdf",
+   "page": 401,
+   "table": 1,
+   "split": "holdout"
+  },
+  {
+   "name": "annual/TATAMOTORS-FY26.pdf",
+   "page": 460,
+   "table": 2,
+   "split": "tune"
+  },
+  {
+   "name": "annual/WIPRO-FY24.pdf",
+   "page": 271,
+   "table": 1,
+   "split": "tune"
   }
  ]
 }
