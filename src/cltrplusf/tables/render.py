@@ -292,7 +292,7 @@ def as_cells(rows: Sequence[Sequence[str]], header: int) -> tuple[GridCell, ...]
 
 def grid(table: Table) -> Grid:
     """The table as printed (`grid_rows`, previous years unfolded), header text repeated over
-    columns one spanning cell."""
+    columns one spanning cell, with its unit and title."""
     head, body = grid_rows(table)
     cells = as_cells(_unfolded(table, head, body), len(head))
     drawn = _drawn_head(
@@ -300,4 +300,4 @@ def grid(table: Table) -> Grid:
     )
     if drawn is not None:  # drawn cells keep apart, equal text or not
         cells = (*_drawn_cells(*drawn), *(c for c in cells if c.row >= len(head)))
-    return Grid(cells, len(head), table.unit)
+    return Grid(cells, len(head), table.unit, table.title)

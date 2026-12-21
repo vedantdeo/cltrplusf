@@ -1,5 +1,5 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, its notes wherever they print, on a later page too (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, a sentence introducing the table joined to it, or its title when no heading is printed; one printed in the box also kept as a section heading row, never a header row (a box printing none under the heading of the table above, that table's title); a table continued over a page break one table, its header, printed again, kept once; an unlabelled row adding up the rows above it labelled Total; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, its notes wherever they print, on a later page too (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, a sentence introducing the table joined to it, or its title when no heading is printed; one printed in the box also kept as a section heading row, never a header row (a box printing none under the heading of the table above, that table's title); a table continued over a page break one table, its header, printed again, kept once; an unlabelled row adding up the rows above it labelled Total; a unit printed in a section row its section's, the table's only when it covers every figure; a title printed in the header's corner cell the title only, that cell empty; the pages a title or unit printed outside the box prints on, its `outside`; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
  "tables": [
   {
    "name": "annual/AXISBANK-FY26.pdf",
@@ -867,6 +867,9 @@
    "page": 287,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 287
+   },
    "title": "Reporting of Frauds by Auditors",
    "header": 1,
    "unit": "",
@@ -935,6 +938,10 @@
    "page": 428,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 428,
+    "unit": 428
+   },
    "title": "Schedule 15 - Interest Expended",
    "header": 1,
    "unit": "(₹ in Thousands)",
@@ -1288,6 +1295,9 @@
    "page": 453,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 453
+   },
    "title": "h) Repo Transactions. Details of securities sold/purchased under repos/reverse repos including LAF and MSF transactions (including Triparty repos and repos under Targeted Long Term Repo Operations):",
    "header": 2,
    "unit": "(₹ in crores)",
@@ -2021,6 +2031,10 @@
    "page": 468,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 468,
+    "unit": 468
+   },
    "title": "Movement in position of accounts where resolution plan is implemented under RBI Resolution Framework for Covid-19 related stress as per RBI circular dated 6 August, 2020 (Resolution Framework 1.0) and 5 May, 2021 (Resolution Framework 2.0) during the half year ended 31 March, 2025:",
    "header": 1,
    "unit": "(₹ in crores except number of accounts)",
@@ -2298,6 +2312,9 @@
    "page": 470,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 470
+   },
    "title": "d) Unsecured Advances",
    "header": 1,
    "unit": "(₹ in crores)",
@@ -2394,6 +2411,9 @@
    "page": 473,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 473
+   },
    "title": "a) Details of derivative portfolio",
    "header": 2,
    "unit": "(₹ in crores)",
@@ -3071,6 +3091,9 @@
    "page": 564,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 564
+   },
    "title": "The fair value of the options/units is estimated on the date of the grant using the Black-Scholes options pricing model, with the following assumptions:",
    "header": 2,
    "unit": "",
@@ -3272,6 +3295,9 @@
    "page": 568,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "unit": 568
+   },
    "title": "",
    "header": 3,
    "unit": "(₹ in crores)",
@@ -4819,6 +4845,9 @@
    "page": 587,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 587
+   },
    "title": "Part “B”: Associates",
    "header": 1,
    "unit": "(₹ in crores)",
@@ -5097,6 +5126,9 @@
    "page": 91,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 91
+   },
    "title": "(e) CSR amount spent or unspent for the Financial Year:",
    "header": 0,
    "unit": "",
@@ -5221,6 +5253,9 @@
    "page": 133,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 133
+   },
    "title": "Table 4: Distribution of shareholding according to size class as on 31 March 2024",
    "header": 2,
    "unit": "",
@@ -5632,6 +5667,10 @@
    "page": 242,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 242,
+    "unit": 242
+   },
    "title": "B. Other equity",
    "header": 3,
    "unit": "(₹ In Crore)",
@@ -8465,6 +8504,9 @@
    "page": 299,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 299
+   },
    "title": "23. Names of holding/subsidiary/associate companies/joint ventures",
    "header": 1,
    "unit": "",
@@ -8757,6 +8799,9 @@
    "page": 269,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 269
+   },
    "title": "13 Equity share capital",
    "header": 2,
    "unit": "",
@@ -8904,7 +8949,7 @@
    "split": "tune",
    "title": "For each category of waste generated, total waste disposed by nature of disposal method (in metric tonnes)",
    "header": 1,
-   "unit": "",
+   "unit": "(in metric tonnes)",
    "notes": [],
    "cells": [
     {
@@ -9047,6 +9092,9 @@
    "page": 319,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 319
+   },
    "title": "16 Borrowings",
    "header": 3,
    "unit": "(₹ In Crore)",
@@ -10707,6 +10755,9 @@
    "page": 349,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 349
+   },
    "title": "The Group’s exposure to foreign currency risk at the end of the reporting period are as follows:",
    "header": 2,
    "unit": "",
@@ -10908,6 +10959,9 @@
    "page": 349,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 349
+   },
    "title": "The results of the sensitivity based on respective closing rates as at 31 March 2026 is as below:",
    "header": 2,
    "unit": "",
@@ -11039,6 +11093,9 @@
    "page": 349,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 349
+   },
    "title": "Cash flow hedge as on 31 March 2026: The details of impact for foreign exchange contracts taken during the year is as follows:",
    "header": 1,
    "unit": "",
@@ -11126,6 +11183,9 @@
    "page": 367,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 367
+   },
    "title": "(a) Business segment",
    "header": 1,
    "unit": "(₹ In Crore)",
@@ -12356,6 +12416,10 @@
    "page": 138,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 138,
+    "unit": 138
+   },
    "title": "Results of operations (Consolidated):",
    "header": 3,
    "unit": "(in ₹ Crores)",
@@ -13514,6 +13578,9 @@
    "page": 197,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 197
+   },
    "title": "D. 2 Thematic Focus: Environment No. of Project: 1 Projects Period: FY 2020-21 to 2023-24 Impact Assessment Agency: Aspire Impact Ratings Private Limited",
    "header": 1,
    "unit": "",
@@ -13574,6 +13641,9 @@
      "table": 0
     }
    ],
+   "outside": {
+    "title": 197
+   },
    "title": "E. 1 Thematic Focus: Water, Sanitation and Hygiene (“WASH”) No. of Projects: 6 Projects Period: FY 2020-21 to 2023-24 Impact Assessment Agency: Protiviti India Member Private Limited",
    "header": 1,
    "unit": "",
@@ -13691,6 +13761,9 @@
    "page": 303,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 303
+   },
    "title": "3. Number of consumer complaints in respect of the following:",
    "header": 2,
    "unit": "",
@@ -14109,6 +14182,10 @@
    "page": 323,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 323,
+    "unit": 323
+   },
    "title": "Standalone Statement of Profit and Loss",
    "header": 2,
    "unit": "(All amounts in crores of ₹, except share data and as stated otherwise)",
@@ -15318,6 +15395,10 @@
    "page": 359,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 359,
+    "unit": 359
+   },
    "title": "The below table discloses the movement in balance of deferred contract cost:",
    "header": 2,
    "unit": "(All amounts in crores of ₹, except share data and as stated otherwise)",
@@ -15463,6 +15544,10 @@
    "page": 435,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 435,
+    "unit": 435
+   },
    "title": "3.20 Other income",
    "header": 2,
    "unit": "(All amounts in crores of ₹, except share data and as stated otherwise)",
@@ -15818,7 +15903,11 @@
    "page": 467,
    "table": 0,
    "split": "holdout",
-   "title": "3.35 Additional information under general instructions for the preparation of consolidated financial statement Schedule III to the Companies Act, 2013",
+   "outside": {
+    "title": 466,
+    "unit": 467
+   },
+   "title": "3.35 Additional information under general instructions for the preparation of consolidated financial statements of Schedule III to the Companies Act, 2013",
    "header": 3,
    "unit": "(All amounts in crores of ₹, except share data and as stated otherwise)",
    "notes": [],
@@ -18046,6 +18135,9 @@
    "page": 258,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 258
+   },
    "title": "Furnish the details relating to such asset(s) so created or acquired through Corporate Social Responsibility amount spent in the Financial Year:",
    "header": 3,
    "unit": "",
@@ -18254,6 +18346,9 @@
    "page": 277,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 277
+   },
    "title": "Details of the Board of Directors including their directorships/memberships in committees of public companies as at the date of this report are as under:",
    "header": 1,
    "unit": "",
@@ -18621,6 +18716,9 @@
    "page": 320,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 319
+   },
    "title": "SCHEDULE 2 - RESERVES AND SURPLUS",
    "header": 1,
    "unit": "(₹ in ‘000)",
@@ -19858,6 +19956,9 @@
    "page": 502,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 502
+   },
    "title": "The break-up of the same is as follows:",
    "header": 1,
    "unit": "(₹ crore)",
@@ -20164,6 +20265,9 @@
    "page": 562,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 562
+   },
    "title": "2. Please provide details of total Scope 3 emissions & its intensity, in the following format:",
    "header": 2,
    "unit": "",
@@ -20330,6 +20434,9 @@
    "page": 314,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 314
+   },
    "title": "Following Directors of the Bank are also the director(s) of the Bank’s subsidiaries / step down subsidiaries as on the date of this report:",
    "header": 1,
    "unit": "",
@@ -20522,6 +20629,9 @@
    "page": 378,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 378
+   },
    "title": "STANDALONE BALANCE SHEET As at March 31, 2026",
    "header": 1,
    "unit": "(₹ in ‘000)",
@@ -21094,6 +21204,10 @@
    "page": 417,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 416,
+    "unit": 417
+   },
    "title": "Composition of Investments as at March 31, 2025",
    "header": 2,
    "unit": "(₹ crore)",
@@ -21351,6 +21465,9 @@
    "page": 618,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 618
+   },
    "title": "9. Provide details related to waste management by the entity",
    "header": 1,
    "unit": "",
@@ -21664,6 +21781,9 @@
    "page": 643,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 643
+   },
    "title": "Unclaimed Equity Shares. the Bank has, during the financial year 2025-26, transferred the following equity shares, in respect of which dividend has remained unclaimed for a consecutive period of 7 (seven) years, to IEPF.",
    "header": 1,
    "unit": "",
@@ -22073,6 +22193,9 @@
    "page": 25,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 25
+   },
    "title": "4. Your User ID details are given below:",
    "header": 1,
    "unit": "",
@@ -22293,6 +22416,9 @@
    "page": 204,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 204
+   },
    "title": "The following table sets forth, for the periods indicated, the details of dividend received from subsidiaries/joint ventures/associates:",
    "header": 1,
    "unit": "₹ in billion",
@@ -22583,6 +22709,9 @@
    "page": 230,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 230
+   },
    "title": "CASH FLOW STATEMENT for the year ended March 31, 2024",
    "header": 1,
    "unit": "₹ in ‘000s",
@@ -23603,6 +23732,10 @@
    "page": 295,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 295,
+    "unit": 295
+   },
    "title": "Gratuity. The following tables set forth, for the periods indicated, movement of the present value of the defined benefit obligation, fair value of plan assets and other details for gratuity benefits.",
    "header": 1,
    "unit": "₹ in million",
@@ -24523,6 +24656,9 @@
    "page": 299,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 299
+   },
    "title": "The following table sets forth, for the periods indicated, the movement in provision for legal and fraud cases, operational risk and other contingencies.",
    "header": 1,
    "unit": "₹ in million",
@@ -24619,6 +24755,10 @@
    "page": 399,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 399,
+    "unit": 399
+   },
    "title": "The following table sets forth, the business segment results for the year ended March 31, 2023.",
    "header": 1,
    "unit": "₹ in million",
@@ -25834,6 +25974,9 @@
    "page": 418,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 418
+   },
    "title": "25. Complaints/Grievances on any of the principles (Principles 1 to 9) under the National Guidelines on Responsible Business Conduct",
    "header": 2,
    "unit": "",
@@ -26320,6 +26463,9 @@
    "page": 110,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 110
+   },
    "title": "Attendance details of the Risk Management Committee. Risk Management Committee meeting",
    "header": 3,
    "unit": "",
@@ -26887,6 +27033,9 @@
    "page": 121,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 121
+   },
    "title": "Dividend remitted to the IEPF during the last three years",
    "header": 1,
    "unit": "",
@@ -27179,6 +27328,9 @@
    "page": 122,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 122
+   },
    "title": "Financial calendar. Our tentative calendar for declaration of results for the financial year 2026-27 are as follows:",
    "header": 0,
    "unit": "",
@@ -27296,6 +27448,9 @@
    "page": 146,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 146
+   },
    "title": "25. Complaints/Grievances on any of the principles (Principles 1 to 9) under the National Guidelines on Responsible Business Conduct:",
    "header": 2,
    "unit": "",
@@ -27795,6 +27950,9 @@
    "page": 181,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 181
+   },
    "title": "2. Please provide details of total Scope 3 emissions and its intensity, in the following format:",
    "header": 1,
    "unit": "",
@@ -27928,6 +28086,9 @@
    "page": 217,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 217
+   },
    "title": "Standalone Statement of Cash Flows",
    "header": 2,
    "unit": "(In ₹ crore)",
@@ -28927,6 +29088,10 @@
    "page": 244,
    "table": 3,
    "split": "holdout",
+   "outside": {
+    "title": 244,
+    "unit": 244
+   },
    "title": "The reconciliation of the number of shares outstanding and the amount of share capital as at March 31, 2026 and March 31, 2025 is as follows:",
    "header": 2,
    "unit": "(In ₹ crore, except as stated otherwise)",
@@ -29128,6 +29293,9 @@
    "page": 249,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 249
+   },
    "title": "Trade payables ageing schedule for the year ended as on March 31, 2026 and March 31, 2025 are as follows:",
    "header": 2,
    "unit": "(In ₹ crore)",
@@ -29490,6 +29658,9 @@
    "page": 259,
    "table": 3,
    "split": "holdout",
+   "outside": {
+    "title": 259
+   },
    "title": "The weighted-average assumptions used to determine benefit obligations as at March 31, 2026 and March 31, 2025 are as follows:",
    "header": 3,
    "unit": "",
@@ -29683,6 +29854,9 @@
    "page": 293,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 292
+   },
    "title": "Consolidated Statement of Changes in Equity",
    "header": 3,
    "unit": "",
@@ -31518,6 +31692,9 @@
    "page": 295,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 295
+   },
    "title": "Consolidated Statement of Cash Flows",
    "header": 2,
    "unit": "(In ₹ crore)",
@@ -32573,6 +32750,9 @@
    "page": 325,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 325
+   },
    "title": "The summary of grants made during year ended March 31, 2026 and March 31, 2025 is as follows:",
    "header": 2,
    "unit": "",
@@ -33138,6 +33318,9 @@
    "page": 60,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 60
+   },
    "title": "Details of Risk Management Committee Meetings. Three meetings of the Risk Management Committee were held, as follows:",
    "header": 1,
    "unit": "",
@@ -34548,6 +34731,9 @@
    "page": 283,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 283
+   },
    "title": "Part A: Subsidiaries",
    "header": 1,
    "unit": "(₹ in Crores)",
@@ -36014,6 +36200,9 @@
    "page": 340,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 340
+   },
    "title": "29. Additional Notes to the Consolidated Financial Statements (Contd.)",
    "header": 3,
    "unit": "(₹ in Crores)",
@@ -40766,6 +40955,9 @@
    "page": 59,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 59
+   },
    "title": "Distribution of Shareholding as on 31st March, 2026",
    "header": 1,
    "unit": "",
@@ -41128,6 +41320,9 @@
    "page": 165,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 165
+   },
    "title": "The estimated useful lives of intangible assets of the Company with finite lives are as follows:",
    "header": 0,
    "unit": "",
@@ -41196,9 +41391,13 @@
    "page": 259,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 259,
+    "unit": 259
+   },
    "title": "2. CASH AND CASH EQUIVALENTS:",
    "header": 1,
-   "unit": "",
+   "unit": "(₹ in Crores)",
    "notes": [],
    "cells": [
     {
@@ -43638,6 +43837,9 @@
    "page": 292,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "unit": 292
+   },
    "title": "14. Bank Balances other than cash and cash equivalents",
    "header": 1,
    "unit": "(₹ in Crores)",
@@ -43799,6 +44001,9 @@
    "page": 387,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 387
+   },
    "title": "7. Provide details of greenhouse gas emissions (Scope 1 and Scope 2 emissions) & its intensity.",
    "header": 1,
    "unit": "",
@@ -44016,6 +44221,10 @@
    "page": 62,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 62,
+    "unit": 62
+   },
    "title": "Consolidated Profit and Loss Account for the year ended 31st March, 2026",
    "header": 1,
    "unit": "(₹ in thousands)",
@@ -44952,6 +45161,10 @@
    "page": 95,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 95,
+    "unit": 95
+   },
    "title": "Reconciliation of the Liability Recognised in the Balance Sheet",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -45258,6 +45471,10 @@
    "page": 106,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 104,
+    "unit": 106
+   },
    "title": "14. SEGMENT REPORTING",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -45921,6 +46138,9 @@
    "page": 146,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 146
+   },
    "title": "The estimated useful lives of assets based on technical evaluation by management are as follows:",
    "header": 1,
    "unit": "",
@@ -46087,6 +46307,10 @@
    "page": 179,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 178,
+    "unit": 179
+   },
    "title": "The Nature and Terms of the Cross Currency Swaps (CCS) as on 31st March, 2026 are Set Out Below:",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -46384,6 +46608,10 @@
    "page": 193,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 192,
+    "unit": 193
+   },
    "title": "2. SEGMENT REPORTING:",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -47385,6 +47613,9 @@
    "page": 242,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 242
+   },
    "title": "4. PROVIDE THE EXECUTIVE SUMMARY ALONG WITH WEB-LINK(S) OF IMPACT ASSESSMENT OF CSR PROJECTS CARRIED OUT IN PURSUANCE OF RULE 8(3) OF THE COMPANIES (CORPORATE SOCIAL RESPONSIBILITY POLICY) RULES, 2014: The executive summary of the impact assessment reports pertaining to the CSR Projects for which Impact assessment was conducted and completed is given below in the table.",
    "header": 1,
    "unit": "",
@@ -48018,6 +48249,9 @@
    "page": 302,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "unit": 302
+   },
    "title": "",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -48224,6 +48458,9 @@
    "page": 344,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 344
+   },
    "title": "Meetings and Attendance: The details of attendance of the Directors at these meetings were, as under:",
    "header": 1,
    "unit": "",
@@ -48383,6 +48620,9 @@
    "page": 395,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 395
+   },
    "title": "8. Details of Training given to Employees and Workers<sup>#47</sup> :",
    "header": 3,
    "unit": "",
@@ -48796,6 +49036,9 @@
    "page": 436,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 436
+   },
    "title": "KOTAK MAHINDRA GROUP–NEW JOINEES BY AGE FOR FY 2025–26",
    "header": 2,
    "unit": "",
@@ -49214,6 +49457,10 @@
    "page": 181,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 181,
+    "unit": 181
+   },
    "title": "Note 4: Property, Plant and Equipment (Contd.)",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -52159,6 +52406,10 @@
    "page": 265,
    "table": 3,
    "split": "holdout",
+   "outside": {
+    "title": 265,
+    "unit": 265
+   },
    "title": "Note 8 : Investments",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -52402,6 +52653,10 @@
    "page": 265,
    "table": 4,
    "split": "holdout",
+   "outside": {
+    "title": 265,
+    "unit": 265
+   },
    "title": "Further Notes:",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -52575,6 +52830,10 @@
    "page": 270,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 270,
+    "unit": 270
+   },
    "title": "22.4 Self Insurance Reserve",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -52692,6 +52951,9 @@
    "page": 153,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 153
+   },
    "title": "9. Open-ness of business. Provide details of concentration of purchases and sales with trading houses, dealers, and related parties along-with loans and advances& investments, with related parties, in the following format:",
    "header": 1,
    "unit": "",
@@ -52968,6 +53230,10 @@
    "page": 226,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 226,
+    "unit": 226
+   },
    "title": "Note 23: Borrowings (Contd.)",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -54120,6 +54386,10 @@
    "page": 333,
    "table": 3,
    "split": "tune",
+   "outside": {
+    "title": 333,
+    "unit": 333
+   },
    "title": "56. Fair Value Measurement (Contd.)",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -54272,6 +54542,9 @@
    "page": 148,
    "table": 3,
    "split": "tune",
+   "outside": {
+    "title": 148
+   },
    "title": "6. Number of complaints on the following made by employees and workers:",
    "header": 2,
    "unit": "",
@@ -54641,6 +54914,9 @@
    "page": 151,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 151
+   },
    "title": "9. Provide details related to waste management by the entity, in the following format:",
    "header": 1,
    "unit": "",
@@ -54954,6 +55230,10 @@
    "page": 283,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 283,
+    "unit": 283
+   },
    "title": "Consolidated Balance Sheet as at 31 March 2026 (Contd.)",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -55526,6 +55806,10 @@
    "page": 310,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 310,
+    "unit": 310
+   },
    "title": "Aging of Trade Payables is as follows:",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -56714,6 +56998,10 @@
    "page": 321,
    "table": 3,
    "split": "tune",
+   "outside": {
+    "title": 321,
+    "unit": 321
+   },
    "title": "44: Interest in Other Entities (Contd.)",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -57300,6 +57588,10 @@
    "page": 325,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 325,
+    "unit": 325
+   },
    "title": "1. To Joint Ventures",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -57466,6 +57758,10 @@
    "page": 325,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 325,
+    "unit": 325
+   },
    "title": "55. Additional Information as required under Schedule III of the Companies Act, 2013",
    "header": 3,
    "unit": "(₹ in crore)",
@@ -59585,6 +59881,9 @@
    "page": 98,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 98
+   },
    "title": "A.1 Reconciliation of fair value measurement of the investment categorised at level 3:",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -60471,6 +60770,9 @@
    "page": 66,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 64
+   },
    "title": "2. Investments – Non-Current",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -61905,6 +62207,9 @@
    "page": 75,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 75
+   },
    "title": "Defined Contribution Plans. Contribution to Defined Contribution Plans, recognised as expense for the year is as under:",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -62001,6 +62306,10 @@
    "page": 106,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 106,
+    "unit": 106
+   },
    "title": "1. Property, Plant and Equipment, Spectrum, Other Intangible Assets, Goodwill, Capital Work-in-Progress, Spectrum Under Development and Intangible Assets under Development",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -65236,6 +65545,9 @@
    "page": 107,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 106
+   },
    "title": "2. Investments – Non-Current",
    "header": 2,
    "unit": "(₹ in crore)",
@@ -66531,6 +66843,9 @@
    "page": 70,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 70
+   },
    "title": "Annual General Meetings. The date, time and venue of the Annual General Meetings held during preceding 3 (Three) years and the special resolution(s) passed thereat, are as follows:",
    "header": 1,
    "unit": "",
@@ -66613,6 +66928,9 @@
    "page": 99,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 99
+   },
    "title": "B. Other Equity",
    "header": 1,
    "unit": "(₹ in crore)",
@@ -67465,6 +67783,9 @@
    "page": 125,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 125
+   },
    "title": "GREEN BUILDING RATINGS (CIRCLE WISE) OF STATE BANK OF INDIA BUILDINGS",
    "header": 1,
    "unit": "",
@@ -68947,6 +69268,9 @@
    "page": 205,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 205
+   },
    "title": "SCHEDULE 4 - BORROWINGS",
    "header": 1,
    "unit": "(000s omitted)",
@@ -69337,6 +69661,9 @@
    "page": 210,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 210
+   },
    "title": "Profit and Loss Account for the year ended 31st March, 2026",
    "header": 1,
    "unit": "(000s omitted)",
@@ -70287,6 +70614,9 @@
    "page": 228,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 228
+   },
    "title": "i) Maturity pattern of certain items of assets and liabilities as at 31st March 2026:",
    "header": 1,
    "unit": "(₹ in Crore)",
@@ -71582,6 +71912,9 @@
    "page": 235,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "unit": 235
+   },
    "title": "Composition of Investments as at 31st March 2025:",
    "header": 2,
    "unit": "(₹ in Crore)",
@@ -71597,7 +71930,7 @@
      "col": 0,
      "rows": 2,
      "cols": 1,
-     "text": "Composition of Investments as at 31st March 2025:"
+     "text": ""
     },
     {
      "row": 0,
@@ -72740,6 +73073,9 @@
    "page": 243,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 243
+   },
    "title": "Floating Provisions:",
    "header": 1,
    "unit": "(₹ in Crore)",
@@ -72857,6 +73193,9 @@
    "page": 315,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 315
+   },
    "title": "SCHEDULE 14 - OTHER INCOME",
    "header": 1,
    "unit": "(000s omitted)",
@@ -73163,6 +73502,9 @@
    "page": 355,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 355
+   },
    "title": "Liability for Premises taken on Non-Cancellable operating lease are given below:",
    "header": 1,
    "unit": "(₹ in Crore)",
@@ -73280,6 +73622,10 @@
    "page": 378,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 378,
+    "unit": 378
+   },
    "title": "c. List of group entities considered for regulatory consolidation as on 31.03.2026. Following is the list of group entities considered under regulatory scope of consolidation:",
    "header": 1,
    "unit": "(₹ In Crores)",
@@ -73889,6 +74235,9 @@
    "page": 387,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 386
+   },
    "title": "General Disclosures:",
    "header": 1,
    "unit": "₹ in crores",
@@ -74776,6 +75125,9 @@
    "page": 445,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 445
+   },
    "title": "Details of Lines of Credit availed as on 31 March 2026",
    "header": 1,
    "unit": "",
@@ -75115,6 +75467,9 @@
    "page": 537,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 537
+   },
    "title": "Sector-wise CSR Expenditure by the Bank (Other than SBI foundation)",
    "header": 1,
    "unit": "",
@@ -75512,6 +75867,9 @@
    "page": 549,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 548
+   },
    "title": "25. Complaints/Grievances on any of the principles (Principles 1 to 9) under the National Guidelines on Responsible Business Conduct:",
    "header": 1,
    "unit": "",
@@ -75677,6 +76035,9 @@
    "page": 566,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 566
+   },
    "title": "3. Provide details of the following disclosures related to water, in the following format:",
    "header": 1,
    "unit": "",
@@ -75948,6 +76309,9 @@
    "page": 567,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 567
+   },
    "title": "7. Provide details of greenhouse gas emissions (Scope 1 and Scope 2 emissions) & its intensity, in the following format:",
    "header": 1,
    "unit": "",
@@ -76388,6 +76752,9 @@
    "page": 112,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 112
+   },
    "title": "6. Details of air emissions (other than GHG emissions) by the entity:",
    "header": 1,
    "unit": "",
@@ -76624,6 +76991,9 @@
    "page": 249,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 249
+   },
    "title": "NOTE: 23 PROVISIONS (NON-CURRENT)",
    "header": 1,
    "unit": "₹ in Million",
@@ -76720,6 +77090,9 @@
    "page": 61,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 61
+   },
    "title": "2. Composition of CSR Committee",
    "header": 1,
    "unit": "",
@@ -76942,6 +77315,9 @@
    "page": 80,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 80
+   },
    "title": "Meetings and Composition: The composition of the NRC and a summary of the attendance at meetings are given below:",
    "header": 1,
    "unit": "",
@@ -77164,6 +77540,9 @@
    "page": 103,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 103
+   },
    "title": "SECTION B: MANAGEMENT AND PROCESS DISCLOSURES",
    "header": 1,
    "unit": "",
@@ -78180,6 +78559,9 @@
    "page": 121,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 121
+   },
    "title": "1. Details of total energy consumption (in Joules or multiples) and energy intensity:",
    "header": 1,
    "unit": "",
@@ -78528,6 +78910,9 @@
    "page": 179,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 179
+   },
    "title": "NOTE: 19 EQUITY SHARE CAPITAL",
    "header": 2,
    "unit": "",
@@ -78834,6 +79219,9 @@
    "page": 123,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 123
+   },
    "title": "1. a. Details of measures for the well-being of employees:",
    "header": 3,
    "unit": "",
@@ -79490,6 +79878,9 @@
    "page": 123,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 123
+   },
    "title": "b. Details of measures for the well-being of workers:",
    "header": 3,
    "unit": "",
@@ -80146,6 +80537,9 @@
    "page": 123,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 123
+   },
    "title": "c. Spending on measures towards well-being of employees and workers (including permanent and other than permanent).",
    "header": 1,
    "unit": "",
@@ -80205,6 +80599,9 @@
    "page": 123,
    "table": 3,
    "split": "tune",
+   "outside": {
+    "title": 123
+   },
    "title": "2. Details of retirement benefits",
    "header": 2,
    "unit": "",
@@ -80481,6 +80878,9 @@
    "page": 192,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 192
+   },
    "title": "NOTE: 14 BANK BALANCES OTHER THAN DISCLOSED IN NOTE 13 ABOVE",
    "header": 1,
    "unit": "₹ in Million",
@@ -80619,6 +81019,9 @@
    "page": 301,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 301
+   },
    "title": "(i) Deferred tax assets (Net)",
    "header": 1,
    "unit": "₹ in Million",
@@ -81228,6 +81631,9 @@
    "page": 301,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 301
+   },
    "title": "(i) Deferred tax assets (Net)",
    "header": 1,
    "unit": "₹ in Million",
@@ -81931,6 +82337,9 @@
    "page": 321,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 320
+   },
    "title": "Disclosure of additional information pertaining to the Parent Company, subsidiaries, associates and joint ventures as per Schedule III of Companies Act, 2013:",
    "header": 3,
    "unit": "",
@@ -84169,6 +84578,9 @@
    "page": 213,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 213
+   },
    "title": "Tata and other brand vehicles. The following table sets forth our total wholesale sales worldwide of Tata Commercial Vehicles and Tata Passenger Vehicles:",
    "header": 2,
    "unit": "",
@@ -84335,6 +84747,10 @@
    "page": 323,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 322,
+    "unit": 323
+   },
    "title": "(A) Long-term loan from banks/financial institution and Government (Secured)",
    "header": 1,
    "unit": "(₹ in crores)",
@@ -84438,6 +84854,9 @@
    "page": 323,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 323
+   },
    "title": "(A) Senior notes (Euro MTF listed debt). Details of the tranches of the senior notes outstanding are as follows:",
    "header": 1,
    "unit": "(₹ in crores)",
@@ -84844,6 +85263,9 @@
    "page": 459,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 459
+   },
    "title": "Credit quality of financial assets and impairment loss. The ageing of trade receivables as of balance sheet date is given below.",
    "header": 4,
    "unit": "(₹ in crores)",
@@ -86452,6 +86874,9 @@
    "page": 511,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 511
+   },
    "title": "Item No. 15. Details of the proposed RPTs of the Company with Automobile Corporation of Goa Limited (‘ACGL’), including the information required to be disclosed in the Explanatory Statement pursuant to the SEBI Master Circular No. SEBI/HO/CFD/PoD2/CIR/P/2023/120 dated July 11, 2023 read with SEBI Circular No. SEBI/HO/CFD/CMD1/CIR/P/2021/662 dated November 22, 2021, are as follows:",
    "header": 1,
    "unit": "",
@@ -86520,6 +86945,9 @@
    "page": 512,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 511
+   },
    "title": "Item No. 15",
    "header": 1,
    "unit": "",
@@ -86714,6 +87142,9 @@
    "page": 326,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 326
+   },
    "title": "The following associates companies are considered in the consolidated financial statements:",
    "header": 2,
    "unit": "",
@@ -87118,6 +87549,9 @@
    "page": 254,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 254
+   },
    "title": "5. Job creation in smaller towns – Disclose wages paid to persons employed (including employees or workers employed on a permanent or non-permanent / on contract basis) in the following locations, as % of total wage cost.",
    "header": 1,
    "unit": "",
@@ -87235,6 +87669,9 @@
    "page": 412,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 412
+   },
    "title": "The following table discloses the amounts that have been offset in arriving at the balance sheet presentation and the amounts that are available for offset only under certain conditions as at March 31, 2025:",
    "header": 1,
    "unit": "(₹ in crores)",
@@ -87772,6 +88209,9 @@
    "page": 524,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 524
+   },
    "title": "(a) Amount of loans / advances in nature of loans outstanding from subsidiaries on a standalone basis",
    "header": 1,
    "unit": "(₹ in crores)",
@@ -88125,6 +88565,9 @@
    "page": 96,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 96
+   },
    "title": "b) Categories of equity shareholding",
    "header": 1,
    "unit": "",
@@ -88305,6 +88748,9 @@
    "page": 116,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 116
+   },
    "title": "1. Percentage of R&D and capital expenditure (capex) investments in specific technologies to improve the environmental and social impacts of product and processes to total R&D and capex investments made by the entity, respectively.",
    "header": 1,
    "unit": "(₹ crore)",
@@ -88401,6 +88847,9 @@
    "page": 170,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 170
+   },
    "title": "B. OTHER EQUITY",
    "header": 3,
    "unit": "(₹ crore)",
@@ -89708,6 +90157,10 @@
    "page": 209,
    "table": 0,
    "split": "holdout",
+   "outside": {
+    "title": 209,
+    "unit": 209
+   },
    "title": "11) Other Equity",
    "header": 1,
    "unit": "(₹ crore)",
@@ -90497,6 +90950,9 @@
    "page": 219,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 219
+   },
    "title": "The assumptions used in determining the present value obligation of interest guarantee under the deterministic approach are as follows:",
    "header": 1,
    "unit": "(₹ crore)",
@@ -90593,6 +91049,9 @@
    "page": 296,
    "table": 2,
    "split": "holdout",
+   "outside": {
+    "title": 296
+   },
    "title": "Employee benefit obligations – Current",
    "header": 1,
    "unit": "(₹ crore)",
@@ -90689,6 +91148,10 @@
    "page": 301,
    "table": 1,
    "split": "holdout",
+   "outside": {
+    "title": 301,
+    "unit": 301
+   },
    "title": "The following table sets out the details of the defined benefit provident fund plan and the amounts recognised in the financial statements:",
    "header": 1,
    "unit": "(₹ crore)",
@@ -91278,6 +91741,9 @@
    "page": 129,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 128
+   },
    "title": "B) Employeees drawing salary of ₹102 lakhs or above per annum and posted in India",
    "header": 1,
    "unit": "",
@@ -92634,6 +93100,9 @@
    "page": 210,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "unit": 210
+   },
    "title": "",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -92961,6 +93430,10 @@
    "page": 217,
    "table": 3,
    "split": "tune",
+   "outside": {
+    "title": 217,
+    "unit": 217
+   },
    "title": "Cash and non-cash changes in liabilities arising from financing activities:",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -93148,6 +93621,10 @@
    "page": 271,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 271,
+    "unit": 271
+   },
    "title": "Consolidated Statement of Changes in Equity",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -94871,6 +95348,9 @@
    "page": 489,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 489
+   },
    "title": "3. Number of consumer complaints in respect of the following:",
    "header": 2,
    "unit": "",
@@ -95289,6 +95769,9 @@
    "page": 145,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 145
+   },
    "title": "2. Composition of CSR Committee: The Nomination and Remuneration Committee (“Committee”) also acts as the CSR Committee of the Company. The details of the Committee composition and meetings during the year ended March 31, 2025 are provided below:",
    "header": 1,
    "unit": "",
@@ -95441,6 +95924,10 @@
    "page": 236,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 236,
+    "unit": 236
+   },
    "title": "The below table presents foreign currency risk from non-derivative financial assets/(liabilities) as of March 31, 2025 and 2024:",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -95801,6 +96288,10 @@
    "page": 362,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 362,
+    "unit": 362
+   },
    "title": "Revenues from the United States of America and United Kingdom contributed more than 10% of Company’s total revenues as per table below:",
    "header": 1,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -95897,6 +96388,9 @@
    "page": 463,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 463
+   },
    "title": "The principal assumptions used for the purpose of actuarial valuation of these defined benefit plans are as follows:",
    "header": 1,
    "unit": "",
@@ -96014,6 +96508,10 @@
    "page": 464,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 464,
+    "unit": 464
+   },
    "title": "Expected future contribution and estimated future benefit payments from the fund are as follows:",
    "header": 1,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -96306,6 +96804,9 @@
    "page": 514,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 514
+   },
    "title": "4. If the entity has undertaken any specific initiatives or used innovative technology or solutions to improve resource efficiency, or reduce impact due to emissions / effluent discharge / waste generated, please provide details of the same as well as outcome of such initiatives, as per the following format:",
    "header": 1,
    "unit": "",
@@ -96486,6 +96987,10 @@
    "page": 218,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 218,
+    "unit": 218
+   },
    "title": "Lease liability",
    "header": 1,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -96729,9 +97234,13 @@
    "page": 362,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 362,
+    "unit": 362
+   },
    "title": "Expected future contribution and estimated future benefit payments from the fund are as follows:",
    "header": 1,
-   "unit": "",
+   "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
    "notes": [],
    "cells": [
     {
@@ -96881,6 +97390,10 @@
    "page": 363,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 362,
+    "unit": 363
+   },
    "title": "Expected future contribution and estimated future benefit payments from the fund are as follows:",
    "header": 1,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
@@ -97033,6 +97546,9 @@
    "page": 484,
    "table": 2,
    "split": "tune",
+   "outside": {
+    "title": 484
+   },
    "title": "31. RELATED PARTY RELATIONSHIP AND TRANSACTIONS. The list of subsidiaries, associate and joint venture as of March 31, 2026 are provided in the table below:",
    "header": 1,
    "unit": "",
@@ -97579,6 +98095,9 @@
    "page": 526,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 526
+   },
    "title": "1. Employees and workers who have been provided training on human rights issues and policy(ies) of the entity, in the following format:",
    "header": 2,
    "unit": "",
@@ -97850,6 +98369,9 @@
    "page": 537,
    "table": 1,
    "split": "tune",
+   "outside": {
+    "title": 537
+   },
    "title": "4. If the entity has undertaken any specific initiatives or used innovative technology or solutions to improve resource efficiency, orreduce impact due to emissions / effluent discharge / waste generated, please provide details of the same as well as outcome of such initiatives, as per the following format:",
    "header": 1,
    "unit": "",
@@ -97925,6 +98447,9 @@
    "page": 4,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 4
+   },
    "title": "Statement of Standalone Financial Results for the Quarter and Twelve Months ended 31st March, 2024",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -99643,6 +100168,9 @@
    "page": 16,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 16
+   },
    "title": "Extract of Audited Standalone and Consolidated Financial Results for the Quarter and Twelve Months ended 31st March, 2024",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -100285,6 +100813,9 @@
    "page": 5,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 5
+   },
    "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -100806,6 +101337,9 @@
    "page": 5,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 5
+   },
    "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -101332,6 +101866,9 @@
    "page": 8,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 8
+   },
    "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -101764,6 +102301,9 @@
    "page": 4,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 4
+   },
    "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -102280,6 +102820,9 @@
    "page": 8,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 8
+   },
    "title": "Brief particulars of the Discontinued Operations are given as under:",
    "header": 2,
    "unit": "(₹ in Crores)",
@@ -102838,6 +103381,9 @@
    "page": 2,
    "table": 0,
    "split": "tune",
+   "outside": {
+    "title": 2
+   },
    "title": "Details under Regulation 30 of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015 read along with the SEBI Master Circular No. HO/49/14/14(7)2025-CFD POD2/I/3762/2026 dated January 30, 2026",
    "header": 1,
    "unit": "",

@@ -38,8 +38,10 @@ RULE = (
     "the box also kept as a section heading row, never a header row (a box printing none under "
     "the heading of the table above, that table's title); a table continued over a page break one "
     "table, its header, printed again, kept once; an unlabelled row adding up the rows above it "
-    "labelled Total; a table printed inside a cell a table of its own, naming that cell, its words "
-    "not the cell's"
+    "labelled Total; a unit printed in a section row its section's, the table's only when it "
+    "covers every figure; a title printed in the header's corner cell the title only, that cell "
+    "empty; the pages a title or unit printed outside the box prints on, its `outside`; a table "
+    "printed inside a cell a table of its own, naming that cell, its words not the cell's"
 )
 
 Key = tuple[str, int, int]
@@ -51,11 +53,20 @@ _SUP = re.compile(r"<sup>(.*?)</sup>")
 
 
 @dataclass(frozen=True)
+class Outside:
+    """The pages a table's title and unit print on, outside its box; None for one printed in the
+    box or not at all."""
+
+    title: int | None = None
+    unit: int | None = None
+
+
+@dataclass(frozen=True)
 class Gold:
     """A labelled table: where it is, its split, and its grid as printed; a grid with no cells is
     selected but not yet labelled. `inside` is the cell a nested table prints in: its table's index
     on the page, its row and its column. `continued` is the later boxes (page, table) of a table
-    printed over several pages, in order."""
+    printed over several pages, in order; `outside` where its title and unit print."""
 
     name: str
     page: int
@@ -64,6 +75,7 @@ class Gold:
     grid: Grid
     inside: tuple[int, int, int] | None = None
     continued: tuple[tuple[int, int], ...] = ()
+    outside: Outside = Outside()
 
     @property
     def key(self) -> Key:
@@ -88,7 +100,8 @@ class Chain:
 class Score:
     """GriTS as published (topology, content), our adjusted content score, whether the unit was
     read, how close the title read is, and how well the marks and notes were read; the unit and the
-    notes None when the table states none."""
+    notes None when the table states none. `unit_given` and `title_given`, the same with what
+    prints outside the box handed to the reader."""
 
     top: float
     con: float
@@ -96,6 +109,8 @@ class Score:
     unit: float | None = None
     title: float | None = None
     notes: float | None = None
+    unit_given: float | None = None
+    title_given: float | None = None
 
 
 def read_gold(path: Path = GOLD) -> list[Gold]:
@@ -118,6 +133,7 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
             ),
             (i["table"], i["row"], i["col"]) if (i := t.get("inside")) else None,
             tuple((b["page"], b["table"]) for b in t.get("continued", [])),
+            Outside(**t.get("outside", {})),
         )
         for t in body["tables"]
     ]
@@ -174,6 +190,11 @@ def write_gold(
             **(
                 {"continued": [{"page": p, "table": t} for p, t in g.continued]}
                 if g.continued
+                else {}
+            ),
+            **(
+                {"outside": {k: p for k, p in vars(g.outside).items() if p is not None}}
+                if g.outside != Outside()
                 else {}
             ),
             "title": g.grid.title,

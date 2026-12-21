@@ -11,6 +11,7 @@ from gold import (
     GOLD,
     Chain,
     Gold,
+    Outside,
     adjusted,
     adjusted_reward,
     notes_score,
@@ -347,3 +348,29 @@ def test_score_carries_title_and_notes_apart_from_content() -> None:
     read = Grid((GridCell(0, 0, "Rate"),), 0)
     got = score(true, read)
     assert (got.adjusted, got.title, got.notes) == (1.0, 0.0, 0.0), got
+
+
+@pytest.mark.parametrize(
+    ("outside", "written"),
+    [
+        pytest.param(Outside(1, 2), {"title": 1, "unit": 2}, id="both printed outside the box"),
+        pytest.param(Outside(unit=2), {"unit": 2}, id="only the unit"),
+        pytest.param(Outside(), None, id="neither, so nothing written"),
+    ],
+)
+def test_where_a_title_and_unit_print_outside_the_box_is_kept(
+    tmp_path: Path, outside: Outside, written: dict[str, int] | None
+) -> None:
+    path = tmp_path / "grids.json"
+    grid = Grid((GridCell(0, 0, "x"),), 1, "(₹ in crore)", "Investments")
+    gold = Gold("a.pdf", 2, 0, "tune", grid, outside=outside)
+    write_gold([gold], path)
+    assert json.loads(path.read_text())["tables"][0].get("outside") == written
+    assert read_gold(path) == [gold]
+
+
+def test_what_prints_outside_a_box_on_disk_is_stated_and_on_its_page_or_before() -> None:
+    for g in read_gold():
+        for text, page in ((g.grid.title, g.outside.title), (g.grid.unit, g.outside.unit)):
+            if page is not None:
+                assert text and 1 <= page <= g.page, (g.key, text, page)

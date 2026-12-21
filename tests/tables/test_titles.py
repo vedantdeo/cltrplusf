@@ -10,10 +10,12 @@ import pytest
 from cltrplusf.pages import read_words
 from cltrplusf.tables.model import Box, Piece
 from cltrplusf.tables.read import TableArgs, read_chain, read_table
-from cltrplusf.tables.states import Context, split_unit, title_above, title_in
+from cltrplusf.tables.render import grid
+from cltrplusf.tables.states import Context, Given, split_unit, title_above, title_in
 from cltrplusf.testing import piece, printed_pdf
 
 Spec = list[tuple[str, float]]
+Printed = list[tuple[float, float, str]]
 
 
 def _line(spec: Spec, top: float = 0.0) -> list[Piece]:
@@ -119,3 +121,85 @@ def test_a_title_is_an_attribute_and_leaves_the_tables_lines_and_header(
     assert titled.lines == plain.lines and titled.header_lines == plain.header_lines
     if box == INSIDE:  # the header's first line stays in the table
         assert [p.text for p in titled.lines[0]] == ["Investments"], titled.lines
+
+
+_BARE = PRINTED[1:]  # no title and no unit printed
+_UNIT = (200.0, 700.0, "(Rs. in crore)")
+_HERE = Given("Investments", "(Rs. in crore)")
+_AWAY = Given("Elsewhere", "(Rs. in lakhs)")
+
+
+@pytest.mark.parametrize(
+    ("printed", "given", "expected"),
+    [
+        pytest.param(_BARE, None, ("", ""), id="nothing printed, nothing given"),
+        pytest.param(_BARE, _HERE, ("Investments", "(Rs. in crore)"), id="both given"),
+        pytest.param(
+            [_UNIT, *PRINTED], _AWAY, ("Investments", "(Rs. in crore)"), id="the table's own win"
+        ),
+    ],
+)
+def test_a_given_title_and_unit_fill_in_only_what_is_not_read(
+    tmp_path: Path, printed: Printed, given: Given | None, expected: tuple[str, str]
+) -> None:
+    words = read_words(printed_pdf(tmp_path / "t.pdf", printed), [1])[1]
+    alone = read_table(1, INSIDE, [], words, given=given)
+    [chained] = read_chain([TableArgs(1, INSIDE, [], words, given=given)])
+    for table in (alone, chained):
+        assert table is not None
+        assert (table.title, table.unit) == expected
+
+
+_LONE = [(x + 100.0, y, t) for x, y, t in _BARE]
+_LONE_BOX: Box = (145.0, 95.0, 400.0, 116.0)
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "context", "expected"),
+    [
+        pytest.param(155.0, 700.0, None, "Investments", id="just above"),
+        pytest.param(155.0, 735.0, None, "Investments", id="higher, within reach"),
+        pytest.param(155.0, 740.0, None, "", id="higher than the reach"),
+        pytest.param(110.0, 700.0, None, "Investments", id="starting a little left of the box"),
+        pytest.param(60.0, 700.0, None, "", id="far left of the box"),
+        pytest.param(410.0, 700.0, None, "Investments", id="starting a little right of the box"),
+        pytest.param(450.0, 700.0, None, "", id="far right of the box"),
+        pytest.param(
+            155.0, 700.0, Context(0, 700.0, (), (), ""), "Investments", id="last table a page back"
+        ),
+        pytest.param(
+            155.0, 700.0, Context(1, 94.0, (), (), ""), "", id="part of the table right above"
+        ),
+    ],
+)
+def test_a_pages_first_table_takes_the_title_printed_near_above_its_box(
+    tmp_path: Path, x: float, y: float, context: Context | None, expected: str
+) -> None:
+    path = printed_pdf(tmp_path / "t.pdf", [(x, y, "Investments"), *_LONE])
+    table = read_table(1, _LONE_BOX, [], read_words(path, [1])[1], context=context)
+    assert table is not None
+    assert table.title == expected, table.title
+
+
+@pytest.mark.parametrize(
+    ("above", "expected"),
+    [
+        pytest.param("Balance Sheet", "Balance Sheet", id="a title above wins"),
+        pytest.param("The figures are audited.", "Investments", id="prose above does not"),
+    ],
+)
+def test_a_title_above_the_box_comes_before_one_in_the_header_and_one_given(
+    tmp_path: Path, above: str, expected: str
+) -> None:
+    path = printed_pdf(tmp_path / "t.pdf", [(55.0, 712.0, above), *PRINTED])
+    table = read_table(1, INSIDE, [], read_words(path, [1])[1], given=_AWAY)
+    assert table is not None
+    assert table.title == expected, table.title
+
+
+def test_the_grid_carries_the_tables_title_and_unit(tmp_path: Path) -> None:
+    words = read_words(printed_pdf(tmp_path / "t.pdf", _BARE), [1])[1]
+    table = read_table(1, INSIDE, [], words, given=_HERE)
+    assert table is not None
+    laid = grid(table)
+    assert (laid.title, laid.unit) == ("Investments", "(Rs. in crore)")

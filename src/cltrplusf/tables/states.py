@@ -312,6 +312,14 @@ class Context:
     unit: str
 
 
+@dataclass(frozen=True)
+class Given:
+    """A table's title and unit as printed away from its box, handed to the reader; "" when not."""
+
+    title: str = ""
+    unit: str = ""
+
+
 def value_rights(lines: Sequence[Line], edge: float) -> tuple[float, ...]:
     """The right edges of the value columns: each value's right right of the label column, to the
     point."""

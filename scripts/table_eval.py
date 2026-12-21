@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -39,6 +39,7 @@ from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint, sour
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
+from cltrplusf.tables.states import Given
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -128,16 +129,31 @@ def inputs_on(
         )
 
 
-def read(i: Inputs) -> Table | None:
-    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+def read(i: Inputs, given: Given | None = None) -> Table | None:
+    return read_table(
+        i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills, given=given
+    )
 
 
-def read_chain(inputs: Sequence[Inputs]) -> list[Table | None]:
+def read_chain(
+    inputs: Sequence[Inputs], given: Mapping[Key, Given] | None = None
+) -> list[Table | None]:
     """Tables read in one go, top to bottom, a lower one carrying context (its header, its unit)
-    from those above (`tables.read.read_chain`)."""
+    from those above (`tables.read.read_chain`), each with what is `given` for it."""
+    given = given or {}
     return chain_read(
         [
-            TableArgs(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+            TableArgs(
+                i.key[1],
+                i.box,
+                i.cells,
+                i.words,
+                i.glyphs,
+                i.prior,
+                i.rules,
+                i.fills,
+                given.get(i.key),
+            )
             for i in inputs
         ]
     )

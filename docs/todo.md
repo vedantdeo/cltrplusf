@@ -118,9 +118,10 @@ p12-p18 (entity list, holdout), Wipro FY24 p327-328, FY25 p246-247 and p463-464,
 ### 58 — Table title fine tuning, and notes
 
 The gold has titles, notes and raised marks; the reader barely reads them. With the title read from
-just above a lone table (`read._over`, reach in config, uncommitted and untested), and a title read
-on a table printing none now scored 0 (2026-12-21): title 0.395 tune, 0.518 holdout; notes 0.109,
-0.295. Done: raised marks are 1-2 digits, bracketed or not, or footnote symbols, never letters or
+just above a lone table (`read._over`, reach in config), and a title read on a table printing none
+scored 0 (2026-12-21): title 0.447 tune, 0.506 holdout, or 0.735, 0.743 with the titles and units
+the gold marks `outside` the box handed to the reader (`states.Given`); notes 0.082, 0.221. The live
+reader is handed none yet. Done: raised marks are 1-2 digits, bracketed or not, or footnote symbols, never letters or
 ordinals. Agreed, one measured run each (Vedant, 2026-12-20):
 
 - **Running page headings** never a title. Docling's page header label is not enough: 17 tune and 2
