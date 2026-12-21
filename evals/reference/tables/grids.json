@@ -11112,7 +11112,12 @@
    "title": "Cash flow hedge as on 31 March 2026:",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "The foreign exchange forward and option contracts are denominated in the same currency as the highly probable future sales, therefore the hedge ratio is 1:1."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -11133,7 +11138,7 @@
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": "Hedge ratio"
+     "text": "Hedge ratio*"
     },
     {
      "row": 0,
@@ -20578,7 +20583,7 @@
      "col": 0,
      "rows": 2,
      "cols": 1,
-     "text": "Mr. Kaizad Bharucha"
+     "text": "Mr. Kaizad Bharucha*"
     },
     {
      "row": 8,
@@ -23022,7 +23027,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 12,
@@ -23218,7 +23223,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 19,
@@ -26413,8 +26418,8 @@
    "page": 110,
    "table": 0,
    "split": "holdout",
-   "title": "Attendance details of the Risk Management Committee",
-   "header": 4,
+   "title": "Attendance details of the Risk Management Committee. Risk Management Committee meeting",
+   "header": 3,
    "unit": "",
    "notes": [
     {
@@ -26430,100 +26435,100 @@
     {
      "row": 0,
      "col": 0,
-     "rows": 1,
-     "cols": 8,
-     "text": "Risk Management Committee meeting"
-    },
-    {
-     "row": 1,
-     "col": 0,
      "rows": 3,
      "cols": 1,
      "text": "Name of the member"
     },
     {
-     "row": 1,
+     "row": 0,
      "col": 1,
      "rows": 1,
      "cols": 4,
      "text": "Committee meeting details"
     },
     {
-     "row": 1,
+     "row": 0,
      "col": 5,
      "rows": 3,
      "cols": 1,
      "text": "Held during tenure"
     },
     {
-     "row": 1,
+     "row": 0,
      "col": 6,
      "rows": 3,
      "cols": 1,
      "text": "Attended"
     },
     {
-     "row": 1,
+     "row": 0,
      "col": 7,
      "rows": 3,
      "cols": 1,
      "text": "%"
     },
     {
-     "row": 2,
+     "row": 1,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "1"
     },
     {
-     "row": 2,
+     "row": 1,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "2"
     },
     {
-     "row": 2,
+     "row": 1,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "3"
     },
     {
-     "row": 2,
+     "row": 1,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "4"
     },
     {
-     "row": 3,
+     "row": 2,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "April 9, 2025"
     },
     {
-     "row": 3,
+     "row": 2,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "July 17, 2025"
     },
     {
-     "row": 3,
+     "row": 2,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "October 14, 2025"
     },
     {
-     "row": 3,
+     "row": 2,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "January 8, 2026"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 8,
+     "text": "Risk Management Committee meeting"
     },
     {
      "row": 4,
@@ -27627,7 +27632,7 @@
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": "1"
+     "text": "1<sup>(3)</sup>"
     },
     {
      "row": 4,
@@ -27851,7 +27856,7 @@
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": "31<sup>(3)</sup>"
+     "text": "31"
     },
     {
      "row": 8,
@@ -39835,7 +39840,7 @@
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": "(4.65) –"
+     "text": "(4.65)"
     },
     {
      "row": 10,
@@ -39849,843 +39854,969 @@
      "col": 5,
      "rows": 1,
      "cols": 1,
-     "text": "– 5.46"
+     "text": "–"
     },
     {
      "row": 11,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Total"
+    },
+    {
+     "row": 11,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "–"
+    },
+    {
+     "row": 11,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 11,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "5.46"
+    },
+    {
+     "row": 12,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Mother Sparsh Baby Care Private Limited [Refer Note 30(xii)] (Compulsorily Convertible Cumulative Preference Shares)"
     },
     {
-     "row": 11,
+     "row": 12,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "10"
     },
     {
-     "row": 11,
+     "row": 12,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "3,837"
     },
     {
-     "row": 11,
+     "row": 12,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 11,
+     "row": 12,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "3,837"
     },
     {
-     "row": 11,
+     "row": 12,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 12,
+     "row": 13,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Cost of acquisition [including goodwill of ₹ 41.61 Crores]"
     },
     {
-     "row": 12,
+     "row": 13,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 12,
+     "row": 13,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 12,
+     "row": 13,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "44.04"
     },
     {
-     "row": 12,
+     "row": 13,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 12,
+     "row": 13,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "44.04"
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Add / (Less) : Group Share of Profits / (Losses)"
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": "(8.06) 35.98"
+     "text": "(8.06)"
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 13,
+     "row": 14,
      "col": 5,
      "rows": 1,
      "cols": 1,
-     "text": "(4.66) 39.38"
+     "text": "(4.66)"
     },
     {
-     "row": 14,
+     "row": 15,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Total"
+    },
+    {
+     "row": 15,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "35.98"
+    },
+    {
+     "row": 15,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 15,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "39.38"
+    },
+    {
+     "row": 16,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Sproutlife Foods Private Limited [Refer Note 30(iii)(b)] (Compulsorily Convertible Cumulative Preference Shares)"
     },
     {
-     "row": 14,
+     "row": 16,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "10"
     },
     {
-     "row": 14,
+     "row": 16,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "10,984"
     },
     {
-     "row": 14,
+     "row": 16,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 14,
+     "row": 16,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "9,571"
     },
     {
-     "row": 14,
+     "row": 16,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 15,
+     "row": 17,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Cost of acquisition [including goodwill of ₹ 156.86 Crores (2024 - ₹ 128.43 Crores)]"
     },
     {
-     "row": 15,
+     "row": 17,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 15,
+     "row": 17,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 15,
+     "row": 17,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "214.68"
     },
     {
-     "row": 15,
+     "row": 17,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 15,
+     "row": 17,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "184.68"
     },
     {
-     "row": 16,
+     "row": 18,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Add / (Less) : Group Share of Profits / (Losses)"
     },
     {
-     "row": 16,
+     "row": 18,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 16,
+     "row": 18,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 16,
+     "row": 18,
      "col": 3,
      "rows": 1,
      "cols": 1,
-     "text": "(43.91) 170.77"
+     "text": "(43.91)"
     },
     {
-     "row": 16,
+     "row": 18,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 16,
+     "row": 18,
      "col": 5,
      "rows": 1,
      "cols": 1,
-     "text": "(17.84) 166.84"
+     "text": "(17.84)"
     },
     {
-     "row": 17,
+     "row": 19,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Total"
+    },
+    {
+     "row": 19,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 19,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 19,
+     "col": 3,
+     "rows": 1,
+     "cols": 1,
+     "text": "170.77"
+    },
+    {
+     "row": 19,
+     "col": 4,
+     "rows": 1,
+     "cols": 1,
+     "text": ""
+    },
+    {
+     "row": 19,
+     "col": 5,
+     "rows": 1,
+     "cols": 1,
+     "text": "166.84"
+    },
+    {
+     "row": 20,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "In Others (at fair value through profit or loss)"
     },
     {
-     "row": 17,
+     "row": 20,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 17,
+     "row": 20,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 17,
+     "row": 20,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 17,
+     "row": 20,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 17,
+     "row": 20,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 18,
+     "row": 21,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Unquoted"
     },
     {
-     "row": 18,
+     "row": 21,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 18,
+     "row": 21,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 18,
+     "row": 21,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 18,
+     "row": 21,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 18,
+     "row": 21,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 19,
+     "row": 22,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Blupin Technologies Private Limited (Compulsorily Convertible Cumulative Preference Shares)"
     },
     {
-     "row": 19,
+     "row": 22,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 19,
+     "row": 22,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "3,232"
     },
     {
-     "row": 19,
+     "row": 22,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "29.33"
     },
     {
-     "row": 19,
+     "row": 22,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "2,980"
     },
     {
-     "row": 19,
+     "row": 22,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "35.52"
     },
     {
-     "row": 20,
+     "row": 23,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "INVESTMENT IN GOVERNMENT OR TRUST SECURITIES (at amortised cost)"
     },
     {
-     "row": 20,
+     "row": 23,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 23,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 23,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 23,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 20,
+     "row": 23,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 21,
+     "row": 24,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Quoted"
     },
     {
-     "row": 21,
+     "row": 24,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 21,
+     "row": 24,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 21,
+     "row": 24,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 21,
+     "row": 24,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 21,
+     "row": 24,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 25,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Government of India Zero Coupon Government Stock"
     },
     {
-     "row": 22,
+     "row": 25,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 25,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 25,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 25,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 22,
+     "row": 25,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 23,
+     "row": 26,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 15-Jun-2025"
     },
     {
-     "row": 23,
+     "row": 26,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 23,
+     "row": 26,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 23,
+     "row": 26,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 23,
+     "row": 26,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "10,20,000"
     },
     {
-     "row": 23,
+     "row": 26,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "9.51"
     },
     {
-     "row": 24,
+     "row": 27,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 22-Aug-2025"
     },
     {
-     "row": 24,
+     "row": 27,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 24,
+     "row": 27,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 24,
+     "row": 27,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 24,
+     "row": 27,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "25,35,000"
     },
     {
-     "row": 24,
+     "row": 27,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "23.31"
     },
     {
-     "row": 25,
+     "row": 28,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 15-Dec-2025"
     },
     {
-     "row": 25,
+     "row": 28,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 25,
+     "row": 28,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 25,
+     "row": 28,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 25,
+     "row": 28,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "36,34,800"
     },
     {
-     "row": 25,
+     "row": 28,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "32.83"
     },
     {
-     "row": 26,
+     "row": 29,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 17-Dec-2025"
     },
     {
-     "row": 26,
+     "row": 29,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 26,
+     "row": 29,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 26,
+     "row": 29,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 26,
+     "row": 29,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "6,02,300"
     },
     {
-     "row": 26,
+     "row": 29,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "5.42"
     },
     {
-     "row": 27,
+     "row": 30,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 22-Feb-2026"
     },
     {
-     "row": 27,
+     "row": 30,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 27,
+     "row": 30,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 27,
+     "row": 30,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "–"
     },
     {
-     "row": 27,
+     "row": 30,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "25,35,000"
     },
     {
-     "row": 27,
+     "row": 30,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "22.52"
     },
     {
-     "row": 28,
+     "row": 31,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 15-Jun-2026"
     },
     {
-     "row": 28,
+     "row": 31,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 28,
+     "row": 31,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "10,20,000"
     },
     {
-     "row": 28,
+     "row": 31,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "9.47"
     },
     {
-     "row": 28,
+     "row": 31,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "10,20,000"
     },
     {
-     "row": 28,
+     "row": 31,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "8.89"
     },
     {
-     "row": 29,
+     "row": 32,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Zero Coupon Government Stock - 22-Aug-2026"
     },
     {
-     "row": 29,
+     "row": 32,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": "100"
     },
     {
-     "row": 29,
+     "row": 32,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": "63,54,400"
     },
     {
-     "row": 29,
+     "row": 32,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "58.14"
     },
     {
-     "row": 29,
+     "row": 32,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": "63,54,400"
     },
     {
-     "row": 29,
+     "row": 32,
      "col": 5,
      "rows": 1,
      "cols": 1,
      "text": "54.55"
     },
     {
-     "row": 30,
+     "row": 33,
      "col": 0,
      "rows": 1,
      "cols": 1,
      "text": "Carried over"
     },
     {
-     "row": 30,
+     "row": 33,
      "col": 1,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 30,
+     "row": 33,
      "col": 2,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 30,
+     "row": 33,
      "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "8444.71"
     },
     {
-     "row": 30,
+     "row": 33,
      "col": 4,
      "rows": 1,
      "cols": 1,
      "text": ""
     },
     {
-     "row": 30,
+     "row": 33,
      "col": 5,
      "rows": 1,
      "cols": 1,
@@ -43737,7 +43868,7 @@
    "notes": [
     {
      "mark": "^",
-     "text": "Scope 2 emissions are market based, while location-based scope 2 emissions are 170 Kilotonnes of CO<sub>2</sub> equivalent"
+     "text": "Scope 2 emissions are market based, while location-based scope 2 emissions are 170 Kilotonnes of CO2 equivalent"
     },
     {
      "mark": "*",
@@ -75848,7 +75979,12 @@
    "title": "7. Provide details of greenhouse gas emissions (Scope 1 and Scope 2 emissions) & its intensity, in the following format:",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "As part of its carbon neutrality strategy, SBI procures renewable electricity through the green tariff mechanism from State DISCOMS. The Bank currently sources green power for 361 key locations, primarily bigger offices such as Corporate Centre Mumbai, Local Head offices, Administrative offices, Regional offices, Main Branches, etc. Consequently, the Bank’s Scope 2 location-based emissions are 5,36,924 MTCO2e, while market-based emissions, reflecting renewable electricity procurement have been reduced to 5,10,955 MTCO2e (as detailed above)"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -84331,6 +84467,10 @@
     {
      "mark": "*",
      "text": "Classified as current maturities of long term borrowings being maturity before March 31, 2025."
+    },
+    {
+     "mark": "**",
+     "text": "Classified as current maturities of long term borrowings."
     }
    ],
    "cells": [
@@ -84682,7 +84822,7 @@
      "col": 4,
      "rows": 1,
      "cols": 1,
-     "text": "5,806.90"
+     "text": "5,806.90<sup>**</sup>"
     },
     {
      "row": 10,
@@ -97822,7 +97962,7 @@
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": "3 Months ended 31.03.2024"
+     "text": "3 Months ended 31.03.2024<sup>#</sup>"
     },
     {
      "row": 0,
@@ -100156,7 +100296,12 @@
    "title": "",
    "header": 2,
    "unit": "(₹ in Crores)",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Expenses in relation to demerger of the Hotels Business"
+    }
+   ],
    "cells": [
     {
      "row": 0,
