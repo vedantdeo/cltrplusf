@@ -124,7 +124,8 @@ ordinals. Agreed, one measured run each (Vedant, 2026-12-20):
 - **Running page headings** never a title. Docling's page header label is not enough: 17 tune and 2
   holdout tables have one labelled a section heading.
 - **A continuation** takes the title of the table it continues (carried in `Context`).
-- **Notes**: a line below the box opening with a mark the table uses.
+- **Notes**: a line below the box opening with a mark the table uses, on a later page too: 13 gold
+  tables print theirs one to six pages on (Vedant, 2026-12-21).
 
 Which lines above are the title, not decided. Measured on 195 gold tables (2026-12-21): Docling's
 nearest section heading, caption or title above the box scores 0.558 tune, 0.694 holdout; its
@@ -134,7 +135,7 @@ heading further up. In-box captions (3 gold tables) are left alone.
 A title printed only in the table, as a section heading row, is the title and stays a row; it is
 never a header row (Vedant, 2026-12-21).
 
-The gold labels an unlabelled row adding up the rows above it "Total" (65 rows in 20 tables;
+The gold labels an unlabelled row adding up the rows above it "Total" (70 rows in 22 tables;
 Vedant, 2026-12-21), a word the page does not print: the reader does not write it yet.
 
 ### 59 — Tables nested in a cell
@@ -143,6 +144,13 @@ Axis FY26 p57 prints two tables inside one cell; the reader runs their words int
 The gold holds each as a table of its own, naming the cell it prints in (`Gold.inside`). The ideal
 (Vedant, 2026-12-21) is a nested grid kept in the cell itself, which neither `Grid` nor GriTS can
 hold today.
+
+### 60 — A structure free of pages
+
+The direction (Vedant, 2026-12-21): a filing becomes a list of sections, nested as printed, holding
+its text and tables whole; page numbers are metadata only. The gold checks that structure is made
+properly, and the agent workflow queries it for RAG. So whatever belongs to a table (header, unit,
+title, notes) is attached to it, whichever page prints it.
 
 ### 44 — Figures checked across years
 

@@ -1,5 +1,5 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, printed with the table, its notes (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, one printed in it also kept as a section heading row, never a header row (a continuing box printing none, the title of the table above); an unlabelled row adding up the rows above it labelled Total; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, its notes wherever they print, on a later page too (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, one printed in it also kept as a section heading row, never a header row (a continuing box printing none, the title of the table above); an unlabelled row adding up the rows above it labelled Total; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
  "tables": [
   {
    "name": "annual/AXISBANK-FY26.pdf",
@@ -9837,7 +9837,12 @@
    "title": "(i) Details of loans:",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "On 26 February 2026 BAIHAG has entered into a new loans of BAIHAG group agreement of Euro 550 million with international banking consortium consisting of J.P. Morgan SE, HSBC, DBS Bank Limited and MUFG Bank Ltd. The BAIHAG Group has obtained a sanctioned borrowing facility from its lenders amounting to Euro 550 million. As at the reporting date, the BAIHAG group has utilised approximately Euro 473 million of the sanctioned limit, with the balance remaining unutilised."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -20436,7 +20441,12 @@
    "title": "",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Note: As per the Bank’s Policy, no sitting fees were paid for attending Board/Committee meetings of respective companies."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -29591,7 +29601,20 @@
    "title": "",
    "header": 3,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "(1)",
+     "text": "For domestic defined benefit plan in India, the market for high-quality corporate bonds being not developed, the yield of government bonds is considered as the discount rate. For most of our overseas defined benefit plan, given that the market for high quality corporate bonds is not developed, the Government bond rate adjusted for corporate spreads is used."
+    },
+    {
+     "mark": "(2)",
+     "text": "The average rate of increase in compensation levels is determined by the Company, considering factors, such as the Company’s past compensation revision trends, inflation in respective markets and management’s estimate of future salary increases."
+    },
+    {
+     "mark": "(3)",
+     "text": "Attrition rate considered is the management’s estimate based on the past long-term trend of employee turnover in the Company. The tenure has been considered taking into account the past long-term trend of employees' average remaining service life which reflects the average estimated term of post\u0002employment benefit obligation."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -29771,7 +29794,24 @@
    "title": "Consolidated Statement of Changes in Equity",
    "header": 3,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Net of tax"
+    },
+    {
+     "mark": "(1)",
+     "text": "Net of treasury shares"
+    },
+    {
+     "mark": "(2)",
+     "text": "The Special Economic Zone re-investment reserve has been created out of the profit of eligible SEZ units in terms of the provisions of Sec 10AA(1)(ii) of Income Tax Act, 1961. The reserve should be utilized by the Group for acquiring new plant and machinery for the purpose of its business in the terms of the Sec 10AA(2) of the Income Tax Act, 1961."
+    },
+    {
+     "mark": "(3)",
+     "text": "Under the Swiss Code of Obligation, few subsidiaries of Infosys Consulting are required to appropriate a certain percentage of the annual profit to legal reserve which may be used only to cover losses or for measures designed to sustain the Company through difficult times, to prevent unemployment or to mitigate its consequences."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -37504,7 +37544,12 @@
    "title": "4. Non-current investments",
    "header": 2,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "^",
+     "text": "Also refer note 30(viii)"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -53034,7 +53079,20 @@
    "title": "Note 23: Borrowings (Contd.)",
    "header": 1,
    "unit": "(₹ in crore)",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "$",
+     "text": "During the current year, the company has securitised its cashflows from Ten of its subsidiaries viz. Powergrid Bhind Guna Transmission Limited, Powergrid Ajmer Phagi Transmission Limited, Powergrid Fatehgarh Transmission Limited, Powergrid Bikaner Transmission System Limited, Powergrid Rampur Sambhal Transmission Limited, Powergrid Ramgarh Transmission Ltd, Powergrid Jawaharpur Firozabad Transmission Limited, Powergrid Meerut Simbhavali Transmission Limited, Powergrid Gomti Yamuna Transmission Limited, Powergrid Neemuch Transmission System Limited and raised total ₹ 5,705 crore in two tranches to part finance its capital expenditure in pursuance of new National Monetization Pipeline (NMP)."
+    },
+    {
+     "mark": "@",
+     "text": "During the previous year, the company has securitised its cashflows from four of its subsidiaries viz. Powergrid Bhuj Transmission Limited, Powergrid Khetri Transmission System Limited, Powergrid Medinipur Jeerat Transmission System Limited and Powergrid Varanasi Transmission System Limited and raised total ₹ 5,700 crore in three tranches to part finance its capital expenditure in pursuance of new National Monetization Pipeline (NMP)."
+    },
+    {
+     "mark": "#",
+     "text": "During the FY 2022-23, the company has securitised its cashflows from three of its subsidiaries viz. Powergrid Southern Interconnector Transmission System Limited, Powergrid Mithilanchal Transmission Limited and Powergrid NM Transmission Limited and raised total ₹ 3,412 crore in three tranches to part finance its capital expenditure in pursuance of new National Monetization Pipeline (NMP)."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -73333,7 +73391,16 @@
    "title": "c. List of group entities considered for regulatory consolidation as on 31.03.2026",
    "header": 1,
    "unit": "(₹ In Crores)",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "$",
+     "text": "Comprises of Equity Capital and Reserve & Surplus"
+    },
+    {
+     "mark": "#",
+     "text": "In case of domestic entities as per IGAAP and in case of Overseas Entities as per respective local regulations"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -75556,7 +75623,20 @@
    "title": "25. Complaints/Grievances on any of the principles (Principles 1 to 9) under the National Guidelines on Responsible Business Conduct:",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Data pertains to employees posted in domestic offices"
+    },
+    {
+     "mark": "#",
+     "text": "Sanjeevani complaints – 16,878, HelpHR & social media – 1,865, Garima portal – 45, Reservation Cell –143"
+    },
+    {
+     "mark": "^",
+     "text": "Complaints pending for resolution include - Sanjeevani portal-125, Social Media & HelpHR-97, Garima portal-5, Reservation Cell-6"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -76192,7 +76272,20 @@
    "title": "Currently Marketed Specialty Portfolio",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "1",
+     "text": "Sun Pharma press releases"
+    },
+    {
+     "mark": "2",
+     "text": "Sun Pharma press releases"
+    },
+    {
+     "mark": "3",
+     "text": "LEVULAN® KERASTICK® website"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -80658,7 +80751,16 @@
    "title": "(i) Deferred tax assets (Net)",
    "header": 1,
    "unit": "₹ in Million",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Movement during the year includes foreign currency translation difference amounting to ₹ 1,388.5 Million (March 31, 2025 : ₹ 304.0 Million)"
+    },
+    {
+     "mark": "#",
+     "text": "Includes deferred tax disclosed as \"Tax on exceptional items\" amounting to ₹ 944.4 Million. [Refer note 61]"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -81258,7 +81360,12 @@
    "title": "",
    "header": 1,
    "unit": "₹ in Million",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "*",
+     "text": "Movement during the year includes foreign currency translation difference amounting to ₹ 1,388.5 Million (March 31, 2025 : ₹ 304.0 Million)"
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -95466,7 +95573,12 @@
    "title": "",
    "header": 2,
    "unit": "(₹ in millions, except share and per share data, unless otherwise stated)",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "(1)",
+     "text": "Other currencies reflect currencies such as Saudi Riyal, Singapore Dollar, Swiss Franc, Polish Zloty and United Arab Emirates Dirham."
+    }
+   ],
    "cells": [
     {
      "row": 0,
@@ -97053,7 +97165,16 @@
    "title": "31. RELATED PARTY RELATIONSHIP AND TRANSACTIONS",
    "header": 1,
    "unit": "",
-   "notes": [],
+   "notes": [
+    {
+     "mark": "^",
+     "text": "Value is less than 0.01%"
+    },
+    {
+     "mark": "(2)",
+     "text": "Grove Holdings 2 S.á.r.l."
+    }
+   ],
    "cells": [
     {
      "row": 0,
