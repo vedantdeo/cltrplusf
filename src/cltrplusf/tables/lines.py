@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Sequence
+from itertools import groupby
 
 from cltrplusf.config import TABLE_LINE_GAP, TABLE_RAISED_LIFT, TABLE_RAISED_SIZE
 from cltrplusf.geometry import (
@@ -20,7 +21,7 @@ from cltrplusf.tables.model import Box, Piece, Style
 _DAY = re.compile(r"^\d{1,2}(?:st|nd|rd|th)?,?$", re.I)
 _MONTH = re.compile(r"^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$", re.I)
 _YEAR = re.compile(r"^(?:19|20)\d{2}[,.]?$")
-_ORDINAL = re.compile(r"(?<=\d)(st|nd|rd|th)$", re.I)
+_MARK = re.compile(r"(?:\d{1,2}|\(\d{1,2}\))+|[*#$@^®™†‡§]+")  # a footnote's number or symbols
 
 
 def _inside(box: Box, glyphs: Sequence[Glyph]) -> list[Glyph]:
@@ -78,26 +79,19 @@ def _raised(glyph: Glyph, size: float, middle: float) -> bool:
 
 
 def _sup(text: str, flags: Sequence[bool]) -> str:
-    """Text with each run of raised characters wrapped as `<sup>…</sup>`; an ordinal's letters
-    after its figure ("31st") stay plain."""
-    out, run = "", ""
-    for ch, up in zip(text, flags, strict=True):
-        if up:
-            run += ch
-            continue
-        if run:
-            out, run = out + f"<sup>{run}</sup>", ""
-        out += ch
-    if run:
-        out = out + run if _ORDINAL.search(out + run) else out + f"<sup>{run}</sup>"
+    """Text with each run of raised characters that is a footnote mark (`_MARK`) wrapped as
+    `<sup>…</sup>`; any other ("31st") stays plain."""
+    out = ""
+    for up, group in groupby(zip(text, flags, strict=True), key=lambda pair: pair[1]):
+        run = "".join(ch for ch, _ in group)
+        out += f"<sup>{run}</sup>" if up and _MARK.fullmatch(run) else run
     return out
 
 
 def raised(line: Sequence[Word], glyphs: Sequence[Glyph]) -> list[Word]:
-    """A printed line's words with the characters printed small and raised above the line's middle
-    marked `<sup>…</sup>`, left to right; a word raised whole joins the word it follows, printed
-    close. A word
-    whose characters do not all show among the glyphs stays as it is."""
+    """A printed line's words with the footnote marks printed small and raised above the line's
+    middle marked `<sup>…</sup>`, left to right; a mark that is a word of its own joins the word it
+    follows, printed close. A word whose characters do not all show among the glyphs stays as is."""
     line = sorted(line, key=lambda w: w[1][0])
     inside = [g for w in line for g in _inside(w[1], glyphs)]
     if not inside:

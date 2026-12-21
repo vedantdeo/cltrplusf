@@ -32,8 +32,11 @@ RULE = (
     "(mark and text, in print order), never a row of cells, even printed inside its box; an icon "
     "a legend explains a mark (* for the legend's first, ** its second) with the legend's words "
     "its note, any other icon an empty cell; a date line printed above the header, a header row; "
-    "the heading naming the table, printed just above its box or "
-    "as a caption in it, its title, not a cell (a continuing box, the title of the table above)"
+    "the heading naming the table, printed just above its box or in it, its title, one printed "
+    "in it also kept as a section heading row, never a header row (a continuing box printing "
+    "none, the title of the table above); an unlabelled row adding up the rows above it labelled "
+    "Total; a table printed inside a cell a table of its own, naming that cell, its words not the "
+    "cell's"
 )
 
 Key = tuple[str, int, int]
@@ -47,13 +50,15 @@ _SUP = re.compile(r"<sup>(.*?)</sup>")
 @dataclass(frozen=True)
 class Gold:
     """A labelled table: where it is, its split, and its grid as printed; a grid with no cells is
-    selected but not yet labelled."""
+    selected but not yet labelled. `inside` is the cell a nested table prints in: its table's index
+    on the page, its row and its column."""
 
     name: str
     page: int
     table: int
     split: str
     grid: Grid
+    inside: tuple[int, int, int] | None = None
 
     @property
     def key(self) -> Key:
@@ -72,8 +77,8 @@ class Chain:
 @dataclass(frozen=True)
 class Score:
     """GriTS as published (topology, content), our adjusted content score, whether the unit was
-    read, how close the title read is, and how well the marks and notes were read; each of the last
-    three None when the table states none."""
+    read, how close the title read is, and how well the marks and notes were read; the unit and the
+    notes None when the table states none."""
 
     top: float
     con: float
@@ -101,6 +106,7 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
                 t.get("title", ""),
                 tuple(Note(n["mark"], n["text"]) for n in t.get("notes", [])),
             ),
+            (i["table"], i["row"], i["col"]) if (i := t.get("inside")) else None,
         )
         for t in body["tables"]
     ]
@@ -149,6 +155,11 @@ def write_gold(
             "page": g.page,
             "table": g.table,
             "split": g.split,
+            **(
+                {"inside": dict(zip(("table", "row", "col"), g.inside, strict=True))}
+                if g.inside
+                else {}
+            ),
             "title": g.grid.title,
             "header": g.grid.header,
             "unit": g.grid.unit,
@@ -253,11 +264,9 @@ def unit_score(true: str, read: str) -> float | None:
     return 1.0 if _norm(true) == _norm(read) else 0.0
 
 
-def title_score(true: str, read: str) -> float | None:
-    """How close the title read is to the table's, by LCS of their normalised text; None when the
-    table prints none."""
-    if not _norm(true):
-        return None
+def title_score(true: str, read: str) -> float:
+    """How close the title read is to the table's, by LCS of their normalised text; for a table
+    printing none, 1 when none is read, else 0."""
     return lcs(_norm(true), _norm(read))
 
 

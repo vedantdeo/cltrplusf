@@ -1,5 +1,5 @@
 {
- "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, printed with the table, its notes (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or as a caption in it, its title, not a cell (a continuing box, the title of the table above)",
+ "rule": "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined by one space), its rows and columns spanned; header rows first; previous years in brackets on their own row as printed; figures set apart under one heading only to show items and their subtotal (offset columns) one column; the unit governing the table's figures, printed in its box, just above it or in its page's heading, the table's unit, not a cell; a box printing no header of its own, continuing the columns of the table above it, that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes those marks point to, printed with the table, its notes (mark and text, in print order), never a row of cells, even printed inside its box; an icon a legend explains a mark (* for the legend's first, ** its second) with the legend's words its note, any other icon an empty cell; a date line printed above the header, a header row; the heading naming the table, printed just above its box or in it, its title, one printed in it also kept as a section heading row, never a header row (a continuing box printing none, the title of the table above); an unlabelled row adding up the rows above it labelled Total; a table printed inside a cell a table of its own, naming that cell, its words not the cell's",
  "tables": [
   {
    "name": "annual/AXISBANK-FY26.pdf",
@@ -133,7 +133,7 @@
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": "Sr. No. Nature of Transaction undertaken by the Bank with IDBI Bank Limited FY 2025-26 (₹ in crores) 1 Deposits with Bank 0.09 2 Advances 2,198.03 3 Non-funded commitments 1,266.59 4 Swaps / Forward Contracts 9,139.26 5 Receiving of services & Reimbursement 0.00* 6 Sale / Purchase of securities 591.79 7 Interest paid on borrowings 0.05 8 Interest received on advances 27.54 9 Interest received on Term Lending 0.05 10 Swaps / Forward Contracts (during the year) 87,609.91 * denotes amount less than ₹50,000/- Transactions between Bank’s subsidiaries and IDBI Bank Limited: Name of subsidiary Nature of Transaction FY 2025-26 (₹ in crores) A.Treds Limited Rendering of services 3.96 A.Treds Limited Receivables for rendering of services 0.38 Axis Finance Limited Interest paid on non-equity instruments of subsidiary 24.89 Axis Finance Limited Investment in non-equity instruments of subsidiary (o/s) 449.99"
+     "text": ""
     },
     {
      "row": 3,
@@ -204,6 +204,381 @@
      "rows": 1,
      "cols": 1,
      "text": "1. Purchase of securities as permissible under extant regulations (of related or other unrelated parties) from related party (includes consequential interest / fees) - value of transactions cannot be determined 2. Sale of securities as permissible under extant regulations (of related or other unrelated parties) to related party - value of transactions cannot be determined 3. Issue of securities of the Bank to related party, and payment of interest and redemption amount thereof - value of transactions cannot be determined 4. Borrowing through Money Market Instruments / term Borrowing - value of transactions cannot be determined 5. Payments for availing services - ₹50 crores 6. Receipt of fees / commission / services charges - ₹50 crores"
+    }
+   ]
+  },
+  {
+   "name": "annual/AXISBANK-FY26.pdf",
+   "page": 57,
+   "table": 1,
+   "split": "holdout",
+   "inside": {
+    "table": 0,
+    "row": 2,
+    "col": 2
+   },
+   "title": "",
+   "header": 1,
+   "unit": "(₹ in crores)",
+   "notes": [
+    {
+     "mark": "*",
+     "text": "denotes amount less than ₹50,000/-"
+    }
+   ],
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Sr. No."
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Nature of Transaction undertaken by the Bank with IDBI Bank Limited"
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "FY 2025-26 (₹ in crores)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "1"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Deposits with Bank"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.09"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "2"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Advances"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "2,198.03"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "3"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Non-funded commitments"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "1,266.59"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "4"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Swaps / Forward Contracts"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "9,139.26"
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "5"
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Receiving of services & Reimbursement"
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.00*"
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "6"
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Sale / Purchase of securities"
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "591.79"
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "7"
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest paid on borrowings"
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.05"
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "8"
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest received on advances"
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "27.54"
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "9"
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest received on Term Lending"
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.05"
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "10"
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Swaps / Forward Contracts (during the year)"
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "87,609.91"
+    }
+   ]
+  },
+  {
+   "name": "annual/AXISBANK-FY26.pdf",
+   "page": 57,
+   "table": 2,
+   "split": "holdout",
+   "inside": {
+    "table": 0,
+    "row": 2,
+    "col": 2
+   },
+   "title": "Transactions between Bank’s subsidiaries and IDBI Bank Limited:",
+   "header": 1,
+   "unit": "(₹ in crores)",
+   "notes": [],
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Name of subsidiary"
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Nature of Transaction"
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "FY 2025-26 (₹ in crores)"
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "A.Treds Limited"
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Rendering of services"
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "3.96"
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "A.Treds Limited"
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Receivables for rendering of services"
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "0.38"
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Axis Finance Limited"
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Interest paid on non-equity instruments of subsidiary"
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "24.89"
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rows": 1,
+     "cols": 1,
+     "text": "Axis Finance Limited"
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rows": 1,
+     "cols": 1,
+     "text": "Investment in non-equity instruments of subsidiary (o/s)"
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rows": 1,
+     "cols": 1,
+     "text": "449.99"
     }
    ]
   },
@@ -8579,7 +8954,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 6,
@@ -8602,7 +8977,7 @@
    "page": 343,
    "table": 2,
    "split": "tune",
-   "title": "9. Provide details related to waste management by the entity, in the following format:",
+   "title": "For each category of waste generated, total waste disposed by nature of disposal method (in metric tonnes)",
    "header": 1,
    "unit": "",
    "notes": [],
@@ -9275,7 +9650,7 @@
      "col": 0,
      "rows": 1,
      "cols": 2,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 16,
@@ -9422,7 +9797,7 @@
      "col": 0,
      "rows": 1,
      "cols": 2,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 20,
@@ -15512,7 +15887,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 16,
@@ -32383,7 +32758,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 6,
@@ -32467,7 +32842,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 10,
@@ -32572,7 +32947,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 15,
@@ -32656,7 +33031,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 19,
@@ -32782,7 +33157,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 25,
@@ -37481,7 +37856,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 9,
@@ -37649,7 +38024,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 13,
@@ -37817,7 +38192,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 17,
@@ -38069,7 +38444,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 23,
@@ -38237,7 +38612,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 27,
@@ -38405,7 +38780,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 31,
@@ -38615,7 +38990,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 36,
@@ -38783,7 +39158,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 40,
@@ -38951,7 +39326,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 44,
@@ -41230,7 +41605,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 9,
@@ -41482,7 +41857,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 15,
@@ -41650,7 +42025,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 19,
@@ -41818,7 +42193,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 23,
@@ -41986,7 +42361,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 27,
@@ -42196,7 +42571,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 32,
@@ -42364,7 +42739,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 36,
@@ -42532,7 +42907,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 40,
@@ -42700,7 +43075,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 44,
@@ -42868,7 +43243,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 48,
@@ -43004,7 +43379,7 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": "Cash and cash equivalents@"
+     "text": "Cash and cash equivalents<sup>@</sup>"
     },
     {
      "row": 1,
@@ -52759,7 +53134,7 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 8,
@@ -53641,7 +54016,7 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 40,
@@ -54620,7 +54995,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 4,
@@ -54956,7 +55331,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 16,
@@ -55012,7 +55387,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 18,
@@ -59740,7 +60115,7 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 5,
@@ -59852,7 +60227,7 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 9,
@@ -59964,7 +60339,7 @@
      "col": 1,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 13,
@@ -60324,7 +60699,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 9,
@@ -60499,7 +60874,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 14,
@@ -60884,7 +61259,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 25,
@@ -61024,7 +61399,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 29,
@@ -61199,7 +61574,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 34,
@@ -65758,7 +66133,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 28,
@@ -68690,7 +69065,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 9,
@@ -76222,7 +76597,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 3,
@@ -78217,7 +78592,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 5,
@@ -78322,7 +78697,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 8,
@@ -80121,7 +80496,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 5,
@@ -80168,7 +80543,7 @@
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": "Profit/(loss) movement during the year"
+     "text": "Profit/(loss) movement during the year*<sup>#</sup>"
     },
     {
      "row": 0,
@@ -80406,7 +80781,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 6,
@@ -80490,7 +80865,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 8,
@@ -80658,7 +81033,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 12,
@@ -80700,7 +81075,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 13,
@@ -80768,7 +81143,7 @@
      "col": 2,
      "rows": 1,
      "cols": 1,
-     "text": "Profit/(loss) movement during the year"
+     "text": "Profit/(loss) movement during the year *"
     },
     {
      "row": 0,
@@ -81048,7 +81423,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 6,
@@ -81146,7 +81521,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 8,
@@ -81342,7 +81717,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 12,
@@ -81391,7 +81766,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 13,
@@ -84314,7 +84689,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 10,
@@ -89351,7 +89726,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 6,
@@ -89519,7 +89894,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 14,
@@ -89603,7 +89978,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 18,
@@ -89687,7 +90062,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 22,
@@ -89792,7 +90167,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 27,
@@ -89876,7 +90251,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 31,
@@ -89960,7 +90335,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 35,
@@ -89981,7 +90356,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 36,
@@ -90173,7 +90548,7 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "Total"
     },
     {
      "row": 3,

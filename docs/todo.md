@@ -115,22 +115,34 @@ p12-p18 (entity list, holdout), Wipro FY24 p327-328, FY25 p246-247 and p463-464,
 
 ### 58 — Table title fine tuning, and notes
 
-The gold has titles, notes and raised marks (2026-12-20: 151 titles, 65 notes, 72 marks); the
-reader barely reads them. Baseline with the title read from just above a lone table
-(`read._over`, reach in config): title 0.432 tune, 0.512 holdout; notes 0.088, 0.219. Agreed, one
-measured run each (Vedant, 2026-12-20):
+The gold has titles, notes and raised marks; the reader barely reads them. With the title read from
+just above a lone table (`read._over`, reach in config, uncommitted and untested), and a title read
+on a table printing none now scored 0 (2026-12-21): title 0.395 tune, 0.518 holdout; notes 0.109,
+0.295. Done: raised marks are 1-2 digits, bracketed or not, or footnote symbols, never letters or
+ordinals. Agreed, one measured run each (Vedant, 2026-12-20):
 
-- **Raised marks** are 1–2 digits, bracketed or not, or footnote symbols; never letters or
-  ordinals (Wipro "Equ<sup>i</sup>pment", Kotak "31<sup>st</sup>", rotated side tabs).
-- **Running page headings** never a title: ignore words in Docling's page header and footer items.
+- **Running page headings** never a title. Docling's page header label is not enough: 17 tune and 2
+  holdout tables have one labelled a section heading.
 - **A continuation** takes the title of the table it continues (carried in `Context`).
 - **Notes**: a line below the box opening with a mark the table uses.
 
-Needs more thinking: which lines above are the title. Bold, lead-in skipping and figure-row stops
-read as ad hoc; first measure how often Docling's section-header and caption labels match the gold
-titles. Open: score a reader title on a table whose gold has none (now unpenalised); in-box
-captions (3 gold tables). The `render.grid` title passthrough and `read._over` are uncommitted and
-untested.
+Which lines above are the title, not decided. Measured on 195 gold tables (2026-12-21): Docling's
+nearest section heading, caption or title above the box scores 0.558 tune, 0.694 holdout; its
+captions linked to the table almost never hold the title (1 of 148). Other misses: 15 titles Docling
+labels a list item (numbered questions), 7 plain text, and 12 tables printing no title given a
+heading further up. In-box captions (3 gold tables) are left alone.
+A title printed only in the table, as a section heading row, is the title and stays a row; it is
+never a header row (Vedant, 2026-12-21).
+
+The gold labels an unlabelled row adding up the rows above it "Total" (65 rows in 20 tables;
+Vedant, 2026-12-21), a word the page does not print: the reader does not write it yet.
+
+### 59 — Tables nested in a cell
+
+Axis FY26 p57 prints two tables inside one cell; the reader runs their words into the cell's text.
+The gold holds each as a table of its own, naming the cell it prints in (`Gold.inside`). The ideal
+(Vedant, 2026-12-21) is a nested grid kept in the cell itself, which neither `Grid` nor GriTS can
+hold today.
 
 ### 44 — Figures checked across years
 

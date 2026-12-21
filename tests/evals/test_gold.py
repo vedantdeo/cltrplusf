@@ -186,6 +186,28 @@ def test_a_tables_unit_is_kept_in_its_place(tmp_path: Path) -> None:
     assert read_gold(path) == [gold]
 
 
+def test_a_nested_table_names_the_cell_it_prints_in(tmp_path: Path) -> None:
+    path = tmp_path / "grids.json"
+    grid = Grid((GridCell(0, 0, "x"),), 0)
+    golds = [Gold("a.pdf", 1, 0, "tune", grid), Gold("a.pdf", 1, 1, "tune", grid, (0, 2, 3))]
+    write_gold(golds, path)
+    outer, inner = json.loads(path.read_text())["tables"]
+    assert "inside" not in outer and inner["inside"] == {"table": 0, "row": 2, "col": 3}, inner
+    assert read_gold(path) == golds
+
+
+def test_nested_tables_on_disk_name_a_cell_of_a_gold_table() -> None:
+    if not GOLD.exists():
+        pytest.skip("no gold file")
+    golds = {g.key: g for g in read_gold(GOLD)}
+    for gold in golds.values():
+        if gold.inside is not None:
+            table, row, col = gold.inside
+            outer = golds[(gold.name, gold.page, table)]
+            assert (row, col) in {(c.row, c.col) for c in outer.grid.cells}, gold.key
+            assert outer.split == gold.split, gold.key
+
+
 def test_a_tables_title_and_notes_are_written_and_read_back(tmp_path: Path) -> None:
     path = tmp_path / "grids.json"
     notes = (Note("(1)", "Not adjusted for bonus issue"), Note("*", "Less than ₹50,000"))
@@ -206,10 +228,11 @@ def test_a_tables_title_and_notes_are_written_and_read_back(tmp_path: Path) -> N
         pytest.param("16  Borrowings", "16 Borrowings", 1.0, id="spacing aside"),
         pytest.param("16 Borrowings", "Borrowings", 20 / 23, id="close: by LCS"),
         pytest.param("16 Borrowings", "", 0.0, id="no title read"),
-        pytest.param("", "16 Borrowings", None, id="a table printing none is not scored"),
+        pytest.param("", "16 Borrowings", 0.0, id="a title read on a table printing none"),
+        pytest.param("", "", 1.0, id="none read on a table printing none"),
     ],
 )
-def test_title_score(true: str, read: str, expected: float | None) -> None:
+def test_title_score(true: str, read: str, expected: float) -> None:
     assert title_score(true, read) == expected
 
 
