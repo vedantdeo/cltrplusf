@@ -10,7 +10,7 @@ import pytest
 from cltrplusf.geometry import Word
 from cltrplusf.pages import Glyph, read_glyphs
 from cltrplusf.tables.bands import bands, docling_columns
-from cltrplusf.tables.lines import bold, dates_joined, lines_in, style
+from cltrplusf.tables.lines import bold, dates_joined, lines_in, raised, style
 from cltrplusf.tables.model import Box, Cell, Style
 from cltrplusf.testing import piece, printed_pdf
 
@@ -142,3 +142,71 @@ def test_bands_group_figure_edges_and_keep_those_printed_twice() -> None:
         [piece("Other", 0, 30), piece("7", 250, 255)],
     ]
     assert bands(lines) == [101.0, 170.5]
+
+
+def _set(text: str, left: float, *, spaced: bool = True) -> Word:
+    return (text, (left, 0.0, left + 5.0 * len(text), 10.0), spaced)
+
+
+def _glyphs(word: Word, up: str) -> list[Glyph]:
+    """A glyph per character of a word: `up` marks each one printed small ("s"), small and raised
+    ("r"), full size and raised ("u"), or full size ("."), 5 points apart."""
+    left = word[1][0]
+    shape = {".": (5.0, 10.0), "s": (5.5, 6.0), "r": (2.0, 6.0), "u": (2.0, 10.0)}
+    return [(left + 2.5 + 5.0 * i, shape[k][0], False, shape[k][1], 0) for i, k in enumerate(up)]
+
+
+@pytest.mark.parametrize(
+    ("words", "ups", "read"),
+    [
+        pytest.param([_set("Rate1", 0)], ["....r"], ["Rate<sup>1</sup>"], id="a raised suffix"),
+        pytest.param(
+            [_set("2,07,374(1)(2)", 0)],
+            ["........rrrrrr"],
+            ["2,07,374<sup>(1)(2)</sup>"],
+            id="marks after a figure",
+        ),
+        pytest.param([_set("31st", 0)], ["..rr"], ["31st"], id="an ordinal stays plain"),
+        pytest.param(
+            [_set("Rate", 0), _set("(1)", 21)],
+            ["....", "rrr"],
+            ["Rate<sup>(1)</sup>"],
+            id="a raised word printed close joins the one before",
+        ),
+        pytest.param(
+            [_set("Rate", 0), _set("(1)", 60)],
+            ["....", "rrr"],
+            ["Rate", "<sup>(1)</sup>"],
+            id="a raised word printed apart stays apart",
+        ),
+        pytest.param([_set("Equity", 0)], [".sssss"], ["Equity"], id="small capitals: not raised"),
+        pytest.param([_set("Rate1", 0)], ["....s"], ["Rate1"], id="small but level: not raised"),
+        pytest.param([_set("Rate1", 0)], ["....u"], ["Rate1"], id="up but full size: not raised"),
+        pytest.param(
+            [_set("Rate", 0), _set("b1", 21)],
+            ["....", ".r"],
+            ["Rate", "b<sup>1</sup>"],
+            id="a word raised in part stays its own",
+        ),
+        pytest.param(
+            [_set("(1)", 0), _set("Rate", 16)],
+            ["rrr", "...."],
+            ["<sup>(1)</sup>", "Rate"],
+            id="a raised word opening the line",
+        ),
+        pytest.param([_set("Rate1", 0)], ["...r"], ["Rate1"], id="glyphs not matching: as is"),
+        pytest.param(
+            [_set("b", 40), _set("a", 0)], ["", ""], ["a", "b"], id="no glyphs: left to right"
+        ),
+    ],
+)
+def test_raised(words: list[Word], ups: list[str], read: list[str]) -> None:
+    glyphs = [g for w, up in zip(words, ups, strict=True) for g in _glyphs(w, up)]
+    got = [t for t, _, _ in raised(words, glyphs)]
+    assert got == read, got
+
+
+def test_lines_in_keeps_raised_marks() -> None:
+    word = _set("Rate1", 0)
+    [[found]] = lines_in((-5.0, -5.0, 100.0, 20.0), [word], _glyphs(word, "....r"))
+    assert found.text == "Rate<sup>1</sup>", found

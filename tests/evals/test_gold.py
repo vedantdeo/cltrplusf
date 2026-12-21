@@ -13,13 +13,16 @@ from gold import (
     Gold,
     adjusted,
     adjusted_reward,
+    notes_score,
     read_chains,
     read_gold,
+    score,
+    title_score,
     unit_score,
     write_gold,
 )
 
-from cltrplusf.tables.model import Grid, GridCell
+from cltrplusf.tables.model import Grid, GridCell, Note
 
 
 @pytest.mark.parametrize(
@@ -33,6 +36,8 @@ from cltrplusf.tables.model import Grid, GridCell
         pytest.param("Note  5", "Note 5", 1.0, id="spaces collapsed"),
         pytest.param("Revenue 2", "Revenue", 0.0, id="a figure on one side only"),
         pytest.param("Revenue", "Revenues", 0.9333333333333333, id="words by LCS"),
+        pytest.param("Discount Rate<sup>(1)</sup>", "Discount Rate", 1.0, id="a raised mark aside"),
+        pytest.param("2,07,374<sup>(1)(2)</sup>", "2,07,374", 1.0, id="a mark is not a figure"),
     ],
 )
 def test_adjusted_reward(a: str, b: str, reward: float) -> None:
@@ -152,8 +157,131 @@ def test_a_tables_unit_is_kept_in_its_place(tmp_path: Path) -> None:
         "page",
         "table",
         "split",
+        "title",
         "header",
         "unit",
+        "notes",
         "cells",
     ]
     assert read_gold(path) == [gold]
+
+
+def test_a_tables_title_and_notes_are_written_and_read_back(tmp_path: Path) -> None:
+    path = tmp_path / "grids.json"
+    notes = (Note("(1)", "Not adjusted for bonus issue"), Note("*", "Less than ₹50,000"))
+    grid = Grid((GridCell(0, 0, "Rate<sup>(1)</sup>"),), 1, "", "16 Borrowings", notes)
+    write_gold([Gold("a.pdf", 1, 0, "tune", grid)], path)
+    table = json.loads(path.read_text())["tables"][0]
+    assert table["notes"] == [
+        {"mark": "(1)", "text": "Not adjusted for bonus issue"},
+        {"mark": "*", "text": "Less than ₹50,000"},
+    ], table
+    assert read_gold(path) == [Gold("a.pdf", 1, 0, "tune", grid)]
+
+
+@pytest.mark.parametrize(
+    ("true", "read", "expected"),
+    [
+        pytest.param("16 Borrowings", "16 Borrowings", 1.0, id="the title as printed"),
+        pytest.param("16  Borrowings", "16 Borrowings", 1.0, id="spacing aside"),
+        pytest.param("16 Borrowings", "Borrowings", 20 / 23, id="close: by LCS"),
+        pytest.param("16 Borrowings", "", 0.0, id="no title read"),
+        pytest.param("", "16 Borrowings", None, id="a table printing none is not scored"),
+    ],
+)
+def test_title_score(true: str, read: str, expected: float | None) -> None:
+    assert title_score(true, read) == expected
+
+
+def _marked(*texts: str, notes: tuple[Note, ...] = ()) -> Grid:
+    return Grid(tuple(GridCell(r, 0, t) for r, t in enumerate(texts)), 0, notes=notes)
+
+
+_N1 = Note("(1)", "Not adjusted for bonus issue")
+_N2 = Note("(2)", "Amount unclaimed")
+
+
+@pytest.mark.parametrize(
+    ("true", "read", "expected"),
+    [
+        pytest.param(
+            _marked("Rate<sup>(1)</sup>", notes=(_N1,)),
+            _marked("Rate<sup>(1)</sup>", notes=(_N1,)),
+            1.0,
+            id="marks and notes read",
+        ),
+        pytest.param(
+            _marked("Rate<sup>(1)</sup>", notes=(_N1,)),
+            _marked("Rate", notes=(_N1,)),
+            0.5,
+            id="the mark lost, its note read",
+        ),
+        pytest.param(
+            _marked("Rate<sup>(1)</sup>", notes=(_N1,)),
+            _marked("Rate<sup>(1)</sup>"),
+            0.5,
+            id="the note lost, its mark read",
+        ),
+        pytest.param(
+            _marked("Rate<sup>(1)</sup>"),
+            _marked("Cost<sup>(1)</sup>"),
+            0.0,
+            id="a mark in another cell",
+        ),
+        pytest.param(
+            _marked("Rate<sup>(1)</sup>", "Cost<sup>(2)</sup>"),
+            _marked("Rate<sup>(1)</sup>", "Cost"),
+            2 / 3,
+            id="one mark of two",
+        ),
+        pytest.param(
+            _marked("Rate", notes=(_N1, _N2)),
+            _marked("Rate", notes=(_N2, _N1)),
+            1.0,
+            id="notes matched by mark, in any order",
+        ),
+        pytest.param(
+            _marked("Rate", notes=(_N1,)),
+            _marked("Rate", notes=(Note("(2)", _N1.text),)),
+            0.0,
+            id="a note under another mark",
+        ),
+        pytest.param(
+            _marked("Rate", notes=(_N1,)),
+            _marked("Rate", notes=(_N1, _N2)),
+            2 / 3,
+            id="an extra note read costs precision",
+        ),
+        pytest.param(
+            _marked("Rate", notes=(_N1, _N1)),
+            _marked("Rate", notes=(_N1,)),
+            2 / 3,
+            id="a note read once counts once",
+        ),
+        pytest.param(
+            _marked("Rate", notes=(_N1,)),
+            _marked("Rate", notes=(Note("(1)", "xyz"), _N1)),
+            2 / 3,
+            id="of two notes under a mark, the closer",
+        ),
+        pytest.param(
+            _marked("Rate<sup>¹</sup>"), _marked("Rate<sup>1</sup>"), 1.0, id="a mark's form aside"
+        ),
+        pytest.param(
+            _marked("Rate"),
+            _marked("Rate<sup>(1)</sup>", notes=(_N1,)),
+            None,
+            id="a table with no mark or note is not scored",
+        ),
+    ],
+)
+def test_notes_score(true: Grid, read: Grid, expected: float | None) -> None:
+    got = notes_score(true, read)
+    assert got == pytest.approx(expected) if expected is not None else got is None, got
+
+
+def test_score_carries_title_and_notes_apart_from_content() -> None:
+    true = Grid((GridCell(0, 0, "Rate<sup>(1)</sup>"),), 0, "", "Assumptions", (_N1,))
+    read = Grid((GridCell(0, 0, "Rate"),), 0)
+    got = score(true, read)
+    assert (got.adjusted, got.title, got.notes) == (1.0, 0.0, 0.0), got

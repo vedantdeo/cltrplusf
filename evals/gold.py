@@ -17,7 +17,7 @@ from grits import Cell, cells_to_grid, cells_to_relspan_grid, factored_2dmss, gr
 from grits import lcs_similarity as lcs
 
 from cltrplusf.printed import is_figure, number
-from cltrplusf.tables.model import Grid, GridCell
+from cltrplusf.tables.model import Grid, GridCell, Note
 
 GOLD = Path(__file__).resolve().parent / "reference" / "tables" / "grids.json"
 RULE = (
@@ -27,7 +27,10 @@ RULE = (
     "items and their subtotal (offset columns) one column; the unit governing the table's "
     "figures, printed in its box, just above it or in its page's heading, the table's unit, not "
     "a cell; a box printing no header of its own, continuing the columns of the table above it, "
-    "that table's header"
+    "that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed "
+    "full size kept as printed; the notes those marks point to, printed with the table, its notes "
+    "(mark and text, in print order); the heading naming the table, printed just above its box or "
+    "as a caption in it, its title, not a cell (a continuing box, the title of the table above)"
 )
 
 Key = tuple[str, int, int]
@@ -35,6 +38,7 @@ Text = list[list[str]]
 
 _DASHES = re.compile(r"[‐‑‒–—―−]")
 _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
+_SUP = re.compile(r"<sup>(.*?)</sup>")
 
 
 @dataclass(frozen=True)
@@ -64,13 +68,16 @@ class Chain:
 
 @dataclass(frozen=True)
 class Score:
-    """GriTS as published (topology, content), our adjusted content score, and whether the unit
-    was read (None when the table states none)."""
+    """GriTS as published (topology, content), our adjusted content score, whether the unit was
+    read, how close the title read is, and how well the marks and notes were read; each of the last
+    three None when the table states none."""
 
     top: float
     con: float
     adjusted: float
     unit: float | None = None
+    title: float | None = None
+    notes: float | None = None
 
 
 def read_gold(path: Path = GOLD) -> list[Gold]:
@@ -88,6 +95,8 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
                 ),
                 t["header"],
                 t.get("unit", ""),
+                t.get("title", ""),
+                tuple(Note(n["mark"], n["text"]) for n in t.get("notes", [])),
             ),
         )
         for t in body["tables"]
@@ -123,8 +132,10 @@ def write_gold(
             "page": g.page,
             "table": g.table,
             "split": g.split,
+            "title": g.grid.title,
             "header": g.grid.header,
             "unit": g.grid.unit,
+            "notes": [{"mark": n.mark, "text": n.text} for n in g.grid.notes],
             "cells": [
                 {"row": c.row, "col": c.col, "rows": c.rows, "cols": c.cols, "text": c.text}
                 for c in sorted(g.grid.cells, key=lambda c: (c.row, c.col))
@@ -151,9 +162,10 @@ def grits_cells(grid: Grid) -> list[Cell]:
 
 
 def _norm(text: object) -> str:
-    """Text compared as printed, less its form: NFKC, one dash, single spaces, no space in a
-    figure's thousands separator."""
-    t = unicodedata.normalize("NFKC", str(text) if isinstance(text, str) else "")
+    """Text compared as printed, less its form and its raised marks: NFKC, one dash, single spaces,
+    no space in a figure's thousands separator."""
+    t = _SUP.sub(" ", str(text) if isinstance(text, str) else "")
+    t = unicodedata.normalize("NFKC", t)
     t = _DASHES.sub("-", t)
     return _SPACED_SEP.sub(",", " ".join(t.split()))
 
@@ -218,6 +230,48 @@ def unit_score(true: str, read: str) -> float | None:
     return 1.0 if _norm(true) == _norm(read) else 0.0
 
 
+def title_score(true: str, read: str) -> float | None:
+    """How close the title read is to the table's, by LCS of their normalised text; None when the
+    table prints none."""
+    if not _norm(true):
+        return None
+    return lcs(_norm(true), _norm(read))
+
+
+def _mark(text: str) -> str:
+    return "".join(unicodedata.normalize("NFKC", text).split())
+
+
+def _placed(grid: Grid) -> Counter[tuple[str, str]]:
+    """Each raised mark in a grid with the text of the cell it is printed in."""
+    return Counter((_norm(c.text), _mark(m)) for c in grid.cells for m in _SUP.findall(c.text))
+
+
+def _f1(hit: float, true: int, read: int) -> float:
+    return 0.0 if not hit else 2 * hit / (true + read)
+
+
+def notes_score(true: Grid, read: Grid) -> float | None:
+    """How well a reading kept a table's raised marks (each by the cell it sits in) and its notes
+    (each by its mark, its text by LCS): the mean of the two F1 scores the table gives cause for;
+    None when it prints neither."""
+    parts: list[float] = []
+    placed, got = _placed(true), _placed(read)
+    if placed:
+        parts.append(_f1(sum((placed & got).values()), sum(placed.values()), sum(got.values())))
+    if true.notes:
+        left = list(read.notes)
+        hit = 0.0
+        for note in true.notes:
+            same = [n for n in left if _mark(n.mark) == _mark(note.mark)]
+            if same:
+                best = max(same, key=lambda n: lcs(_norm(n.text), _norm(note.text)))
+                hit += lcs(_norm(best.text), _norm(note.text))
+                left.remove(best)
+        parts.append(_f1(hit, len(true.notes), len(read.notes)))
+    return sum(parts) / len(parts) if parts else None
+
+
 def score(true: Grid, read: Grid) -> Score:
     """A reading's grid against its gold grid."""
     t, p = grits_cells(true), grits_cells(read)
@@ -225,4 +279,11 @@ def score(true: Grid, read: Grid) -> Score:
     con = grits_con(
         np.array(cells_to_grid(t), dtype=object), np.array(cells_to_grid(p), dtype=object)
     )
-    return Score(top[0], con[0], adjusted(true, read), unit_score(true.unit, read.unit))
+    return Score(
+        top[0],
+        con[0],
+        adjusted(true, read),
+        unit_score(true.unit, read.unit),
+        title_score(true.title, read.title),
+        notes_score(true, read),
+    )

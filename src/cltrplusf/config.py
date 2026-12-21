@@ -127,6 +127,8 @@ FILED_READER = "line_rows"  # how a filed PDF's tables are re-rowed: "line_rows"
 # Reading a table from its printed words (`tables`): the gaps that decide lines, columns, wraps and
 # nesting, in line heights or points.
 TABLE_LINE_GAP = 0.5  # a word this many line heights below a line's middle starts the next line
+TABLE_RAISED_SIZE = 0.8  # of its line's type size: a character printed smaller may be raised
+TABLE_RAISED_LIFT = 0.15  # of its line's type size: a small character this far up is raised
 TABLE_BAND_GAP = 4.0  # figures whose right edges sit this close in points print in one column
 TABLE_BAND_MIN_LINES = 2  # a figure column prints on at least this many lines
 TABLE_RULE_THICK = 2.5  # points: a drawn shape thinner than this is a rule, thicker an area

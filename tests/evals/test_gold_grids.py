@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from gold import Chain, Gold
+from gold import Chain, Gold, Score
 from gold_grids import (
     Candidate,
     above_lines,
@@ -20,10 +20,11 @@ from gold_grids import (
     merged,
     pick,
     printed_lines,
+    report,
 )
 from samples import Inputs
 
-from cltrplusf.tables.model import Grid, GridCell
+from cltrplusf.tables.model import Grid, GridCell, Note
 
 
 def _pool() -> list[Candidate]:
@@ -262,3 +263,22 @@ def test_read_chain_hands_the_reader_each_tables_inputs_in_order(
     assert te.read_chain([top, below]) == ["t", "b"]
     [[a, b]] = given
     assert (a.page, a.box, b.box, b.prior_in_brackets) == (2, top.box, below.box, True), given
+
+
+def test_gold_html_shows_the_title_raised_marks_and_notes() -> None:
+    cells = (GridCell(0, 0, "R&D<sup>(1)</sup>"),)
+    grid = Grid(cells, 0, title="16 P&L", notes=(Note("(1)", "Net < gross"),))
+    shown = gold_html(Gold("a.pdf", 1, 0, "tune", grid))
+    assert shown == (
+        "<p>Title: 16 P&amp;L</p><table><tr><td>R&amp;D<sup>(1)</sup></td></tr></table>"
+        "<p>(1) Net &lt; gross</p>"
+    ), shown
+
+
+def test_report_averages_titles_and_notes_over_the_tables_stating_them(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    found = [Score(1, 1, 1, title=0.5, notes=0.25), Score(1, 1, 1, title=1.0), Score(1, 1, 1)]
+    report({"tune": found})
+    printed = capsys.readouterr().out
+    assert printed.endswith("(3); title 0.750 (2); notes 0.250 (1)\n"), printed

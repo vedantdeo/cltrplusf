@@ -113,6 +113,25 @@ joined table sums better (report #8). `crosscheck.sheets` already carries column
 Until then an accepted regression, kept out of the gold chains. Cases: HCLTECH results Sep-2026
 p12-p18 (entity list, holdout), Wipro FY24 p327-328, FY25 p246-247 and p463-464, FY26 p252-253.
 
+### 58 — Table title fine tuning, and notes
+
+The gold has titles, notes and raised marks (2026-12-20: 151 titles, 65 notes, 72 marks); the
+reader barely reads them. Baseline with the title read from just above a lone table
+(`read._over`, reach in config): title 0.432 tune, 0.512 holdout; notes 0.088, 0.219. Agreed, one
+measured run each (Vedant, 2026-12-20):
+
+- **Raised marks** are 1–2 digits, bracketed or not, or footnote symbols; never letters or
+  ordinals (Wipro "Equ<sup>i</sup>pment", Kotak "31<sup>st</sup>", rotated side tabs).
+- **Running page headings** never a title: ignore words in Docling's page header and footer items.
+- **A continuation** takes the title of the table it continues (carried in `Context`).
+- **Notes**: a line below the box opening with a mark the table uses.
+
+Needs more thinking: which lines above are the title. Bold, lead-in skipping and figure-row stops
+read as ad hoc; first measure how often Docling's section-header and caption labels match the gold
+titles. Open: score a reader title on a table whose gold has none (now unpenalised); in-box
+captions (3 gold tables). The `render.grid` title passthrough and `read._over` are uncommitted and
+untested.
+
 ### 44 — Figures checked across years
 
 Each report reprints last year's figures, so the FY25 report's "FY 2023-24" column should equal the

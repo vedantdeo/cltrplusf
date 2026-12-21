@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 
-from cltrplusf.config import TABLE_LINE_GAP
+from cltrplusf.config import TABLE_LINE_GAP, TABLE_RAISED_LIFT, TABLE_RAISED_SIZE
 from cltrplusf.geometry import (
     Word,
     joined,
@@ -20,6 +20,7 @@ from cltrplusf.tables.model import Box, Piece, Style
 _DAY = re.compile(r"^\d{1,2}(?:st|nd|rd|th)?,?$", re.I)
 _MONTH = re.compile(r"^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?$", re.I)
 _YEAR = re.compile(r"^(?:19|20)\d{2}[,.]?$")
+_ORDINAL = re.compile(r"(?<=\d)(st|nd|rd|th)$", re.I)
 
 
 def _inside(box: Box, glyphs: Sequence[Glyph]) -> list[Glyph]:
@@ -72,9 +73,59 @@ def dates_joined(pieces: Sequence[tuple[str, Box]]) -> list[tuple[str, Box]]:
     return out
 
 
+def _raised(glyph: Glyph, size: float, middle: float) -> bool:
+    return glyph[3] < TABLE_RAISED_SIZE * size and glyph[1] < middle - TABLE_RAISED_LIFT * size
+
+
+def _sup(text: str, flags: Sequence[bool]) -> str:
+    """Text with each run of raised characters wrapped as `<sup>…</sup>`; an ordinal's letters
+    after its figure ("31st") stay plain."""
+    out, run = "", ""
+    for ch, up in zip(text, flags, strict=True):
+        if up:
+            run += ch
+            continue
+        if run:
+            out, run = out + f"<sup>{run}</sup>", ""
+        out += ch
+    if run:
+        out = out + run if _ORDINAL.search(out + run) else out + f"<sup>{run}</sup>"
+    return out
+
+
+def raised(line: Sequence[Word], glyphs: Sequence[Glyph]) -> list[Word]:
+    """A printed line's words with the characters printed small and raised above the line's middle
+    marked `<sup>…</sup>`, left to right; a word raised whole joins the word it follows, printed
+    close. A word
+    whose characters do not all show among the glyphs stays as it is."""
+    line = sorted(line, key=lambda w: w[1][0])
+    inside = [g for w in line for g in _inside(w[1], glyphs)]
+    if not inside:
+        return line
+    size = sorted(g[3] for g in inside)[len(inside) // 2]
+    full = sorted(g[1] for g in inside if g[3] >= TABLE_RAISED_SIZE * size)
+    middle = full[len(full) // 2] if full else 0.0
+    out: list[Word] = []
+    for text, box, spaced in line:
+        chars = sorted(_inside(box, glyphs), key=lambda g: g[0])
+        if len(chars) != len(text) or not any(_raised(g, size, middle) for g in chars):
+            out.append((text, box, spaced))
+            continue
+        marked = _sup(text, [_raised(g, size, middle) for g in chars])
+        whole = (
+            marked.startswith("<sup>") and marked.endswith("</sup>") and marked.count("<sup>") == 1
+        )
+        if whole and out and box[0] - out[-1][1][2] < box[3] - box[1]:
+            before, (l0, t0, _, b0), _ = out[-1]
+            out[-1] = (before + marked, (l0, min(t0, box[1]), box[2], max(b0, box[3])), spaced)
+        else:
+            out.append((marked, box, spaced))
+    return out
+
+
 def lines_in(box: Box, words: Sequence[Word], glyphs: Sequence[Glyph] = ()) -> list[list[Piece]]:
     """The printed lines whose words' middles fall inside the box, top to bottom, as pieces left
-    to right; empty when no word does."""
+    to right, raised marks kept (`raised`); empty when no word does."""
     within = [
         w
         for w in words
@@ -86,7 +137,7 @@ def lines_in(box: Box, words: Sequence[Word], glyphs: Sequence[Glyph] = ()) -> l
     found, height = printed_lines(within, TABLE_LINE_GAP)
     out: list[list[Piece]] = []
     for line in found:
-        ordered = sorted(line, key=lambda w: w[1][0])
+        ordered = raised(line, glyphs)
         pieces = dates_joined(split_figures(joined(ordered, height)))
         out.append([Piece(t, b, bold(b, glyphs), style(b, glyphs)) for t, b in pieces])
     return out

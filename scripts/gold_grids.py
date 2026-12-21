@@ -236,7 +236,11 @@ def gold_html(gold: Gold) -> str:
     }
     rows = 1 + max((c.row + c.rows - 1 for c in gold.grid.cells), default=-1)
     cols = 1 + max((c.col + c.cols - 1 for c in gold.grid.cells), default=-1)
-    out = [f"<p>Unit: {html.escape(gold.grid.unit)}</p>" if gold.grid.unit else "", "<table>"]
+    out = [
+        f"<p>Title: {html.escape(gold.grid.title)}</p>" if gold.grid.title else "",
+        f"<p>Unit: {html.escape(gold.grid.unit)}</p>" if gold.grid.unit else "",
+        "<table>",
+    ]
     for r in range(rows):
         out.append("<tr>")
         for c in range(cols):
@@ -247,9 +251,11 @@ def gold_html(gold: Gold) -> str:
             span = f' rowspan="{cell.rows}"' * (cell.rows > 1) + f' colspan="{cell.cols}"' * (
                 cell.cols > 1
             )
-            out.append(f"<{tag}{span}>{html.escape(cell.text)}</{tag}>")
+            text = html.escape(cell.text).replace("&lt;sup&gt;", "<sup>")
+            out.append(f"<{tag}{span}>{text.replace('&lt;/sup&gt;', '</sup>')}</{tag}>")
         out.append("</tr>")
     out.append("</table>")
+    out.extend(f"<p>{html.escape(n.mark)} {html.escape(n.text)}</p>" for n in gold.grid.notes)
     return "".join(out)
 
 
@@ -334,6 +340,9 @@ def report(
         adj = sum(s.adjusted for s in got) / n
         units = [s.unit for s in got if s.unit is not None]
         read = f"; unit read {sum(units):.0f}/{len(units)}" if units else ""
+        for name in ("title", "notes"):
+            some = [v for s in got if (v := getattr(s, name)) is not None]
+            read += f"; {name} {sum(some) / len(some):.3f} ({len(some)})" if some else ""
         print(f"grits {split:12} top {top:.3f}  con {con:.3f}  adjusted {adj:.3f}  ({n}){read}")
         linked = (chains or {}).get(split, [])
         if linked:

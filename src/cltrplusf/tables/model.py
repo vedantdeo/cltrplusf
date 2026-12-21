@@ -120,10 +120,21 @@ class GridCell:
 
 
 @dataclass(frozen=True)
+class Note:
+    """A footnote printed with a table: the mark its cells carry raised or inline, and its text."""
+
+    mark: str
+    text: str
+
+
+@dataclass(frozen=True)
 class Grid:
-    """A table as printed: its cells, how many leading rows are its header, and the unit its
-    figures are stated in ("" when none is)."""
+    """A table as printed: its cells (a raised mark as `<sup>…</sup>`), how many leading rows are
+    its header, the unit its figures are stated in, its title ("" when none is printed) and the
+    notes its marks point to."""
 
     cells: tuple[GridCell, ...]
     header: int
     unit: str = ""
+    title: str = ""
+    notes: tuple[Note, ...] = ()

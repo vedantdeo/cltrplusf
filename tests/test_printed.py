@@ -37,6 +37,8 @@ from cltrplusf.printed import ENUMERATOR, figure_row, figures_only, is_figure, n
         pytest.param("June 30, 2024", None, id="a worded date"),
         pytest.param("Interest earned", None, id="text"),
         pytest.param("", None, id="an empty cell"),
+        pytest.param("2,07,374<sup>(1)(2)</sup>", (207374.0, 0, False), id="a raised mark aside"),
+        pytest.param("<sup>5</sup>", None, id="a raised mark alone is no figure"),
     ],
 )
 def test_number(printed: str, read: tuple[float, int, bool] | None) -> None:
@@ -72,6 +74,7 @@ def test_figure_row(row: tuple[str, ...], figures: bool) -> None:
         ("Revenue", False),
         ("-", False),
         ("12 34", False),
+        pytest.param("(12)<sup>*</sup>", True, id="a figure with a raised mark"),
     ],
 )
 def test_is_figure(word: str, figure: bool) -> None:
@@ -96,7 +99,14 @@ def test_enumerator(label: str, opens: bool) -> None:
 
 @pytest.mark.parametrize(
     ("cell", "only"),
-    [("12 (34)", True), ("-", True), ("12 Revenue", False), ("", False)],
+    [
+        ("12 (34)", True),
+        ("-", True),
+        ("12 Revenue", False),
+        ("", False),
+        ("2,07,374<sup>(1)(2)</sup>", True),
+        pytest.param("12 <sup>(1)</sup>", True, id="a raised mark printed apart"),
+    ],
 )
 def test_figures_only(cell: str, only: bool) -> None:
     assert figures_only(cell) is only
