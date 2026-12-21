@@ -217,6 +217,18 @@ no meaning from the numbers. In a table of figures every heading is numbered, ev
 nothing under it ("Unsecured borrowings" with no rows is still part of the list); "Notes" and
 other text-table rows take none.
 
+### The unit is the table's (Vedant, 2026-12-20)
+
+The header's one line stating a unit, when it reads exactly as the unit read (`Table.unit`), is no
+header row, on the plain and the drawn header alike; the retrieval document's `chunk.Table`
+carries the unit, and a table chunk's label states it before any scale found in the text. Its line
+stays in the document's text. A unit on several lines, repeated over each column, or printed with
+more ("(₹ million)*", "(₹ in Crores) %") is the columns' and stays: Tata Motors FY25 p288 prints
+"(₹ in crore)" over one column and "(₹ in lakh)" over another. Found against gold: of 19 tables
+whose header rows differed, 12 had the unit as an extra row. Gold header rows right 34 → 45 of
+53; adjusted GriTS tune 0.920 → 0.930, holdout 0.921 → 0.933; verify headless 206 → 222 (columns
+the unit alone headed), holdout 38 → 27; nothing lost (`grid_lost` counts the unit's words).
+
 ## Search: scored edges, best first, backtracking
 
 The invariant (Vedant, 2026-11-30): the machine can read every table correctly, however long the

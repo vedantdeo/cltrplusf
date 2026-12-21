@@ -14,6 +14,7 @@ from cltrplusf.chunk import (
     Document,
     Inventory,
     Splitter,
+    Table,
     by_element,
     by_heading,
     by_sentence,
@@ -22,6 +23,7 @@ from cltrplusf.chunk import (
     multiplier_of,
     section_path,
     sentences,
+    table_label,
     text_label,
 )
 from cltrplusf.config import CHUNK_MIN_CHARS
@@ -662,3 +664,19 @@ def test_a_split_table_repeats_the_section_row_each_piece_continues_under() -> N
         if first not in ("Quoted:", "Unquoted:"):
             expected = "Quoted:" if first.startswith("Bond") else "Unquoted:"
             assert section == expected, piece
+
+
+@pytest.mark.parametrize(
+    ("unit", "label"),
+    [
+        pytest.param(
+            "(Rs in lakh)", "[Table · R p.1 · (Rs in lakh) = ×100000]", id="the unit read wins"
+        ),
+        pytest.param("", "[Table · R p.1 · (Rs in crore) = ×10000000]", id="else the text's scale"),
+    ],
+)
+def test_a_table_s_label_states_the_unit_it_was_read_with(unit: str, label: str) -> None:
+    text = "(Rs in crore)\nStores 19"
+    doc = Document("R", text, page_starts=(0,))
+    table = Table(14, len(text), (("Stores", "19"),), unit=unit)
+    assert table_label(doc, table, None, "(Rs in crore)\n") == label

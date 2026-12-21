@@ -695,6 +695,16 @@ def test_with_tables_re_rows_a_table_docling_merged(tmp_path: Path) -> None:
     assert table.header_rows == 1
 
 
+def test_with_tables_carries_the_unit_and_no_row_of_it(tmp_path: Path) -> None:
+    document, parsed = _rendered(_MERGED)
+    printed = [(240, 692, "(Rs in crore)"), *_PRINTED]
+    words, glyphs = _read(printed_pdf(tmp_path / "p.pdf", printed))
+    [table] = with_tables(document, parsed, Sources(words, glyphs), printed={}).tables
+    assert table.unit == "(Rs in crore)", table
+    assert table.rows[0] == ("Particulars", "Jun", "Mar"), table.rows
+    assert table.header_rows == 1
+
+
 @pytest.mark.parametrize(
     ("grid", "printed", "split"),
     [

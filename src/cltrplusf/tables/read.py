@@ -381,9 +381,9 @@ def with_tables(
 ) -> Document:
     """A rendered PDF with each table re-rowed by `read_item` from what its page prints (`found`),
     previous years in brackets where the document says so: its header lines, then its body rows in
-    print order; its captions and footnotes kept, and a table split across pages or holding no word
-    left as Docling read it. `printed` is its PDF's twins. ValueError when a rendered table matches
-    none of Docling's. Not yet what `filed.load_lines_cached` reads by."""
+    print order, and its unit; its captions and footnotes kept, and a table split across pages or
+    holding no word left as Docling read it. `printed` is its PDF's twins. ValueError when a
+    rendered table matches none of Docling's. Not yet what `filed.load_lines_cached` reads by."""
     prior = states_prior_in_brackets(parsed)
     items = rendering.tables_of(parsed, printed)
     tables: list[DocumentTable] = []
@@ -409,6 +409,7 @@ def with_tables(
                 rows=table.rows[:start] + head + rebuilt + table.rows[start + len(body) :],
                 header_rows=kept,
                 sections=tuple(s for s in table.sections if s < kept),
+                unit=read.unit,
             )
         )
     return replace(document, tables=tuple(tables))

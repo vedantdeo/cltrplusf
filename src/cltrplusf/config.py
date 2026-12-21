@@ -106,7 +106,7 @@ DOCLING_QUEUE_MAX_SIZE = 8  # pages held between Docling's pipeline stages; its 
 
 # The background refresh of migrated parses (`scripts/cache_refresh.py`).
 REFRESH_PAUSE_S = 30.0  # seconds between two PDFs, so a day's work keeps the machine
-REFRESH_BACKGROUND = True  # macOS background priority (`taskpolicy -b`): yields CPU and disk
+REFRESH_NICE = 10  # the worker's niceness: yields to the day's work, full speed when idle
 REFRESH_FLOAT_TOLERANCE = 1e-3  # points: two parses' boxes this close are the same box
 
 # Fonts drawing ₹ on a keyboard key, by family, and the keys each draws it on; nothing else maps.

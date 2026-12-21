@@ -113,10 +113,11 @@ def _lost(printed: Iterable[str], held: Iterable[str]) -> tuple[int, int]:
 
 
 def grid_lost(table: Table, grid: Rows) -> int:
-    """How many of the words the table prints its printed grid (`render.grid_rows`) lost."""
+    """How many of the words the table prints its printed grid (`render.grid_rows`) and its unit
+    lost."""
     return _lost(
         (w for line in table.lines for p in line for w in p.text.split()),
-        (w for row in grid for cell in row for w in cell.split()),
+        (w for text in (*(c for row in grid for c in row), table.unit) for w in text.split()),
     )[1]
 
 
