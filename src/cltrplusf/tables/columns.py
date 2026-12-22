@@ -19,9 +19,13 @@ from cltrplusf.config import (
 )
 from cltrplusf.tables.bands import bands, docling_columns, figure
 from cltrplusf.tables.header import NUMBERING, char_width, gutter_floor, section_row, value, walls
-from cltrplusf.tables.model import Box, Cell, Extent, Piece, Rule
+from cltrplusf.tables.model import Box, Cell, Departure, Extent, Piece, Rule
 from cltrplusf.tables.phrases import spans
 from cltrplusf.tables.states import unit_line
+
+DOCLING_DEPARTURES: dict[str, str] = {  # column lines we leave out by decision, by name
+    "serial-unheaded": "a serial column with no heading of its own joins its labels (2026-12-22)",
+}
 
 
 def _height(lines: Iterable[Sequence[Piece]]) -> float:
@@ -378,6 +382,19 @@ def detect(
     flat: bool = False,
     rules: Sequence[Rule] = (),
 ) -> list[Extent]:
+    """The table's columns (`detect_departing`), without the lines left out by decision."""
+    return detect_departing(lines, header, box, label_right, skip, flat, rules)[0]
+
+
+def detect_departing(
+    lines: Sequence[Sequence[Piece]],
+    header: int,
+    box: Box,
+    label_right: float,
+    skip: Iterable[int] = (),
+    flat: bool = False,
+    rules: Sequence[Rule] = (),
+) -> tuple[list[Extent], tuple[Departure, ...]]:
     """The table's columns, left to right, the label column first. The lines the page draws
     (`drawn_cuts`) part the table; in each part, candidate gutters the header accepts are made lines
     (`_formalised`). The label column ends at the first cut where the page draws column lines, else
@@ -389,7 +406,7 @@ def detect(
     left = min([box[0], *(p.box[0] for line in lines for p in line)])
     right = max([box[2], *(p.box[2] for line in lines for p in line)])
     if not body:
-        return [(left, right)] if flat else [(left, label_right), (label_right, right)]
+        return ([(left, right)] if flat else [(left, label_right), (label_right, right)]), ()
     head = lines[:header]
     drawn = drawn_cuts(rules, lines, body)
     join = gutter_floor(lines)
@@ -402,6 +419,7 @@ def detect(
     cuts = sorted({*drawn, *made})
     gap = _serial_gap((left, edges[1]), body, rules, join, drawn)
     serial: float | None = None
+    departed: tuple[Departure, ...] = ()
     if gap is not None:
         g0, g1 = gap
         drawn = [x for x in drawn if not g0 <= x <= g1]
@@ -410,6 +428,7 @@ def detect(
         x = _cut(gap, (left, edges[1]), head, rules, 0.0)
         x = (g0 + g1) / 2 if x is None else x
         serial = x if _headed(x, left, head) else None
+        departed = () if serial is not None else (Departure("serial-unheaded", x),)
     if flat:
         end = cuts[0] if cuts else right
     elif drawn:
@@ -420,7 +439,7 @@ def detect(
         end = min((x for x in cuts if x > gap[1]), default=right)  # the labels run past the serials
     starts = [left] if serial is None else [left, serial]
     bounds = [*starts, end, *(x for x in cuts if x > end), right]
-    return [(a, b) for a, b in zip(bounds, bounds[1:], strict=False) if b > a]
+    return [(a, b) for a, b in zip(bounds, bounds[1:], strict=False) if b > a], departed
 
 
 def _serial_gap(
@@ -484,10 +503,22 @@ def place(lines: Sequence[Sequence[Piece]], columns: Sequence[Extent]) -> list[l
     return [[_column(p, columns) for p in line] for line in lines]
 
 
-def docling_disagrees(columns: Sequence[Extent], cells: Sequence[Cell]) -> bool:
-    """Whether Docling found another number of columns than `columns` (none found is no claim)."""
+def docling_departed(cells: Sequence[Cell], departures: Iterable[Departure] = ()) -> int:
+    """How many of Docling's column lines our `departures` leave out: each departure's x lying
+    between two neighbouring Docling columns."""
+    found = docling_columns(cells)
+    theirs = [found[j] for j in sorted(found)]
+    gaps = [(a[1], b[0]) for a, b in zip(theirs, theirs[1:], strict=False)]
+    return sum(any(g0 <= d.at <= g1 for g0, g1 in gaps) for d in departures)
+
+
+def docling_disagrees(
+    columns: Sequence[Extent], cells: Sequence[Cell], departures: Iterable[Departure] = ()
+) -> bool:
+    """Whether Docling found another number of columns than `columns` (none found is no claim),
+    its lines our `departures` leave out not counted (`docling_departed`)."""
     theirs = docling_columns(cells)
-    return bool(theirs) and len(theirs) != len(columns)
+    return bool(theirs) and len(theirs) - docling_departed(cells, departures) != len(columns)
 
 
 def label_edge(lines: Sequence[Sequence[Piece]], box: Box) -> float:

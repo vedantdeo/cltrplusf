@@ -35,6 +35,7 @@ COUNTS = (
     "piled",
     "headless",
     "disagree",
+    "departed",
 )
 FAILURES: dict[
     str, tuple[str, str | None]

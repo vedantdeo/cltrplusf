@@ -32,7 +32,7 @@ from cltrplusf import corpus, filed, parse, preparse, rendering, twins
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
-from cltrplusf.tables.columns import docling_disagrees
+from cltrplusf.tables.columns import DOCLING_DEPARTURES, docling_departed, docling_disagrees
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
 from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint, sources
@@ -295,7 +295,8 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
         "columns": columns,
         "piled": piled,
         "headless": headless,
-        "disagree": int(docling_disagrees(t.columns, cells)),
+        "disagree": int(docling_disagrees(t.columns, cells, t.departures)),
+        "departed": docling_departed(cells, t.departures),
     }
     return record
 
@@ -315,6 +316,8 @@ def report(records: list[Record], unread: int) -> None:
     for what in ("mixed figures", "mixed words"):
         print(f"value cells {what}: {tally[what]}/{tally['values']} ({tally[what] / values:.2%})")
     print(f"tables whose columns Docling counts otherwise: {tally['disagree']}/{len(records)}")
+    known = ", ".join(sorted(DOCLING_DEPARTURES))
+    print(f"Docling column lines left out by decision ({known}): {tally['departed']}")
     for what in ("piled", "headless"):
         print(
             f"value columns {what}: {tally[what]}/{tally['columns']} ({tally[what] / columns:.2%})"

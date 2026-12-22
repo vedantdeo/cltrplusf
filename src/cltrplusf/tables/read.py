@@ -19,7 +19,7 @@ from cltrplusf.chunk import Table as DocumentTable
 from cltrplusf.config import TABLE_TEXT_SHARE, TABLE_TITLE_REACH, TABLE_TITLE_SIDE
 from cltrplusf.pages import Glyph, read_fills, read_glyphs, read_rules, read_words
 from cltrplusf.tables import render
-from cltrplusf.tables.columns import detect, label_edge, place
+from cltrplusf.tables.columns import detect, detect_departing, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
 from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
@@ -197,20 +197,24 @@ def _read_table(
     gaps = ruled_gaps(lines, rules)
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
-    flat = detect(lines, m, box, edge, flat=True, rules=rules)
+    flat, flat_departed = detect_departing(lines, m, box, edge, flat=True, rules=rules)
     flat_at = place(lines, flat)
     if n is None:
-        return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table.departures = flat_departed
+        return table
     labelled = place(lines, detect(lines, m, box, edge, rules=rules))  # label column to `edge`
     below = [r for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:]) if 0 in r.cells]
     if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:])):
         below = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
-    spans = detect(lines, n, box, edge, skip, rules=rules)
+    spans, departed = detect_departing(lines, n, box, edge, skip, rules=rules)
     table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules)
+    table.departures = departed
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table.departures = flat_departed
     table.inherited = len(carried)
     if named is not None:
         table.title = named[0]
