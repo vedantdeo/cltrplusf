@@ -13,7 +13,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Literal
 
-from cltrplusf.printed import is_figure, number
+from cltrplusf.printed import is_figure, number, untagged
 from cltrplusf.tables.model import Table
 
 Rows = Sequence[Sequence[str]]
@@ -56,7 +56,7 @@ def mixed(cell: str) -> Mixed | None:
     found = [t for t in bare.split() if is_figure(t)]
     if len(found) >= 2:
         return "figures"
-    return "words" if found and _WORD.search(bare) else None
+    return "words" if found and _WORD.search(untagged(bare)) else None
 
 
 def _figures_only(cell: str) -> bool:

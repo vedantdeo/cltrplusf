@@ -84,9 +84,12 @@ units, lists and dates are about 60% of mixed cells).
 `columns._label_end`; the drawn path took the first part. Mixed words, 2,928 cells in 722 verify
 tables, are mostly labels run into value cells.
 
-- Decided (Vedant, 2026-12-02): everything left of the label end is one column, numbering marks
-  ("(a)", "6.", Sr. No.) included, whatever the page draws; the gold comparison merges gold's
-  columns left of its label column the same way.
+- Decided (Vedant, 2026-12-22, replacing 2026-12-02's "numbering always joins the labels"): a
+  serial-number column under a heading of its own (Sr. No.) is its own column; one with none, or
+  under a heading shared with the labels, joins them, whatever the page draws. Done in
+  `columns.detect` (`_serial_gap`, `_headed`) and the gold (16 tables merged). Gold adjusted, new
+  gold: tune 0.794 → 0.814, holdout 0.809 → 0.807 (SBIN FY26 p387, p235 and Axis FY26 p453 down,
+  not traced: holdout).
 - Proposed and parked: the last boundary left of the first figure column, cuts left of it kept.
   Open: a first value column of words ("Country of incorporation"), and `read._read_table` taking
   column 0 as the labels. Meanwhile (2026-12-02) a table with drawn column lines ends its labels at
@@ -94,7 +97,8 @@ tables, are mostly labels run into value cells.
 - Found since: the climb refuses the label/value gutter when the label column has no heading, so
   the edge falls back to `label_right` (Tata Motors FY26 p412 cuts through "Gross amount", 0.91 →
   0.897 gold); `_label_end` swallows made cuts when `label_right` runs long (Bajaj FY24 p299,
-  labels end at 232, estimate 358: 0.69 → 0.518).
+  labels end at 232, estimate 358: 0.69 → 0.518; its serials now split, 0.845, the column at 251
+  still swallowed).
 - **Figures stuck in a label** (25): a number inside the label column's words, lost to the values.
 
 ### 27 — Scans: OCR routing per page
@@ -110,8 +114,55 @@ at render; read by the state machine leaving the table open in the neutral out-o
 the page's foot (Vedant, 2026-11-30). Gate on page furniture only between, column x-overlap (not
 count), the repeated header matched and not dropped (33), carried forward = brought forward; the
 joined table sums better (report #8). `crosscheck.sheets` already carries columns across a break.
-Until then an accepted regression, kept out of the gold chains. Cases: HCLTECH results Sep-2026
+The gold holds such a table as one, its later boxes in `continued` (Vedant, 2026-12-21: Sun Pharma
+FY24 p25-26, HCLTECH FY26 p197-198, HDFC Bank FY24 p257-258), scored on its first box's reading
+until the reader joins them. Other cases: HCLTECH results Sep-2026
 p12-p18 (entity list, holdout), Wipro FY24 p327-328, FY25 p246-247 and p463-464, FY26 p252-253.
+
+### 58 — Table title fine tuning, and notes
+
+The gold has titles, notes and raised marks; the reader barely reads them. With the title read from
+just above a lone table (`read._over`, reach in config), and a title read on a table printing none
+scored 0 (2026-12-21): title 0.447 tune, 0.506 holdout, or 0.735, 0.743 with the titles and units
+the gold marks `outside` the box handed to the reader (`states.Given`); notes 0.082, 0.221. The live
+reader is handed none yet. Done: raised marks are 1-2 digits, bracketed or not, or footnote symbols, never letters or
+ordinals. Agreed, one measured run each (Vedant, 2026-12-20):
+
+- **Running page headings** never a title. Docling's page header label is not enough: 17 tune and 2
+  holdout tables have one labelled a section heading.
+- **A continuation** takes the title of the table it continues (carried in `Context`).
+- **Notes**: a line below the box opening with a mark the table uses, on a later page too: 13 gold
+  tables print theirs one to six pages on (Vedant, 2026-12-21).
+
+Which lines above are the title, not decided. Measured on 195 gold tables (2026-12-21): Docling's
+nearest section heading, caption or title above the box scores 0.558 tune, 0.694 holdout; its
+captions linked to the table almost never hold the title (1 of 148). Other misses: 15 titles Docling
+labels a list item (numbered questions), 7 plain text, and 12 tables printing no title given a
+heading further up. In-box captions (3 gold tables) are left alone.
+A title printed only in the table, as a section heading row, is the title and stays a row; it is
+never a header row (Vedant, 2026-12-21).
+
+The gold labels an unlabelled row adding up the rows above it "Total" (70 rows in 22 tables;
+Vedant, 2026-12-21), a word the page does not print: the reader does not write it yet.
+
+### 59 — Tables nested in a cell
+
+Axis FY26 p57 prints two tables inside one cell; the reader runs their words into the cell's text.
+The gold holds each as a table of its own, naming the cell it prints in (`Gold.inside`). The ideal
+(Vedant, 2026-12-21) is a nested grid kept in the cell itself, which neither `Grid` nor GriTS can
+hold today.
+
+### 60 — A structure free of pages
+
+The direction (Vedant, 2026-12-21): a filing becomes a list of sections, nested as printed, holding
+its text and tables whole; page numbers are metadata only. The gold checks that structure is made
+properly, and the agent workflow queries it for RAG. So whatever belongs to a table (header, unit,
+title, notes) is attached to it, whichever page prints it.
+
+### 61 — "000s omitted" as a unit
+
+SBI prints its accounts "(000s omitted)" (SBIN FY26 p210): figures in thousands. `states.scale_of`
+reads no unit from it, nor `chunk`'s scale words, so its figures go unscaled (Vedant, 2026-12-21).
 
 ### 44 — Figures checked across years
 

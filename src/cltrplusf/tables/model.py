@@ -64,6 +64,15 @@ class Row:
         return not self.values
 
 
+@dataclass(frozen=True)
+class Departure:
+    """A column line we deliberately do not draw where Docling does: the decision's name (a key of
+    `columns.DOCLING_DEPARTURES`) and the line's x."""
+
+    name: str
+    at: float
+
+
 @dataclass
 class Table:
     """A table read from its printed words: every printed line in it, how many of them are header,
@@ -76,8 +85,8 @@ class Table:
     each column's left and right, the label column first (`columns.detect`); `rules` the lines
     drawn across its box (`rules.within`); `fills` the areas shaded across it
     (`rules.fills_within`); `inherited` how many of its first lines are the header of the table
-    above, which it prints none of; `unit` the unit its figures are stated in, and `title` its
-    title, "" when none is."""
+    above, which it prints none of; `unit` the unit its figures are stated in; `title` its
+    title, "" when none is; and `departures` the column lines it leaves out by decision."""
 
     page: int
     box: Box
@@ -94,6 +103,7 @@ class Table:
     inherited: int = 0
     unit: str = ""
     title: str = ""
+    departures: tuple[Departure, ...] = ()
 
     @property
     def header(self) -> list[list[Piece]]:
@@ -120,10 +130,21 @@ class GridCell:
 
 
 @dataclass(frozen=True)
+class Note:
+    """A footnote printed with a table: the mark its cells carry raised or inline, and its text."""
+
+    mark: str
+    text: str
+
+
+@dataclass(frozen=True)
 class Grid:
-    """A table as printed: its cells, how many leading rows are its header, and the unit its
-    figures are stated in ("" when none is)."""
+    """A table as printed: its cells (a raised mark as `<sup>…</sup>`), how many leading rows are
+    its header, the unit its figures are stated in, its title ("" when none is printed) and the
+    notes its marks point to."""
 
     cells: tuple[GridCell, ...]
     header: int
     unit: str = ""
+    title: str = ""
+    notes: tuple[Note, ...] = ()

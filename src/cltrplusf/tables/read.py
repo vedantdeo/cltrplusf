@@ -16,10 +16,10 @@ from docling_core.types.doc.items.table.table import TableItem
 from cltrplusf import geometry, preparse, printed, rendering
 from cltrplusf.chunk import Document
 from cltrplusf.chunk import Table as DocumentTable
-from cltrplusf.config import TABLE_TEXT_SHARE
+from cltrplusf.config import TABLE_TEXT_SHARE, TABLE_TITLE_REACH, TABLE_TITLE_SIDE
 from cltrplusf.pages import Glyph, read_fills, read_glyphs, read_rules, read_words
 from cltrplusf.tables import render
-from cltrplusf.tables.columns import detect, label_edge, place
+from cltrplusf.tables.columns import detect, detect_departing, label_edge, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
 from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
@@ -29,6 +29,7 @@ from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, within
 from cltrplusf.tables.states import (
     Context,
+    Given,
     header_extent,
     inherits,
     title_above,
@@ -63,6 +64,7 @@ def read_table(
     rules: Sequence[Rule] = (),
     fills: Sequence[Box] = (),
     context: Context | None = None,
+    given: Given | None = None,
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header
     lines apart. A table of figures has its body as rows nested into sections, a block at a time
@@ -72,7 +74,8 @@ def read_table(
     (`prior.fold`); `rules` and `fills` the page's drawn lines and shaded areas, kept as those
     across the box. `context`, what the table above left (`next_context`): a table printing no
     header of its own reads under its header (`states.inherits`), and the lines between the two
-    may state its unit. None when no word lies in the box."""
+    may state its unit. `given`, a title and unit printed elsewhere, fill in only what the reading
+    finds none of. None when no word lies in the box."""
     kept = within(rules, box)
     shaded = fills_within(fills, box)
     found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept, shaded, context)
@@ -84,8 +87,13 @@ def read_table(
             unit_of(found.header)
             or unit_of(above)
             or (context.unit if context is not None and found.inherited else "")
+            or (given.unit if given is not None else "")
         )
-        found.title = title_above(above) or found.title  # never taken from the table's lines
+        found.title = (
+            title_above(above or _over(box, words, glyphs, context, page))
+            or found.title
+            or (given.title if given is not None else "")
+        )  # never taken from the table's lines
     return found
 
 
@@ -100,6 +108,7 @@ class TableArgs(NamedTuple):
     prior_in_brackets: bool = False
     rules: Sequence[Rule] = ()
     fills: Sequence[Box] = ()
+    given: Given | None = None
 
 
 def read_chain(tables: Sequence[TableArgs]) -> list[Table | None]:
@@ -108,7 +117,7 @@ def read_chain(tables: Sequence[TableArgs]) -> list[Table | None]:
     out: list[Table | None] = []
     context: Context | None = None
     for args in tables:
-        found = read_table(*args, context=context)
+        found = read_table(*args[:-1], context=context, given=args.given)
         out.append(found)
         context = next_context(found, context, args.page, args.box)
     return out
@@ -143,6 +152,22 @@ def _above(
     return lines_in((-1e9, context.bottom, 1e9, box[1] - 1), words, glyphs)
 
 
+def _over(
+    box: Box,
+    words: Sequence[geometry.Word],
+    glyphs: Sequence[Glyph],
+    context: Context | None,
+    page: int,
+) -> list[list[Piece]]:
+    """The lines printed just above a table with no table above it on its page, where its title
+    prints; none under a table on the same page (`_above` reads those)."""
+    if context is not None and context.page == page:
+        return []
+    x0, top, x1, _ = box
+    near = (x0 - TABLE_TITLE_SIDE, top - TABLE_TITLE_REACH, x1 + TABLE_TITLE_SIDE, top - 1)
+    return lines_in(near, words, glyphs)
+
+
 def _read_table(
     page: int,
     box: Box,
@@ -172,20 +197,24 @@ def _read_table(
     gaps = ruled_gaps(lines, rules)
     at = docling_rows(lines, cells)
     m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
-    flat = detect(lines, m, box, edge, flat=True, rules=rules)
+    flat, flat_departed = detect_departing(lines, m, box, edge, flat=True, rules=rules)
     flat_at = place(lines, flat)
     if n is None:
-        return _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table.departures = flat_departed
+        return table
     labelled = place(lines, detect(lines, m, box, edge, rules=rules))  # label column to `edge`
     below = [r for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:]) if 0 in r.cells]
     if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:])):
         below = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
-    spans = detect(lines, n, box, edge, skip, rules=rules)
+    spans, departed = detect_departing(lines, n, box, edge, skip, rules=rules)
     table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules)
+    table.departures = departed
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table.departures = flat_departed
     table.inherited = len(carried)
     if named is not None:
         table.title = named[0]

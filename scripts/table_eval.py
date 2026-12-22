@@ -20,7 +20,7 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -32,13 +32,14 @@ from cltrplusf import corpus, filed, parse, preparse, rendering, twins
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
-from cltrplusf.tables.columns import docling_disagrees
+from cltrplusf.tables.columns import DOCLING_DEPARTURES, docling_departed, docling_disagrees
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
 from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint, sources
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
+from cltrplusf.tables.states import Given
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
@@ -128,16 +129,31 @@ def inputs_on(
         )
 
 
-def read(i: Inputs) -> Table | None:
-    return read_table(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+def read(i: Inputs, given: Given | None = None) -> Table | None:
+    return read_table(
+        i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills, given=given
+    )
 
 
-def read_chain(inputs: Sequence[Inputs]) -> list[Table | None]:
+def read_chain(
+    inputs: Sequence[Inputs], given: Mapping[Key, Given] | None = None
+) -> list[Table | None]:
     """Tables read in one go, top to bottom, a lower one carrying context (its header, its unit)
-    from those above (`tables.read.read_chain`)."""
+    from those above (`tables.read.read_chain`), each with what is `given` for it."""
+    given = given or {}
     return chain_read(
         [
-            TableArgs(i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills)
+            TableArgs(
+                i.key[1],
+                i.box,
+                i.cells,
+                i.words,
+                i.glyphs,
+                i.prior,
+                i.rules,
+                i.fills,
+                given.get(i.key),
+            )
             for i in inputs
         ]
     )
@@ -279,7 +295,8 @@ def score(name: str, page: int, k: int, t: Table, cells: list[Cell]) -> Record:
         "columns": columns,
         "piled": piled,
         "headless": headless,
-        "disagree": int(docling_disagrees(t.columns, cells)),
+        "disagree": int(docling_disagrees(t.columns, cells, t.departures)),
+        "departed": docling_departed(cells, t.departures),
     }
     return record
 
@@ -299,6 +316,8 @@ def report(records: list[Record], unread: int) -> None:
     for what in ("mixed figures", "mixed words"):
         print(f"value cells {what}: {tally[what]}/{tally['values']} ({tally[what] / values:.2%})")
     print(f"tables whose columns Docling counts otherwise: {tally['disagree']}/{len(records)}")
+    known = ", ".join(sorted(DOCLING_DEPARTURES))
+    print(f"Docling column lines left out by decision ({known}): {tally['departed']}")
     for what in ("piled", "headless"):
         print(
             f"value columns {what}: {tally[what]}/{tally['columns']} ({tally[what] / columns:.2%})"

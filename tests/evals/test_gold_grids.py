@@ -4,26 +4,31 @@ inputs kept per set."""
 
 from __future__ import annotations
 
+import io
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
 import pytest
-from gold import Chain, Gold
+from gold import Chain, Gold, Key, Outside, Score
 from gold_grids import (
     Candidate,
     above_lines,
     box_lines,
     choose,
     gold_html,
+    left_alone,
     merged,
     pick,
     printed_lines,
+    report,
 )
 from samples import Inputs
 
-from cltrplusf.tables.model import Grid, GridCell
+from cltrplusf.tables.model import Grid, GridCell, Note
+from cltrplusf.tables.states import Given
+from cltrplusf.testing import printed_pdf
 
 
 def _pool() -> list[Candidate]:
@@ -205,6 +210,43 @@ def test_a_holdout_table_from_a_training_report_is_read_from_its_own_set(
     assert (gold_grids._set_of(kept), gold_grids._set_of(unlisted)) == ("verify", "holdout")
 
 
+def test_a_continued_table_keeps_inputs_for_every_box_and_scores_its_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import gold_grids
+    import table_eval as te
+
+    from cltrplusf.tables.model import Table
+
+    gold = Gold("a.pdf", 1, 2, "tune", Grid((GridCell(0, 0, "x"),), 0), continued=((2, 0),))
+    asked: list[list[tuple[str, int, int]]] = []
+
+    def kept_inputs(sample: str, body: bytes, keys: list[tuple[str, int, int]]) -> list[object]:
+        asked.append(keys)
+        return [type("I", (), {"key": k})() for k in keys]
+
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: [gold])
+    monkeypatch.setattr(gold_grids, "read_chains", lambda: [])
+    monkeypatch.setattr(te, "kept_inputs", kept_inputs)
+    monkeypatch.setattr(te, "read", lambda i: cast(Table, cast(Inputs, i).key))
+    monkeypatch.setattr(
+        gold_grids.render,
+        "grid",
+        lambda t: Grid((GridCell(0, 0, "x" if t == gold.key else "other"),), 0),
+    )
+    found = gold_grids.scored()
+    assert asked == [[("a.pdf", 1, 2), ("a.pdf", 2, 0)]]
+    assert list(found) == [gold.key]
+    assert found[gold.key][1].adjusted == 1.0, found
+
+
+def test_a_later_box_of_a_continued_table_is_not_picked_again() -> None:
+    import gold_grids
+
+    gold = Gold("a.pdf", 1, 2, "tune", Grid((), 0), continued=((2, 0),))
+    assert gold_grids.merged([gold], [("a.pdf", 2, 0)], "tune") == [gold]
+
+
 def test_a_chains_tables_are_read_in_one_go_in_order_and_averaged(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -262,3 +304,110 @@ def test_read_chain_hands_the_reader_each_tables_inputs_in_order(
     assert te.read_chain([top, below]) == ["t", "b"]
     [[a, b]] = given
     assert (a.page, a.box, b.box, b.prior_in_brackets) == (2, top.box, below.box, True), given
+
+
+def test_gold_html_shows_the_title_raised_marks_and_notes() -> None:
+    cells = (GridCell(0, 0, "R&D<sup>(1)</sup>"),)
+    grid = Grid(cells, 0, title="16 P&L", notes=(Note("(1)", "Net < gross"),))
+    shown = gold_html(Gold("a.pdf", 1, 0, "tune", grid))
+    assert shown == (
+        "<p>Title: 16 P&amp;L</p><table><tr><td>R&amp;D<sup>(1)</sup></td></tr></table>"
+        "<p>(1) Net &lt; gross</p>"
+    ), shown
+
+
+def test_report_averages_titles_and_notes_over_the_tables_stating_them(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    found = [Score(1, 1, 1, title=0.5, notes=0.25), Score(1, 1, 1, title=1.0), Score(1, 1, 1)]
+    report({"tune": found})
+    printed = capsys.readouterr().out
+    assert printed.endswith("(3); title 0.750 (2); notes 0.250 (1)\n"), printed
+
+
+@pytest.mark.parametrize(
+    ("read", "alone"),
+    [
+        pytest.param(None, True, id="no table read"),
+        pytest.param(Grid((), 0), True, id="a table with no cells"),
+        pytest.param(Grid((GridCell(0, 0, "Partner"),), 0), False, id="names read as a table"),
+    ],
+)
+def test_left_alone_is_a_box_read_as_no_table(
+    monkeypatch: pytest.MonkeyPatch, read: Grid | None, alone: bool
+) -> None:
+    import gold_grids as gg
+
+    signed = Gold("a.pdf", 9, 1, "tune", Grid((), 0))
+    inputs = Inputs(signed.key, (0, 0, 1, 1), (), (), (), False)
+    monkeypatch.setattr(gg, "read_no_tables", lambda: [signed])
+    monkeypatch.setattr(gg, "_set_of", lambda gold: "verify")
+    monkeypatch.setattr(gg.te, "use", lambda name: None)
+    monkeypatch.setattr(gg.te, "kept_inputs", lambda sample, body, keys: [inputs])
+    monkeypatch.setattr(gg.te, "read", lambda i: read)
+    monkeypatch.setattr(gg.render, "grid", lambda table: table)
+    assert left_alone() == {"tune": [alone]}
+
+
+def test_report_counts_the_boxes_left_alone_apart(capsys: pytest.CaptureFixture[str]) -> None:
+    report({"tune": [Score(1, 1, 1)]}, empty={"tune": [True, False]})
+    printed = capsys.readouterr().out.splitlines()
+    assert "adjusted 1.000  (1)" in printed[0], printed
+    assert printed[1].split() == ["no", "table", "tune", "left", "alone", "1/2"], printed
+
+
+def test_what_prints_outside_the_box_is_scored_apart_from_the_reading(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import gold_grids
+    import table_eval as te
+
+    from cltrplusf.tables.model import Table
+
+    cells = (GridCell(0, 0, "x"),)
+    said = Grid(cells, 0, "(₹ in crore)", "Investments")
+    golds = [
+        Gold("a.pdf", 1, 0, "tune", said, outside=Outside(1, 1)),
+        Gold("a.pdf", 2, 0, "tune", said),  # printed in its box, so never handed over
+        Gold("a.pdf", 3, 0, "tune", said, outside=Outside(3, 3)),  # chained
+    ]
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: golds)
+    monkeypatch.setattr(gold_grids, "read_chains", lambda: [Chain("tune", (golds[2].key,))])
+    monkeypatch.setattr(
+        te, "kept_inputs", lambda s, b, keys: [type("I", (), {"key": k})() for k in keys]
+    )
+
+    def read(i: Inputs, given: Given | None = None) -> Table:
+        return cast(Table, given or Given())
+
+    def read_chain(inputs: list[Inputs], given: dict[Key, Given] | None = None) -> list[Table]:
+        return [read(i, (given or {}).get(i.key)) for i in inputs]
+
+    monkeypatch.setattr(te, "read", read)
+    monkeypatch.setattr(te, "read_chain", read_chain)
+    monkeypatch.setattr(
+        gold_grids.render,
+        "grid",
+        lambda t: Grid(cells, 0, cast(Given, t).unit, cast(Given, t).title),
+    )
+    found = [s for _, s in gold_grids.scored().values()]
+    assert [(s.unit, s.unit_given) for s in found] == [(0.0, 1.0), (0.0, 0.0), (0.0, 1.0)]
+    assert [(s.title, s.title_given) for s in found] == [(0.0, 1.0), (0.0, 0.0), (0.0, 1.0)]
+    gold_grids.report({"tune": found})
+    printed = capsys.readouterr().out
+    assert "unit read 0/3, 2 with outside given" in printed, printed
+    assert "title 0.000 (3), 0.667 with outside given" in printed, printed
+
+
+def test_a_sideways_pages_picture_is_upright(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import gold_grids
+    import table_eval as te
+    from PIL import Image
+
+    turned = [(300.0 + 10 * i, 60.0, "Revenue from operations and other income") for i in range(30)]
+    printed_pdf(tmp_path / "s.pdf", [], turned=turned)
+    monkeypatch.setattr(te, "VERIFY", tmp_path)
+    png = gold_grids._page_png("s.pdf", 1, (0.0, 0.0, 792.0, 606.0), 0.0)
+    assert Image.open(io.BytesIO(png)).size == (792 * gold_grids.SCALE, 612 * gold_grids.SCALE)

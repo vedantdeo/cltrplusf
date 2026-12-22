@@ -18,21 +18,34 @@ import random
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
-import pypdfium2 as pdfium
 import table_eval as te
 
 from cltrplusf.geometry import Box
 from cltrplusf.pages import read_words
+from cltrplusf.preparse import opened
 from cltrplusf.tables import Table, render
 from cltrplusf.tables.model import Grid, GridCell
+from cltrplusf.tables.states import Given
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
 
-from gold import GOLD, Gold, Key, Score, read_chains, read_gold, score, write_gold  # noqa: E402
+from gold import (  # noqa: E402
+    GOLD,
+    Gold,
+    Key,
+    Score,
+    read_chains,
+    read_gold,
+    read_no_tables,
+    score,
+    title_score,
+    unit_score,
+    write_gold,
+)
 from samples import Inputs  # noqa: E402
 
 REVIEW = te.RUNS / "gold-review.html"
@@ -99,7 +112,7 @@ def pick(found: Sequence[Candidate], quota: int, results: int) -> list[te.Key]:
 
 def merged(existing: Sequence[Gold], keys: Iterable[te.Key], split: str) -> list[Gold]:
     """The gold tables with `keys` added unlabelled; a table already there is left as it is."""
-    have = {g.key for g in existing}
+    have = {k for g in existing for k in g.keys}
     new = [Gold(n, p, t, split, Grid((), 0)) for n, p, t in keys if (n, p, t) not in have]
     return [*existing, *new]
 
@@ -137,8 +150,8 @@ def select() -> None:
 
 
 def _page_png(name: str, page: int, box: Box, top: float) -> bytes:
-    """The page from `top` down to the table's foot, its full width."""
-    pdf = pdfium.PdfDocument(te.VERIFY / name)
+    """The page, upright as the reader sees it, from `top` down to the table's foot, full width."""
+    pdf = opened(te.VERIFY / name)
     try:
         image = pdf[page - 1].render(scale=SCALE).to_pil()
         crop = image.crop((0, int(top * SCALE), image.width, int((box[3] + 6) * SCALE)))
@@ -236,7 +249,11 @@ def gold_html(gold: Gold) -> str:
     }
     rows = 1 + max((c.row + c.rows - 1 for c in gold.grid.cells), default=-1)
     cols = 1 + max((c.col + c.cols - 1 for c in gold.grid.cells), default=-1)
-    out = [f"<p>Unit: {html.escape(gold.grid.unit)}</p>" if gold.grid.unit else "", "<table>"]
+    out = [
+        f"<p>Title: {html.escape(gold.grid.title)}</p>" if gold.grid.title else "",
+        f"<p>Unit: {html.escape(gold.grid.unit)}</p>" if gold.grid.unit else "",
+        "<table>",
+    ]
     for r in range(rows):
         out.append("<tr>")
         for c in range(cols):
@@ -247,9 +264,11 @@ def gold_html(gold: Gold) -> str:
             span = f' rowspan="{cell.rows}"' * (cell.rows > 1) + f' colspan="{cell.cols}"' * (
                 cell.cols > 1
             )
-            out.append(f"<{tag}{span}>{html.escape(cell.text)}</{tag}>")
+            text = html.escape(cell.text).replace("&lt;sup&gt;", "<sup>")
+            out.append(f"<{tag}{span}>{text.replace('&lt;/sup&gt;', '</sup>')}</{tag}>")
         out.append("</tr>")
     out.append("</table>")
+    out.extend(f"<p>{html.escape(n.mark)} {html.escape(n.text)}</p>" for n in gold.grid.notes)
     return "".join(out)
 
 
@@ -265,39 +284,70 @@ def review() -> None:
         if not gold.grid.cells:
             continue
         te.use(_set_of(gold))
-        png = _page_png(gold.name, gold.page, *_box(*gold.key))
-        src = "data:image/png;base64," + base64.b64encode(png).decode()
+        pngs = [_page_png(n, p, *_box(n, p, t)) for n, p, t in gold.keys]
+        srcs = ["data:image/png;base64," + base64.b64encode(png).decode() for png in pngs]
+        images = "".join(f"<img src='{src}'>" for src in srcs)
         parts.append(
             f"<h3>{html.escape(gold.name)} p{gold.page} t{gold.table} ({gold.split}, "
             f"{gold.grid.header} header rows)</h3>"
-            f"<section><img src='{src}'>{gold_html(gold)}</section>"
+            f"<section><div>{images}</div>{gold_html(gold)}</section>"
         )
     REVIEW.write_text("".join(parts))
     print(REVIEW)
 
 
+def given_for(gold: Gold) -> Given | None:
+    """The gold title and unit printed outside the table's box; None when neither is."""
+    title = gold.grid.title if gold.outside.title is not None else ""
+    unit = gold.grid.unit if gold.outside.unit is not None else ""
+    return Given(title, unit) if title or unit else None
+
+
+def _tables_read(
+    golds: Sequence[Gold], found: dict[Key, Inputs], given: dict[Key, Given]
+) -> dict[Key, Table | None]:
+    """Every gold table's reading, a chain's in one go, each with what is `given` for it."""
+    tables: dict[Key, Table | None] = {}
+    for chain in read_chains():
+        keys = [k for k in chain.keys if k in found]
+        inputs = [found[k] for k in keys]
+        read = te.read_chain(inputs, given) if given else te.read_chain(inputs)
+        tables.update(zip(keys, read, strict=True))
+    for gold in golds:
+        if gold.key not in tables and gold.key in found:
+            i, extra = found[gold.key], given.get(gold.key)
+            tables[gold.key] = te.read(i, extra) if extra else te.read(i)
+    return tables
+
+
 def scored() -> dict[Key, tuple[str, Score]]:
     """Each labelled table's split and score, read from inputs kept per set (`kept_inputs`): PDFs
     are reread only when the labelled tables or the reading code change. A chain's tables are read
-    in one go (`table_eval.read_chain`), every other table alone."""
+    in one go (`table_eval.read_chain`), every other table alone; one continued over pages is
+    scored on what its first box reads, until the reader joins them. Each is read again with its
+    title and unit printed outside its box handed over (`given_for`), scored apart."""
     golds = [g for g in read_gold() if g.grid.cells]
     found: dict[Key, Inputs] = {}
     for name in sorted({_set_of(g) for g in golds}):
         te.use(name)
-        keys = sorted(g.key for g in golds if _set_of(g) == name)
+        keys = sorted(k for g in golds if _set_of(g) == name for k in g.keys)
         body = json.dumps(keys).encode()
         found.update((i.key, i) for i in te.kept_inputs(f"gold-{name}", body, keys))
-    tables: dict[Key, Table | None] = {}
-    for chain in read_chains():
-        keys = [k for k in chain.keys if k in found]
-        tables.update(zip(keys, te.read_chain([found[k] for k in keys]), strict=True))
-    for gold in golds:
-        if gold.key not in tables and gold.key in found:
-            tables[gold.key] = te.read(found[gold.key])
+    given = {g.key: extra for g in golds if (extra := given_for(g))}
+    tables = _tables_read(golds, found, {})
+    handed = _tables_read(golds, found, given) if given else tables
     out: dict[Key, tuple[str, Score]] = {}
     for gold in golds:
         table = tables.get(gold.key)
         found_score = score(gold.grid, render.grid(table)) if table else Score(0.0, 0.0, 0.0)
+        more = handed.get(gold.key)
+        if more:
+            grid = render.grid(more)
+            found_score = replace(
+                found_score,
+                unit_given=unit_score(gold.grid.unit, grid.unit),
+                title_given=title_score(gold.grid.title, grid.title),
+            )
         out[gold.key] = (gold.split, found_score)
     return out
 
@@ -321,8 +371,24 @@ def chain_scores(found: dict[Key, tuple[str, Score]]) -> dict[str, list[tuple[fl
     return out
 
 
+def left_alone() -> dict[str, list[bool]]:
+    """Whether the reader read no table from each box holding none (`read_no_tables`), by split."""
+    golds = read_no_tables()
+    out: dict[str, list[bool]] = defaultdict(list)
+    for name in sorted({_set_of(g) for g in golds}):
+        te.use(name)
+        split = {g.key: g.split for g in golds if _set_of(g) == name}
+        keys = sorted(split)
+        for i in te.kept_inputs(f"no-tables-{name}", json.dumps(keys).encode(), keys):
+            table = te.read(i)
+            out[split[i.key]].append(table is None or not render.grid(table).cells)
+    return out
+
+
 def report(
-    found: dict[str, list[Score]], chains: dict[str, list[tuple[float, int]]] | None = None
+    found: dict[str, list[Score]],
+    chains: dict[str, list[tuple[float, int]]] | None = None,
+    empty: dict[str, list[bool]] | None = None,
 ) -> None:
     for split in ("tune", "holdout"):
         got = found.get(split, [])
@@ -334,12 +400,22 @@ def report(
         adj = sum(s.adjusted for s in got) / n
         units = [s.unit for s in got if s.unit is not None]
         read = f"; unit read {sum(units):.0f}/{len(units)}" if units else ""
+        handed = [s.unit_given for s in got if s.unit_given is not None]
+        read += f", {sum(handed):.0f} with outside given" if handed else ""
+        for name in ("title", "notes"):
+            some = [v for s in got if (v := getattr(s, name)) is not None]
+            read += f"; {name} {sum(some) / len(some):.3f} ({len(some)})" if some else ""
+            if name == "title" and (more := [v for s in got if (v := s.title_given) is not None]):
+                read += f", {sum(more) / len(more):.3f} with outside given"
         print(f"grits {split:12} top {top:.3f}  con {con:.3f}  adjusted {adj:.3f}  ({n}){read}")
         linked = (chains or {}).get(split, [])
         if linked:
             mean = sum(a for a, _ in linked) / len(linked)
             held = sum(k for _, k in linked)
             print(f"chains {split:11} adjusted {mean:.3f}  ({len(linked)} chains, {held} tables)")
+        alone = (empty or {}).get(split, [])
+        if alone:
+            print(f"no table {split:9} left alone {sum(alone)}/{len(alone)}")
 
 
 def main() -> None:
@@ -357,7 +433,7 @@ def main() -> None:
         review()
     if args.score:
         found = scored()
-        report(scores(found), chain_scores(found))
+        report(scores(found), chain_scores(found), left_alone())
 
 
 if __name__ == "__main__":

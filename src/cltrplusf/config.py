@@ -127,6 +127,8 @@ FILED_READER = "line_rows"  # how a filed PDF's tables are re-rowed: "line_rows"
 # Reading a table from its printed words (`tables`): the gaps that decide lines, columns, wraps and
 # nesting, in line heights or points.
 TABLE_LINE_GAP = 0.5  # a word this many line heights below a line's middle starts the next line
+TABLE_RAISED_SIZE = 0.8  # of its line's type size: a character printed smaller may be raised
+TABLE_RAISED_LIFT = 0.15  # of its line's type size: a small character this far up is raised
 TABLE_BAND_GAP = 4.0  # figures whose right edges sit this close in points print in one column
 TABLE_BAND_MIN_LINES = 2  # a figure column prints on at least this many lines
 TABLE_RULE_THICK = 2.5  # points: a drawn shape thinner than this is a rule, thicker an area
@@ -143,6 +145,8 @@ TABLE_EXIT_LINE = 2.0  # header to body: a drawn line, in a table printing in on
 TABLE_STATE_STEPS = 200  # edges the search tries per table before giving up
 TABLE_INHERIT_ALIGN = 3.0  # points: a table's value columns line up under another's
 TABLE_TITLE_WORDS = 12  # a line of more words above a table is prose, not its title
+TABLE_TITLE_REACH = 40.0  # points above a page's first table its title prints within
+TABLE_TITLE_SIDE = 40.0  # points either side of a table's box its title may start or end
 EVAL_WORKERS = 6  # processes a full table eval reads its PDFs in
 TABLE_ROW_RULE_SHARE = 0.8  # of ruled groups printing values, printing one value line: row-ruled
 TABLE_ROW_RULE_REACH = (
@@ -166,6 +170,7 @@ TABLE_INDENT_STEP = 6.0  # points of indent that put one row under another
 TABLE_SAME_INDENT = 1.5  # points within which two lines start at one indent
 TABLE_RANK_GRID = 3.0  # indents are compared on a grid this many points wide
 TABLE_TEXT_SHARE = 0.5  # a table printing a value on fewer of its labelled rows is read as text
+TABLE_SERIAL_MIN_LINES = 2  # body lines printing a serial number make a serial column
 
 # Section search (`sections`): how many chunks the keyed search hands on, and how many of the rows
 # they print come back once the reranker has read each.

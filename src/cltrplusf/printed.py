@@ -16,12 +16,26 @@ MAIN_LINE = re.compile(r"\s*(?:[IVX]{1,5}|[A-H])[.)]?\s")  # IX, XI, D., II. ope
 ENUMERATOR = re.compile(r"\(?(?:[a-z]|[ivx]+|\d{1,2})[.)](?=\s|$)")  # a), (ii), 9. open an item
 FIGURE = re.compile(r"(?!\d+\.$)[(\[{]?[-+]?[\d,.]*\d[\d,.]*%?[)\]}]?%?")  # (12) {99) 9.8%; no `1.`
 NIL = r"\.\.|[-–—]"  # what prints a nil figure
+RAISED = re.compile(r"<sup>.*?</sup>")  # a mark printed raised, as the tables reader keeps it
+FORMAT_TAGS = ("sup",)  # tags the reader writes into a cell for formatting, sorted: never words
+_TAG = re.compile(rf"</?(?:{'|'.join(FORMAT_TAGS)})>")
+
+
+def bare(text: str) -> str:
+    """Text less the marks printed raised in it."""
+    return RAISED.sub("", text)
+
+
+def untagged(text: str) -> str:
+    """Text less the tags the reader writes for formatting (`FORMAT_TAGS`), what they hold kept."""
+    return _TAG.sub("", text)
 
 
 def number(text: str) -> tuple[float, int, bool] | None:
     """A cell as a printed number: its value, decimal places and whether it is a percentage; None
-    for text, a date, or two numbers in one cell. Dashes and `..` print a zero."""
-    t = text.strip().replace("−", "-")
+    for text, a date, or two numbers in one cell. Dashes and `..` print a zero; a raised mark is
+    not part of the figure."""
+    t = bare(text).strip().replace("−", "-")
     if t.lower() in ZERO:
         return 0.0, 0, False
     if NUMERIC_DATE.search(t) or WORDED_DATE.search(t.lower()):
@@ -59,13 +73,14 @@ def figure_row(row: Sequence[str]) -> bool:
 
 
 def is_figure(text: str) -> bool:
-    """A word printing one figure, as `1,234.5`, `(12)`, OCR's `[555)` or `(9.8%)`."""
-    return bool(FIGURE.fullmatch(text.strip()))
+    """A word printing one figure, as `1,234.5`, `(12)`, OCR's `[555)` or `(9.8%)`, a raised mark
+    aside."""
+    return bool(FIGURE.fullmatch(bare(text).strip()))
 
 
 def figures_only(text: str) -> bool:
     """A cell printing figures, or a dash for none, only."""
-    found = text.split()
+    found = bare(text).split()
     return bool(found) and all(is_figure(t) or number(t) is not None for t in found)
 
 

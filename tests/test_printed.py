@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 
-from cltrplusf import printed
+from cltrplusf import printed, tables
 from cltrplusf.geometry import Box
-from cltrplusf.printed import ENUMERATOR, figure_row, figures_only, is_figure, number
+from cltrplusf.printed import (
+    ENUMERATOR,
+    FORMAT_TAGS,
+    figure_row,
+    figures_only,
+    is_figure,
+    number,
+    untagged,
+)
 
 
 @pytest.mark.parametrize(
@@ -37,6 +48,8 @@ from cltrplusf.printed import ENUMERATOR, figure_row, figures_only, is_figure, n
         pytest.param("June 30, 2024", None, id="a worded date"),
         pytest.param("Interest earned", None, id="text"),
         pytest.param("", None, id="an empty cell"),
+        pytest.param("2,07,374<sup>(1)(2)</sup>", (207374.0, 0, False), id="a raised mark aside"),
+        pytest.param("<sup>5</sup>", None, id="a raised mark alone is no figure"),
     ],
 )
 def test_number(printed: str, read: tuple[float, int, bool] | None) -> None:
@@ -72,6 +85,7 @@ def test_figure_row(row: tuple[str, ...], figures: bool) -> None:
         ("Revenue", False),
         ("-", False),
         ("12 34", False),
+        pytest.param("(12)<sup>*</sup>", True, id="a figure with a raised mark"),
     ],
 )
 def test_is_figure(word: str, figure: bool) -> None:
@@ -96,7 +110,14 @@ def test_enumerator(label: str, opens: bool) -> None:
 
 @pytest.mark.parametrize(
     ("cell", "only"),
-    [("12 (34)", True), ("-", True), ("12 Revenue", False), ("", False)],
+    [
+        ("12 (34)", True),
+        ("-", True),
+        ("12 Revenue", False),
+        ("", False),
+        ("2,07,374<sup>(1)(2)</sup>", True),
+        pytest.param("12 <sup>(1)</sup>", True, id="a raised mark printed apart"),
+    ],
 )
 def test_figures_only(cell: str, only: bool) -> None:
     assert figures_only(cell) is only
@@ -122,3 +143,20 @@ def _p(text: str, left: float, right: float) -> tuple[str, Box]:
 )
 def test_split_figures(piece: tuple[str, Box], split: list[tuple[str, Box]]) -> None:
     assert printed.split_figures([piece]) == split
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("4,489.05<sup>*</sup>", "4,489.05*", id="a tag goes, what it holds stays"),
+        pytest.param("a < b, supply > 5", "a < b, supply > 5", id="printed signs are no tags"),
+        pytest.param("<other>5", "<other>5", id="a tag not listed is printed text"),
+    ],
+)
+def test_untagged(text: str, expected: str) -> None:
+    assert untagged(text) == expected
+
+
+def test_format_tags_lists_every_tag_the_tables_reader_writes() -> None:
+    source = "".join(p.read_text() for p in Path(tables.__file__).parent.glob("*.py"))
+    assert tuple(sorted(set(re.findall(r"</?([a-z]+)>", source)))) == FORMAT_TAGS
