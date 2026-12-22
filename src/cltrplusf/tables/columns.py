@@ -14,10 +14,11 @@ from cltrplusf.config import (
     TABLE_HEADER_RANGE_MIN_CHARS,
     TABLE_LABEL_GUTTER_MIN,
     TABLE_RULE_JOIN,
+    TABLE_SERIAL_MIN_LINES,
     TABLE_SPAN_VETO_SHARE,
 )
 from cltrplusf.tables.bands import bands, docling_columns, figure
-from cltrplusf.tables.header import char_width, gutter_floor, section_row, value, walls
+from cltrplusf.tables.header import NUMBERING, char_width, gutter_floor, section_row, value, walls
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Rule
 from cltrplusf.tables.phrases import spans
 from cltrplusf.tables.states import unit_line
@@ -380,8 +381,9 @@ def detect(
     """The table's columns, left to right, the label column first. The lines the page draws
     (`drawn_cuts`) part the table; in each part, candidate gutters the header accepts are made lines
     (`_formalised`). The label column ends at the first cut where the page draws column lines, else
-    at `_label_end`, or for a `flat` table of text at the first cut. Body lines are those from
-    `header` on, less `skip` (header lines printed mid-table)."""
+    at `_label_end`, or for a `flat` table of text at the first cut. A serial-number column
+    (`_serial_gap`) is its own column under a heading of its own (`_headed`), else the labels'.
+    Body lines are those from `header` on, less `skip` (header lines printed mid-table)."""
     skipped = set(skip)
     body = [line for i, line in enumerate(lines) if i >= header and i not in skipped]
     left = min([box[0], *(p.box[0] for line in lines for p in line)])
@@ -398,14 +400,69 @@ def detect(
         for x in _formalised((a, b), body, head, rules, join)
     ]
     cuts = sorted({*drawn, *made})
+    gap = _serial_gap((left, edges[1]), body, rules, join, drawn)
+    serial: float | None = None
+    if gap is not None:
+        g0, g1 = gap
+        drawn = [x for x in drawn if not g0 <= x <= g1]
+        made = [x for x in made if not g0 <= x <= g1]
+        cuts = [x for x in cuts if not g0 <= x <= g1]
+        x = _cut(gap, (left, edges[1]), head, rules, 0.0)
+        x = (g0 + g1) / 2 if x is None else x
+        serial = x if _headed(x, left, head) else None
     if flat:
         end = cuts[0] if cuts else right
     elif drawn:
         end = left  # every cut kept: the first part is the label column
     else:
         end = _label_end(made, label_right)
-    bounds = [left, end, *(x for x in cuts if x > end), right]
+    if gap is not None and end <= gap[1]:
+        end = min((x for x in cuts if x > gap[1]), default=right)  # the labels run past the serials
+    starts = [left] if serial is None else [left, serial]
+    bounds = [*starts, end, *(x for x in cuts if x > end), right]
     return [(a, b) for a, b in zip(bounds, bounds[1:], strict=False) if b > a]
+
+
+def _serial_gap(
+    part: Extent,
+    body: Sequence[Sequence[Piece]],
+    rules: Sequence[Rule],
+    join: float,
+    drawn: Sequence[float] = (),
+) -> Extent | None:
+    """The gutter right of a serial-number column: the first part's first candidate gutter, else
+    the first drawn line, left of which body lines print only numbering marks, on
+    `TABLE_SERIAL_MIN_LINES` lines or more, and some line words right of it. None when the table
+    prints no such column."""
+    found = _candidates(part, body, rules, join) or [(x, x) for x in drawn[:1]]
+    if not found:
+        return None
+    g0, g1 = found[0]
+    lefts = [[p for p in line if p.box[2] <= g0] for line in body]
+    marked = [line for line, ps in zip(body, lefts, strict=True) if ps]
+    if len(marked) < TABLE_SERIAL_MIN_LINES or not all(
+        len(ps) == 1 and NUMBERING.match(ps[0].text) for ps in lefts if ps
+    ):
+        return None
+    firsts = [min((p for p in line if p.box[0] >= g1), key=_x0, default=None) for line in marked]
+    worded = any(p is not None and any(c.isalpha() for c in p.text) for p in firsts)
+    return (g0, g1) if worded else None
+
+
+def _headed(x: float, left: float, head: Sequence[Sequence[Piece]]) -> bool:
+    """Whether the header prints a heading of its own over a serial column cut at x: a piece
+    wholly left of x, not itself a numbering mark, a unit line not counted."""
+    return any(
+        not unit_line(line)
+        and any(
+            left - 0.5 <= p.box[0] and p.box[2] <= x and not NUMBERING.match(p.text) for p in line
+        )
+        for line in head
+    )
+
+
+def _x0(piece: Piece) -> float:
+    return piece.box[0]
 
 
 def _column(piece: Piece, columns: Sequence[Extent]) -> int:

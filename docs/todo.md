@@ -84,9 +84,12 @@ units, lists and dates are about 60% of mixed cells).
 `columns._label_end`; the drawn path took the first part. Mixed words, 2,928 cells in 722 verify
 tables, are mostly labels run into value cells.
 
-- Decided (Vedant, 2026-12-02): everything left of the label end is one column, numbering marks
-  ("(a)", "6.", Sr. No.) included, whatever the page draws; the gold comparison merges gold's
-  columns left of its label column the same way.
+- Decided (Vedant, 2026-12-22, replacing 2026-12-02's "numbering always joins the labels"): a
+  serial-number column under a heading of its own (Sr. No.) is its own column; one with none, or
+  under a heading shared with the labels, joins them, whatever the page draws. Done in
+  `columns.detect` (`_serial_gap`, `_headed`) and the gold (16 tables merged). Gold adjusted, new
+  gold: tune 0.794 → 0.814, holdout 0.809 → 0.807 (SBIN FY26 p387, p235 and Axis FY26 p453 down,
+  not traced: holdout).
 - Proposed and parked: the last boundary left of the first figure column, cuts left of it kept.
   Open: a first value column of words ("Country of incorporation"), and `read._read_table` taking
   column 0 as the labels. Meanwhile (2026-12-02) a table with drawn column lines ends its labels at
@@ -94,7 +97,8 @@ tables, are mostly labels run into value cells.
 - Found since: the climb refuses the label/value gutter when the label column has no heading, so
   the edge falls back to `label_right` (Tata Motors FY26 p412 cuts through "Gross amount", 0.91 →
   0.897 gold); `_label_end` swallows made cuts when `label_right` runs long (Bajaj FY24 p299,
-  labels end at 232, estimate 358: 0.69 → 0.518).
+  labels end at 232, estimate 358: 0.69 → 0.518; its serials now split, 0.845, the column at 251
+  still swallowed).
 - **Figures stuck in a label** (25): a number inside the label column's words, lost to the values.
 
 ### 27 — Scans: OCR routing per page

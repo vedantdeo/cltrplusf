@@ -41,7 +41,9 @@ RULE = (
     "labelled Total; a unit printed in a section row its section's, the table's only when it "
     "covers every figure; a title printed in the header's corner cell the title only, that cell "
     "empty; the pages a title or unit printed outside the box prints on, its `outside`; a table "
-    "printed inside a cell a table of its own, naming that cell, its words not the cell's"
+    "printed inside a cell a table of its own, naming that cell, its words not the cell's; a "
+    "column of serial numbers headed by its own heading (Sr. No.) its own column, one with none "
+    "or under a heading it shares with the labels joined to its labels, number and label one cell"
 )
 
 Key = tuple[str, int, int]

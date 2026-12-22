@@ -70,7 +70,7 @@ def _count(columns: list[Extent]) -> int:
         ),
         pytest.param(
             [
-                [_p("S.No.", 50, 60), _p("Particulars", 70, 120), _p("2025", 230, 250)],
+                [_p("Particulars", 70, 120), _p("2025", 230, 250)],
                 *[
                     [_p(f"{k}.", 50, 58), _p("Item", 70, 110), _p("1,234", 225, 250)]
                     for k in range(10)
@@ -133,6 +133,135 @@ def test_detect(lines: list[list[Piece]], label_right: float, flat: bool, expect
     assert _count(found) == expected, found
     assert all(a < b for a, b in found), found
     assert all(x[1] == y[0] for x, y in zip(found, found[1:], strict=False)), "columns touch"
+
+
+def _serials(
+    head: list[Piece], numbers: int = 10, mark: str = "{k}.", right: str = "Item"
+) -> list[list[Piece]]:
+    """A header line, then body lines: a serial number at 50-58 on the first `numbers` of ten, a
+    label at 70-110 (`right`), a figure ending at 250."""
+    body = [
+        [
+            *([_p(mark.format(k=k + 1), 50, 58)] if k < numbers else []),
+            _p(right, 70, 110),
+            _p("1,234", 225, 250),
+        ]
+        for k in range(10)
+    ]
+    return [head, *body]
+
+
+_FIGURE = _p("2025", 230, 250)
+_DOWN = [Rule(False, 64, 0, 200)]  # a line drawn between the serials and the labels
+
+
+@pytest.mark.parametrize(
+    ("lines", "rules", "flat", "rights"),
+    [
+        pytest.param(
+            _serials([_p("S.No.", 50, 60), _p("Particulars", 70, 120), _FIGURE]),
+            [],
+            False,
+            [65.0, 172.5],
+            id="a serial column under its own heading is its own column",
+        ),
+        pytest.param(
+            _serials([_p("Particulars", 70, 120), _FIGURE]),
+            [],
+            False,
+            [172.5],
+            id="a serial column with no heading joins the labels",
+        ),
+        pytest.param(
+            _serials([_p("Particulars of the items", 50, 120), _FIGURE]),
+            [],
+            False,
+            [172.5],
+            id="a heading shared by the serials and the labels joins them",
+        ),
+        pytest.param(
+            _serials([_p("(₹ in crore)", 50, 62)]),
+            [],
+            False,
+            [224.0],
+            id="a unit printed over the serials is no heading of theirs",
+        ),
+        pytest.param(
+            [[_p("1.", 50, 58), _p("Particulars", 70, 120), _FIGURE], *_serials([])[1:]],
+            [],
+            False,
+            [172.5],
+            id="a serial number read into the header is no heading",
+        ),
+        pytest.param(
+            _serials([_p("Sr", 50, 55), _p("No.", 56, 66), _p("Name", 69, 90), _FIGURE]),
+            [],
+            False,
+            [67.5, 167.5],
+            id="a heading printed close to the labels' still parts them",
+        ),
+        pytest.param(
+            _serials([_p("Particulars", 70, 120), _FIGURE]),
+            _DOWN,
+            False,
+            [172.5],
+            id="a drawn line does not keep a serial column with no heading",
+        ),
+        pytest.param(
+            _serials([_p("S.No.", 50, 60), _p("Particulars", 70, 120), _FIGURE]),
+            _DOWN,
+            False,
+            [64.0, 172.5],
+            id="a drawn line under a serial heading is the column's edge",
+        ),
+        pytest.param(
+            _serials([_p("Particulars", 70, 120), _FIGURE]),
+            [],
+            True,
+            [172.5],
+            id="a text table joins a serial column with no heading too",
+        ),
+        pytest.param(
+            _serials([_p("S.No.", 50, 60), _p("Particulars", 70, 120), _FIGURE]),
+            [],
+            True,
+            [65.0, 172.5],
+            id="a text table keeps a serial column under its own heading",
+        ),
+        pytest.param(
+            _serials([_p("Particulars", 70, 120), _FIGURE], mark="A{k}"),
+            _DOWN,
+            False,
+            [64.0, 172.5],
+            id="a first column of codes is no serial column",
+        ),
+        pytest.param(
+            _serials([_p("Particulars", 70, 120), _FIGURE], numbers=1),
+            _DOWN,
+            False,
+            [64.0, 172.5],
+            id="one numbered line makes no serial column",
+        ),
+        pytest.param(
+            _serials([_p("Particulars", 70, 120), _FIGURE], right="2,345"),
+            _DOWN,
+            False,
+            [64.0, 172.5],
+            id="numbers beside figures, not labels, are no serial column",
+        ),
+    ],
+)
+def test_serial_columns(
+    lines: list[list[Piece]], rules: list[Rule], flat: bool, rights: list[float]
+) -> None:
+    found = detect(lines, 1, _BOX, 224.0, rules=rules, flat=flat)
+    assert [round(b, 1) for _, b in found[:-1]] == rights, found
+
+
+def test_a_label_edge_found_at_the_serials_moves_past_them() -> None:
+    lines = _serials([_p("Particulars", 70, 120), _FIGURE])
+    found = detect(lines, 1, _BOX, 60.0)
+    assert [round(b, 1) for _, b in found[:-1]] == [172.5], found
 
 
 def test_header_lines_mid_table_are_left_out_of_the_gutters() -> None:
