@@ -145,7 +145,7 @@ def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
 
     from cltrplusf.tables.model import Cell, Rule
 
-    later = Inputs(("b.pdf", 2, 0), (1.0, 2.0, 3.0, 4.0), (), (), (), False)
+    later = Inputs(("b.pdf", 2, 0), (1.0, 2.0, 3.0, 4.0), (), (), (), False, read_on=3)
     first = Inputs(
         ("a.pdf", 1, 1),
         (10.0, 20.0, 300.0, 400.0),
@@ -159,3 +159,4 @@ def test_a_samples_inputs_read_back_as_written(tmp_path: Path) -> None:
     path = tmp_path / "inputs.json.gz"
     write_inputs(path, [later, first])
     assert read_inputs(path) == [first, later]
+    assert (first.copy_page, later.copy_page) == (1, 3), "the key's page, or the copy's"

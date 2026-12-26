@@ -219,7 +219,8 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
     """The table's header rows, less its unit line (`_unit_line`), and its body rows with each
     block's header lines where they print; a body row holds its label in column 0 and each cell in
     its own column. Columns past the printed ones hold previous years folded from brackets
-    (`prior.fold`), headed a year back."""
+    (`prior.fold`), headed a year back. The body rows of the boxes it continues into follow its
+    own, their header printed once."""
     columns = place(table.lines, table.columns)
     width = 1 + max((c for line in columns for c in line), default=0)
     total = max([width] + [1 + max(r.cells, default=0) for r in table.rows])
@@ -258,7 +259,22 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
             printed = tuple(row.cells.get(j, "") for j in range(total))
         placed_rows.append((min(row.lines, default=table.header_lines), printed))
     body = tuple(printed for _, printed in sorted(placed_rows, key=lambda pair: pair[0]))
-    return head, body
+    said = Counter(w for r in head for w in _words(r))
+    for part in table.parts:
+        more = grid_rows(part)[1]
+        while more and _words(more[0]) and Counter(_words(more[0])) <= said:
+            more = more[1:]  # the header printed again, read as its first rows
+        body += more
+    wide = max((len(r) for r in (*head, *body)), default=0)
+    return tuple(_padded(r, wide) for r in head), tuple(_padded(r, wide) for r in body)
+
+
+def _words(row: tuple[str, ...]) -> list[str]:
+    return " ".join(row).casefold().split()
+
+
+def _padded(row: tuple[str, ...], width: int) -> tuple[str, ...]:
+    return row + ("",) * (width - len(row))
 
 
 def _unfolded(table: Table, head: Rows, body: Rows) -> list[list[str]]:

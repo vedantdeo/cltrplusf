@@ -7,6 +7,7 @@ import re
 import statistics
 from collections.abc import Iterable, Sequence
 
+from cltrplusf.chunk import scale_of
 from cltrplusf.config import (
     TABLE_BAND_GAP,
     TABLE_BAND_MIN_LINES,
@@ -296,3 +297,11 @@ def block_heads(body: Sequence[Sequence[Piece]], label_right: float) -> list[tup
         out.append((start, end))
         i = end
     return out
+
+
+def unit_line(line: Sequence[Piece]) -> bool:
+    """A line stating only the figures' unit: "(₹ in Crores)", "₹ in Million", once or more."""
+    text = rest = " ".join(p.text for p in line)
+    while (found := scale_of(rest)) is not None:
+        rest = rest.replace(found, "", 1)
+    return rest != text and not any(c.isalnum() for c in rest)

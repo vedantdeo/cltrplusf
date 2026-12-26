@@ -30,12 +30,19 @@ from docling_core.types.doc.document import DoclingDocument
 
 from cltrplusf import corpus, filed, parse, preparse, rendering, twins
 from cltrplusf.config import EVAL_WORKERS
-from cltrplusf.geometry import box_of
+from cltrplusf.geometry import Box, box_of
 from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
 from cltrplusf.tables.columns import DOCLING_DEPARTURES, docling_departed, docling_disagrees
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
-from cltrplusf.tables.read import TableArgs, cells_of, reading_fingerprint, sources
+from cltrplusf.tables.read import (
+    TableArgs,
+    cells_of,
+    furniture_boxes,
+    reading_fingerprint,
+    running_lines,
+    sources,
+)
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line, wrap
@@ -95,7 +102,7 @@ def inputs_on(
     name: str, pages: set[int] | None = None, parsed: DoclingDocument | None = None
 ) -> Iterator[Inputs]:
     """What each Docling table of a PDF (on printed `pages`, when given) is read from, keyed by the
-    page it prints on and its index among that page's tables, a twin's after the page's own;
+    page it prints on and its index among that page's tables, in the copy's page order;
     `parsed` its Docling reading, when already loaded."""
     parsed = parsed or reading(name)
     if parsed is None:
@@ -109,6 +116,8 @@ def inputs_on(
     wanted = sorted({i.prov[0].page_no for i in items})
     prior = states_prior_in_brackets(parsed)
     found = sources(VERIFY / name, wanted)
+    furniture = furniture_boxes(parsed)
+    running = tuple(sorted(running_lines(parsed)))
     seen: Counter[int] = Counter()
     for item in items:
         page = item.prov[0].page_no
@@ -126,12 +135,15 @@ def inputs_on(
             prior,
             tuple(found.rules.get(page, ())),
             tuple(found.fills.get(page, ())),
+            tuple(furniture.get(page, ())),
+            running,
+            None if page == shown else page,
         )
 
 
 def read(i: Inputs, given: Given | None = None) -> Table | None:
     return read_table(
-        i.key[1], i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills, given=given
+        i.copy_page, i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills, given=given
     )
 
 
@@ -144,7 +156,7 @@ def read_chain(
     return chain_read(
         [
             TableArgs(
-                i.key[1],
+                i.copy_page,
                 i.box,
                 i.cells,
                 i.words,
@@ -153,10 +165,18 @@ def read_chain(
                 i.rules,
                 i.fills,
                 given.get(i.key),
+                i.furniture,
+                frozenset(i.running),
             )
             for i in inputs
         ]
     )
+
+
+def boxed(table: Table, box: Box) -> Table:
+    """The part of a joined table read from this box: the table itself, or the part continuing it
+    there."""
+    return next((p for p in table.parts if p.box == box), table)
 
 
 def tables_on(
@@ -351,9 +371,9 @@ def doc_records(job: tuple[str, str]) -> list[Record] | None:
     if found is None:
         return None
     out: list[Record] = []
-    for i in found:
-        t = read(i)
+    for i, t in zip(found, read_chain(found), strict=True):
         if t is not None:
+            t = boxed(t, i.box)  # each box scored on its own reading
             out.append(score(i.key[0], i.key[1], i.key[2], t, list(i.cells)))
     return out
 
@@ -422,6 +442,9 @@ def inputs_fingerprint() -> str:
     rules, and how they are gathered (`inputs_on`)."""
     reading = parse.fingerprint() + filed.words_fingerprint() + inspect.getsource(lines)
     gathered = inspect.getsource(inputs_on) + twins.placing_fingerprint()
+    gathered += preparse.spread_fingerprint() + inspect.getsource(
+        sys.modules["cltrplusf.tables.read"]
+    )
     return reading + inspect.getsource(rules) + gathered
 
 
@@ -502,6 +525,7 @@ def run_fingerprint() -> str:
         reading_fingerprint(),
         preparse.fingerprint(),
         preparse.copy_fingerprint(),
+        preparse.spread_fingerprint(),
         twins.placing_fingerprint(),
         parse.fingerprint(),
         eval_fingerprint(),

@@ -200,7 +200,9 @@ def run_deltas(before: Mapping[Key, Record], after: Mapping[Key, Record]) -> Run
 class Inputs:
     """What `read_table` reads one table from, none of it decided by `tables`: its key, box,
     Docling's cells, its page's words and glyphs, whether its document states the brackets note,
-    and its page's drawn lines and shaded areas."""
+    its page's drawn lines and shaded areas, the boxes Docling reads as its furniture, and what
+    its document repeats at its pages' edges; `read_on` the page of the pre-parse's copy it was
+    read on, where that is not its key's."""
 
     key: Key
     box: Box
@@ -210,6 +212,14 @@ class Inputs:
     prior: bool
     rules: tuple[Rule, ...] = ()
     fills: tuple[Box, ...] = ()
+    furniture: tuple[Box, ...] = ()
+    running: tuple[str, ...] = ()
+    read_on: int | None = None
+
+    @property
+    def copy_page(self) -> int:
+        """The page of the pre-parse's copy the table was read on."""
+        return self.key[1] if self.read_on is None else self.read_on
 
 
 def write_inputs(path: Path, inputs: Iterable[Inputs]) -> None:
@@ -238,6 +248,9 @@ def read_inputs(path: Path) -> list[Inputs]:
                 bool(r["prior"]),
                 tuple(_rule(cast(dict[str, object], d)) for d in r.get("rules", [])),
                 tuple(_box(f) for f in r.get("fills", [])),
+                tuple(_box(f) for f in r.get("furniture", [])),
+                tuple(str(t) for t in r.get("running", [])),
+                cast(int | None, r.get("read_on")),
             )
         )
     return out

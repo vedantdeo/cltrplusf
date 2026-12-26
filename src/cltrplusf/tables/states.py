@@ -3,10 +3,12 @@ printed line and each gap between lines, the scored edges out of each state, the
 reading must keep, and a search taking the best edge first and backing up when a path fails.
 
 So far: where the header opens (below the unit lines and the top border) and where the body opens;
-and between tables, the outside state carrying the header above down to a table printing none."""
+and between tables, the outside state: into the body of a table printing no header, under the one
+carried from above (`inherits`), or back into the table above over a page break (`joins`)."""
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -20,16 +22,24 @@ from cltrplusf.config import (
     TABLE_EXIT_SECTION,
     TABLE_FILL_BEHIND,
     TABLE_GAP_SLACK,
-    TABLE_INHERIT_ALIGN,
     TABLE_SPLIT_VALUE_COST,
     TABLE_STATE_STEPS,
     TABLE_TITLE_WORDS,
 )
 from cltrplusf.tables import header
-from cltrplusf.tables.model import Box, Piece, Rule, Style
+from cltrplusf.tables.columns import label_end, place
+from cltrplusf.tables.header import unit_line
+from cltrplusf.tables.model import Box, Extent, Piece, Rule, Style, Table
+from cltrplusf.tables.rows import holds_value
 
 Line = Sequence[Piece]
+CONTINUED = re.compile(r"(?i)\(?\b(?:contd|cont'd|continued)\b\.?\)?")
+_RAISED = re.compile(r"<sup>.*?</sup>")
+_RAISED_MARK = re.compile(r"<sup>(.*?)</sup>")
+_CLOSING_MARK = re.compile(r"(?:^|\w\)?\s?)([*#$@^®™†‡§]+)$")
+_NOTE_MARK = re.compile(r"(?:<sup>)?(\(?\d{1,2}\)?|[*#$@^®™†‡§]+)(?:</sup>)?")
 State = Literal["above", "header", "section", "rows"]  # above the table; its header; the body
+Holds = Literal["figures", "words", ""]  # what a column holds; "" when every row leaves it empty
 Into = Literal["rows", "section"]  # the body opens on a row of values, or on section rows first
 
 
@@ -157,14 +167,6 @@ def shaded_lines(lines: Sequence[Line], fills: Sequence[Box]) -> list[bool]:
 def _on(box: Box, fill: Box) -> bool:
     x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     return fill[0] - 0.5 <= x <= fill[2] + 0.5 and fill[1] - 0.5 <= y <= fill[3] + 0.5
-
-
-def unit_line(line: Line) -> bool:
-    """A line stating only the figures' unit: "(₹ in Crores)", "₹ in Million", once or more."""
-    text = rest = " ".join(p.text for p in line)
-    while (found := scale_of(rest)) is not None:
-        rest = rest.replace(found, "", 1)
-    return rest != text and not any(c.isalnum() for c in rest)
 
 
 def value_row(line: Line, edge: float) -> bool:
@@ -303,13 +305,18 @@ def refused(e: Evidence, x: Exit, top: int, rules: Sequence[Rule]) -> str | None
 @dataclass(frozen=True)
 class Context:
     """What the outside state carries down the page from the table above to the next: where that
-    table ended, the header lines it read under, its value columns' right edges and its unit."""
+    table ended, the header lines it read under and its unit; and of the table printing that header,
+    each column, what it holds (`kinds_of`), the box's left and right, and whether its serial
+    numbers are a column of their own (`Table.serials`)."""
 
     page: int
     bottom: float
     header: tuple[tuple[Piece, ...], ...]
-    rights: tuple[float, ...]
+    columns: tuple[Extent, ...]
     unit: str
+    kinds: tuple[Holds, ...] = ()
+    sides: Extent = (0.0, 0.0)
+    serials: bool = False
 
 
 @dataclass(frozen=True)
@@ -318,25 +325,6 @@ class Given:
 
     title: str = ""
     unit: str = ""
-
-
-def value_rights(lines: Sequence[Line], edge: float) -> tuple[float, ...]:
-    """The right edges of the value columns: each value's right right of the label column, to the
-    point."""
-    return tuple(
-        sorted(
-            {round(p.box[2]) for line in lines for p in line if header.value(p) and p.box[0] > edge}
-        )
-    )
-
-
-def aligned(lower: Sequence[float], upper: Sequence[float]) -> bool:
-    """Whether a table's value columns line up under another's: all of them, or all but one, end
-    within `TABLE_INHERIT_ALIGN` of one of the other's."""
-    if not lower or not upper:
-        return False
-    shared = [x for x in lower if any(abs(x - y) <= TABLE_INHERIT_ALIGN for y in upper)]
-    return len(shared) >= max(1, len(lower) - 1)
 
 
 def unit_of(lines: Sequence[Line]) -> str:
@@ -395,16 +383,122 @@ def title_above(above: Sequence[Line]) -> str:
 
 
 def inherits(
-    own: Sequence[Line], edge: float, own_header: int, context: Context | None, page: int
-) -> bool:
-    """Whether a table enters from the outside state straight into its body under the header
-    carried from the table above: same page, no header of its own beyond unit lines, and value
-    columns lining up under the carried ones."""
-    if context is None or not context.header or context.page != page:
-        return False
+    own: Sequence[Line],
+    own_header: int,
+    context: Context | None,
+    page: int,
+    box: Box,
+) -> float | None:
+    """How far right the header carried from the table above is moved when a table enters from the
+    outside state straight into its body under it, None when it does not: no header of its own
+    beyond unit lines, strictly below that table or on the next page, and its values fitting that
+    header's columns (`_fits`)."""
+    if context is None or not context.header or context.page not in (page, page - 1):
+        return None
+    if context.page == page and box[1] <= context.bottom:
+        return None
+    if not any(context.kinds):  # an empty body above: nothing to compare
+        return None
     if not all(unit_line(line) for line in own[:own_header]):
+        return None
+    return _fits(own[own_header:], context, box)
+
+
+def _fits(body: Sequence[Line], context: Context, box: Box) -> float | None:
+    """How far right a body prints the carried columns, None when it has not got them: its pieces
+    put in them, as they print or with either side of the boxes lined up, leave each holding the
+    same kind of data, and none of figures empty or holding two figures on most of its lines (two
+    columns)."""
+    for shift in (0.0, box[0] - context.sides[0], box[2] - context.sides[1]):
+        columns = [(left + shift, right + shift) for left, right in context.columns]
+        edge = label_end(columns, context.serials)
+        held: list[list[bool]] = [[] for _ in columns]
+        figures: list[Counter[int]] = [Counter() for _ in columns]  # by line, in each column
+        for k, (line, at) in enumerate(zip(body, place(body, columns), strict=True)):
+            for p, j in zip(line, at, strict=True):
+                held[j].append(holds_value(p, edge))
+                figures[j][k] += held[j][-1]
+        found: list[Holds] = [_holds(column) for column in held]
+        of_figures = [j for j, kind in enumerate(context.kinds) if kind == "figures"]
+        whole = all(found[j] == "figures" and not _two(figures[j]) for j in of_figures)
+        # a table of words prints in every column the one above does
+        filled = of_figures or all(found[j] for j, kind in enumerate(context.kinds) if kind)
+        if filled and whole and same_columns(context.kinds, found):
+            return shift
+    return None
+
+
+def _two(figures: Counter[int]) -> bool:
+    """Whether a column holds two figures or more on most of the lines giving it any."""
+    counts = [n for n in figures.values() if n]
+    return 2 * sum(n > 1 for n in counts) > len(counts)
+
+
+def joins(above: Table, found: Table, clear: bool) -> bool:
+    """Whether the outside state goes back into the table above, `found` its next piece: a page
+    on with only page furniture between (`clear`), and read under its header, or with the
+    same columns and that header again (its last lines will do) or, a table of text, none."""
+    if not clear:
         return False
-    return aligned(value_rights(own[own_header:], edge), context.rights)
+    if found.inherited:
+        return True
+    if not same_columns(kinds_of(above), kinds_of(found)):
+        return False
+    if found.kind == "text" and not found.header_lines:
+        return True
+    words = _said(found.header)
+    heads = above.header
+    return any(words == _said(heads[k:]) for k in range(len(heads)))
+
+
+def unnoted(lines: Sequence[Line], table: Table) -> list[Line]:
+    """The lines printed below a table that are not its notes: a note opens with a mark the table
+    prints (`_marks`), and runs on over the lines set right under it."""
+    marks = _marks(table)
+    out: list[Line] = []
+    foot = float("-inf")  # of the note being read
+    for line in lines:
+        top, bottom = min(p.box[1] for p in line), max(p.box[3] for p in line)
+        opens = _NOTE_MARK.match("".join(p.text for p in line))
+        if (opens and opens[1] in marks) or top - foot < bottom - top:
+            foot = bottom
+        else:
+            out.append(line)
+    return out
+
+
+def _marks(table: Table) -> set[str]:
+    """The note marks a table and its parts print: raised ones, and symbols closing a phrase."""
+    said = [p.text for t in (table, *table.parts) for line in t.lines for p in line]
+    raised = {m for text in said for m in _RAISED_MARK.findall(text)}
+    return raised | {m[1] for text in said if (m := _CLOSING_MARK.search(text))}
+
+
+def kinds_of(table: Table) -> tuple[Holds, ...]:
+    """What each of a table's columns holds down its body."""
+    width = max(1, len(table.columns))
+    return tuple(
+        _holds([j in r.values for r in table.rows if r.cells.get(j, "").strip()])
+        for j in range(width)
+    )
+
+
+def _holds(values: Sequence[bool]) -> Holds:
+    """What a column holds, from whether each of its filled cells is a figure: what most are."""
+    return "" if not values else "figures" if 2 * sum(values) > len(values) else "words"
+
+
+def same_columns(upper: Sequence[Holds], lower: Sequence[Holds]) -> bool:
+    """As many columns, each holding the same kind of data where both hold any."""
+    return len(upper) == len(lower) and all(
+        a == b or not a or not b for a, b in zip(upper, lower, strict=True)
+    )
+
+
+def _said(lines: Sequence[Line]) -> Counter[str]:
+    """A header's words, its unit lines, continued marks and raised marks aside."""
+    text = " ".join(p.text for line in lines if not unit_line(line) for p in line)
+    return Counter(CONTINUED.sub(" ", _RAISED.sub(" ", text)).casefold().split())
 
 
 def header_extent(

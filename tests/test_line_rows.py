@@ -7,7 +7,11 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from docling_core.types.doc.base import BoundingBox
+from docling_core.types.doc.common.content_layer import ContentLayer
+from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.labels import DocItemLabel
 
 from cltrplusf import config, filed, geometry, line_rows, preparse
 from cltrplusf.chunk import Document
@@ -15,8 +19,14 @@ from cltrplusf.geometry import Box, Word
 from cltrplusf.line_rows import Layout
 from cltrplusf.pages import Glyph, read_glyphs, read_words
 from cltrplusf.rendering import assembled, elements_of, table_rows
-from cltrplusf.tables.read import Sources, with_tables
-from cltrplusf.testing import Grid, build_pdf, docling, printed_pdf
+from cltrplusf.tables.read import (
+    Sources,
+    furniture_boxes,
+    read_items,
+    running_lines,
+    with_tables,
+)
+from cltrplusf.testing import Footer, Grid, Heading, Running, build_pdf, docling, printed_pdf
 
 _TABLE = Layout(
     box=(0, 0, 300, 200),
@@ -693,6 +703,89 @@ def test_with_tables_re_rows_a_table_docling_merged(tmp_path: Path) -> None:
         ("Total", "105", "94"),
     ), table.rows
     assert table.header_rows == 1
+
+
+def test_with_tables_reads_the_box_below_apart_under_the_header_above(tmp_path: Path) -> None:
+    upper = Grid(
+        rows=(("Particulars", "Jun", "Mar"), ("Revenue", "100", "90")),
+        header_rows=1,
+        box=(50, 642, 350, 700),
+    )
+    lower = Grid(
+        rows=(("Other income", "5", "4"), ("Total", "105", "94")),
+        header_rows=0,
+        box=(50, 600, 350, 640),
+    )
+    parsed = docling([[upper, lower]])
+    document = assembled("D", elements_of(parsed))
+    path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
+    words, glyphs = _read(path)
+    tables = with_tables(document, parsed, Sources(words, glyphs), printed={}).tables
+    head = ("Particulars", "Jun", "Mar")
+    assert [t.rows for t in tables] == [
+        (head, ("Revenue", "100", "90")),
+        (head, ("Other income", "5", "4"), ("Total", "105", "94")),
+    ], [t.rows for t in tables]
+    first, second = read_items(path, parsed)
+    assert first is not None and second is not None
+    assert (len(first.parts), second.inherited) == (0, 1)
+
+
+@pytest.mark.parametrize(
+    ("running", "repeated", "tables"),
+    [
+        pytest.param(True, False, 1, id="under Docling's running head: one table"),
+        pytest.param(False, True, 1, id="under a head the document repeats: one table"),
+        pytest.param(False, False, 2, id="under words nothing sets aside: two"),
+    ],
+)
+def test_with_tables_joins_a_table_continued_atop_the_next_page(
+    tmp_path: Path, running: bool, repeated: bool, tables: int
+) -> None:
+    upper = Grid(
+        rows=(("Particulars", "Jun", "Mar"), ("Revenue", "100", "90")),
+        header_rows=1,
+        box=(50, 640, 350, 700),
+    )
+    lower = Grid(
+        rows=(("Other income", "5", "4"), ("Total", "105", "94")),
+        header_rows=0,
+        box=(50, 730, 350, 775),
+    )
+    more = [[Heading(f"Annual Report {n}")] for n in range(3, 7)] if repeated else []
+    parsed = docling(
+        [[upper], [Heading("Annual Report 2025"), lower] if repeated else [lower], *more]
+    )
+    if running:
+        head = "Annual Report 2025"
+        box = BoundingBox(l=0, t=0, r=612, b=20)
+        parsed.add_text(
+            label=DocItemLabel.PAGE_HEADER,
+            text=head,
+            prov=ProvenanceItem(page_no=2, bbox=box, charspan=(0, len(head))),
+            content_layer=ContentLayer.FURNITURE,
+        )
+    document = assembled("D", elements_of(parsed))
+    first = _read(printed_pdf(tmp_path / "a.pdf", _PRINTED[:6]))
+    rows = [(55, 760, "Other income"), (160, 760, "5"), (260, 760, "4")]
+    rows += [(55, 740, "Total"), (160, 740, "105"), (260, 740, "94")]
+    second = _read(printed_pdf(tmp_path / "b.pdf", [(400, 780, "Annual Report 2025"), *rows]))
+    found = Sources({1: first[0][1], 2: second[0][1]}, {1: first[1][1], 2: second[1][1]})
+    read = with_tables(document, parsed, found, printed={}).tables
+    assert len(read) == tables, [t.rows for t in read]
+
+
+def test_running_lines_are_what_the_document_repeats_at_its_pages_edges() -> None:
+    pages = [[Heading(f"Statutory Reports {n}"), Heading(f"Note {n}")] for n in range(1, 6)]
+    found = running_lines(docling(pages))
+    assert "Statutory Reports #" in found and "Note #" in found, found
+    assert running_lines(docling([[Heading("Notes")], [Heading("Cash")]])) == frozenset()
+
+
+def test_furniture_boxes_are_docling_s_running_heads_and_footers_by_page() -> None:
+    parsed = docling([[Running("Annual Report 2025"), Heading("Notes")], [], [Footer("12")]])
+    found = furniture_boxes(parsed)
+    assert sorted(found) == [1, 3] and [len(b) for b in found.values()] == [1, 1], found
 
 
 def test_with_tables_carries_the_unit_and_no_row_of_it(tmp_path: Path) -> None:

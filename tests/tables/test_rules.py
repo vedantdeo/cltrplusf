@@ -1,5 +1,6 @@
 """`tables.rules`: the lines a page draws, as displayed: rules, the edges of shaded and boxed areas,
-joined along a line, kept apart where they break; the shaded areas; curves and white left out."""
+joined along a line, kept apart where they break; the shaded areas; curves and white left out; the
+pieces of a leaning scan's line put at one x."""
 
 from __future__ import annotations
 
@@ -8,8 +9,9 @@ from pathlib import Path
 import pytest
 
 from cltrplusf.pages import edges, joined, read_fills, read_rules, read_words
-from cltrplusf.tables.model import Box, Rule
-from cltrplusf.tables.rules import fills_within, within
+from cltrplusf.tables.model import Box, Piece, Rule
+from cltrplusf.tables.read import read_table
+from cltrplusf.tables.rules import fills_within, straightened, within
 from cltrplusf.testing import printed_pdf
 
 
@@ -168,8 +170,6 @@ def test_fills_within(fill: Box, expected: Box | None) -> None:
 
 
 def test_a_table_keeps_the_rules_and_shading_drawn_across_its_box(tmp_path: Path) -> None:
-    from cltrplusf.tables import read_table
-
     printed = [
         (55.0, 700.0, "Particulars"),
         (200.0, 700.0, "2025"),
@@ -196,3 +196,78 @@ def test_a_table_keeps_the_rules_and_shading_drawn_across_its_box(tmp_path: Path
     horizontal = [(round(r.at), round(r.start), round(r.end)) for r in table.rules if r.horizontal]
     assert horizontal == [(84, 50, 250), (100, 50, 250), (102, 50, 250)], horizontal  # band edges
     assert [tuple(round(v) for v in f) for f in table.fills] == [(50, 84, 250, 100)], table.fills
+
+
+def _piece(text: str, left: float, right: float, top: float) -> Piece:
+    return Piece(text, (left, top, right, top + 10), False)
+
+
+# Characters 5 points wide, so a column is at least 7.5 points.
+_LINES = [
+    [_piece("Revenue", 10, 45, 100), _piece("1,234", 70, 95, 100), _piece("5,678", 110, 135, 100)],
+    [_piece("Expense", 10, 45, 200), _piece("2,345", 70, 95, 200), _piece("6,789", 110, 135, 200)],
+]
+
+
+def _down(*pieces: tuple[float, float, float]) -> list[Rule]:
+    return [Rule(False, at, start, end) for at, start, end in pieces]
+
+
+@pytest.mark.parametrize(
+    ("rules", "printed", "at"),
+    [
+        pytest.param(
+            _down((104, 90, 130), (102, 131, 170), (100, 171, 215)),
+            [],
+            {102.0},
+            id="a line leaning over three pieces is one, at its middle",
+        ),
+        pytest.param(
+            _down((100, 90, 150), (109, 151, 215)), [], {100.0, 109.0}, id="lines a column apart"
+        ),
+        pytest.param(
+            _down((100, 90, 215), (103, 90, 215)), [], {100.0, 103.0}, id="lines side by side"
+        ),
+        pytest.param(
+            _down((99, 90, 150), (105, 151, 215)),
+            [_piece("-", 100, 104, 150)],
+            {99.0, 105.0},
+            id="lines with a dash printed between",
+        ),
+        pytest.param(
+            _down((100, 90, 150), (104, 151, 215)),
+            [_piece("(9,999)", 70, 103, 160)],
+            {103.0},
+            id="a figure reaching past the middle keeps its last digit",
+        ),
+        pytest.param(
+            _down((100, 90, 150), (100.6, 151, 215)),
+            [],
+            {100.0, 100.6},
+            id="pieces already along one x are left as drawn",
+        ),
+        pytest.param([], [], set(), id="a table drawing none"),
+    ],
+)
+def test_the_pieces_of_a_leaning_line_are_put_at_one_x(
+    rules: list[Rule], printed: list[Piece], at: set[float]
+) -> None:
+    found = straightened(rules, [*_LINES, printed])
+    assert {r.at for r in found} == at, found
+    assert sorted((r.start, r.end) for r in found) == sorted((r.start, r.end) for r in rules)
+
+
+def test_row_lines_and_a_table_with_no_words_are_left_alone() -> None:
+    rows = [Rule(True, 100.0, 10, 200), Rule(True, 102.0, 210, 300)]
+    leaning = _down((100, 90, 150), (102, 151, 215))
+    assert straightened([*rows, *leaning], _LINES)[:2] == tuple(rows)
+    assert straightened(leaning, []) == tuple(leaning)
+
+
+def test_every_table_is_read_from_its_straightened_lines() -> None:
+    words = [(p.text, p.box, True) for line in _LINES for p in line]
+    leaning = _down((104, 90, 130), (102, 131, 170), (100, 171, 215))
+    table = read_table(1, (5, 90, 140, 215), [], words, rules=leaning)
+    assert table is not None
+    assert {r.at for r in table.rules} == {102.0}
+    assert sum(100 <= right <= 104 for _, right in table.columns) == 1, table.columns

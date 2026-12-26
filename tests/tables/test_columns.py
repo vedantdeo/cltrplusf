@@ -8,9 +8,11 @@ from cltrplusf.tables.columns import (
     _candidates,
     _voters,
     detect,
+    detect_departing,
     docling_disagrees,
     drawn_cuts,
     label_edge,
+    label_end,
     place,
     segments,
 )
@@ -264,6 +266,31 @@ def test_a_label_edge_found_at_the_serials_moves_past_them() -> None:
     assert [round(b, 1) for _, b in found[:-1]] == [172.5], found
 
 
+@pytest.mark.parametrize(
+    ("head", "rules", "end"),
+    [
+        pytest.param(
+            [_p("Particulars", 70, 120), _FIGURE], [], 172.5, id="serials with the labels"
+        ),
+        pytest.param(
+            [_p("S.No.", 50, 60), _p("Particulars", 70, 120), _FIGURE],
+            [],
+            172.5,
+            id="serials in a column before them",
+        ),
+        pytest.param(
+            [_p("Particulars", 70, 120), _FIGURE],
+            _DOWN + [Rule(False, 200, 0, 200)],
+            200.0,
+            id="column lines drawn",
+        ),
+    ],
+)
+def test_the_labels_end_with_their_column(head: list[Piece], rules: list[Rule], end: float) -> None:
+    columns, _, serials = detect_departing(_serials(head), 1, _BOX, 224.0, rules=rules)
+    assert label_end(columns, serials) == end
+
+
 def test_header_lines_mid_table_are_left_out_of_the_gutters() -> None:
     lines = [[_p("Name", 50, 90), _p("City", 150, 190)]]
     lines += [[_p("Anita Rao", 50, 101), _p("Pune", 150, 180)] for _ in range(10)]
@@ -430,6 +457,11 @@ def _grid(*xs: float) -> list[Rule]:
             [_v(140, 0, 12)],
             [],
             id="a line drawn in the header alone that body text crosses below it is no cut",
+        ),
+        pytest.param(
+            [*_grid(110, 180), _v(218, 26, 44)],
+            [110, 180],
+            id="the right border, drawn between lines whose figures poke past it, is no cut",
         ),
     ],
 )

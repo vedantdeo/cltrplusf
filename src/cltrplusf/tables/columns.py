@@ -18,10 +18,17 @@ from cltrplusf.config import (
     TABLE_SPAN_VETO_SHARE,
 )
 from cltrplusf.tables.bands import bands, docling_columns, figure
-from cltrplusf.tables.header import NUMBERING, char_width, gutter_floor, section_row, value, walls
+from cltrplusf.tables.header import (
+    NUMBERING,
+    char_width,
+    gutter_floor,
+    section_row,
+    unit_line,
+    value,
+    walls,
+)
 from cltrplusf.tables.model import Box, Cell, Departure, Extent, Piece, Rule
 from cltrplusf.tables.phrases import spans
-from cltrplusf.tables.states import unit_line
 
 DOCLING_DEPARTURES: dict[str, str] = {  # column lines we leave out by decision, by name
     "serial-unheaded": "a serial column with no heading of its own joins its labels (2026-12-22)",
@@ -151,6 +158,12 @@ def _breaks(rules: Sequence[Rule]) -> list[Extent]:
     return [(a, b) for a, b, n in found if n >= TABLE_COLUMN_BREAK_MIN]
 
 
+def label_end(columns: Sequence[Extent], serials: bool) -> float:
+    """Where the labels end: at the right of the first column, or of the second where the first
+    holds serial numbers alone (`serials`)."""
+    return columns[1 if serials else 0][1]
+
+
 def _label_end(gutters: Iterable[float], label_right: float) -> float:
     """Where the label column of a table the page draws no column lines in ends: at the last
     gutter left of `label_right`, else at `label_right`."""
@@ -228,7 +241,13 @@ def drawn_cuts(
     voters = _voters(body, gutter_floor(lines), rules)
     drawn = segments(rules, lines)
     kept = sorted(
-        (s for s in drawn if left < s.at < right and not cuts_text(_reach(s, top, bottom), voters)),
+        (
+            s
+            for s in drawn
+            if left < s.at < right
+            and _parts(s.at, lines)
+            and not cuts_text(_reach(s, top, bottom), voters)
+        ),
         key=lambda s: s.at,
     )
     groups: list[list[Rule]] = []
@@ -244,6 +263,12 @@ def drawn_cuts(
         else:
             gaps.append(list(g))
     return [(gap[0].at + gap[-1].at) / 2 for gap in gaps]
+
+
+def _parts(x: float, lines: Sequence[Sequence[Piece]]) -> bool:
+    """Whether some piece prints wholly on each side of a drawn line: else it is the border."""
+    pieces = [p.box for line in lines for p in line]
+    return any(b[2] <= x for b in pieces) and any(b[0] >= x for b in pieces)
 
 
 def _along(group: Sequence[Rule], drawn: Sequence[Rule]) -> list[Rule]:
@@ -381,9 +406,10 @@ def detect(
     skip: Iterable[int] = (),
     flat: bool = False,
     rules: Sequence[Rule] = (),
+    serials: bool | None = None,
 ) -> list[Extent]:
     """The table's columns (`detect_departing`), without the lines left out by decision."""
-    return detect_departing(lines, header, box, label_right, skip, flat, rules)[0]
+    return detect_departing(lines, header, box, label_right, skip, flat, rules, serials)[0]
 
 
 def detect_departing(
@@ -394,19 +420,27 @@ def detect_departing(
     skip: Iterable[int] = (),
     flat: bool = False,
     rules: Sequence[Rule] = (),
-) -> tuple[list[Extent], tuple[Departure, ...]]:
-    """The table's columns, left to right, the label column first. The lines the page draws
-    (`drawn_cuts`) part the table; in each part, candidate gutters the header accepts are made lines
+    serials: bool | None = None,
+) -> tuple[list[Extent], tuple[Departure, ...], bool]:
+    """The table's columns, left to right, the label column first; the departures; and the
+    whether its first column holds serial numbers, its labels in the
+    next. The lines the page draws (`drawn_cuts`) part the table; in each part,
+    candidate gutters the header accepts are made lines
     (`_formalised`). The label column ends at the first cut where the page draws column lines, else
     at `_label_end`, or for a `flat` table of text at the first cut. A serial-number column
-    (`_serial_gap`) is its own column under a heading of its own (`_headed`), else the labels'.
+    (`_serial_gap`) is its own column under a heading of its own (`_headed`), else the labels'; with
+    `serials`, as it says instead.
     Body lines are those from `header` on, less `skip` (header lines printed mid-table)."""
     skipped = set(skip)
     body = [line for i, line in enumerate(lines) if i >= header and i not in skipped]
     left = min([box[0], *(p.box[0] for line in lines for p in line)])
     right = max([box[2], *(p.box[2] for line in lines for p in line)])
     if not body:
-        return ([(left, right)] if flat else [(left, label_right), (label_right, right)]), ()
+        return (
+            ([(left, right)] if flat else [(left, label_right), (label_right, right)]),
+            (),
+            False,
+        )
     head = lines[:header]
     drawn = drawn_cuts(rules, lines, body)
     join = gutter_floor(lines)
@@ -427,7 +461,8 @@ def detect_departing(
         cuts = [x for x in cuts if not g0 <= x <= g1]
         x = _cut(gap, (left, edges[1]), head, rules, 0.0)
         x = (g0 + g1) / 2 if x is None else x
-        serial = x if _headed(x, left, head) else None
+        apart = _headed(x, left, head) if serials is None else serials
+        serial = x if apart else None
         departed = () if serial is not None else (Departure("serial-unheaded", x),)
     if flat:
         end = cuts[0] if cuts else right
@@ -439,7 +474,8 @@ def detect_departing(
         end = min((x for x in cuts if x > gap[1]), default=right)  # the labels run past the serials
     starts = [left] if serial is None else [left, serial]
     bounds = [*starts, end, *(x for x in cuts if x > end), right]
-    return [(a, b) for a, b in zip(bounds, bounds[1:], strict=False) if b > a], departed
+    spans = [(a, b) for a, b in zip(bounds, bounds[1:], strict=False) if b > a]
+    return spans, departed, serial is not None
 
 
 def _serial_gap(

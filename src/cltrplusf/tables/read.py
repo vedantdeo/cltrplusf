@@ -4,43 +4,58 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import re
 import sys
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NamedTuple
 
+from docling_core.types.doc.common.content_layer import ContentLayer
 from docling_core.types.doc.document import DoclingDocument
+from docling_core.types.doc.items.node import DocItem
 from docling_core.types.doc.items.table.table import TableItem
+from docling_core.types.doc.items.text import TextItem
 
 from cltrplusf import geometry, preparse, printed, rendering
 from cltrplusf.chunk import Document
 from cltrplusf.chunk import Table as DocumentTable
-from cltrplusf.config import TABLE_TEXT_SHARE, TABLE_TITLE_REACH, TABLE_TITLE_SIDE
+from cltrplusf.config import (
+    FURNITURE_EDGE_LINES,
+    TABLE_RUNNING_LINES,
+    TABLE_TEXT_SHARE,
+    TABLE_TITLE_REACH,
+    TABLE_TITLE_SIDE,
+)
 from cltrplusf.pages import Glyph, read_fills, read_glyphs, read_rules, read_words
 from cltrplusf.tables import render
-from cltrplusf.tables.columns import detect, detect_departing, label_edge, place
+from cltrplusf.tables.columns import detect, detect_departing, label_edge, label_end, place
 from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
 from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
 from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
-from cltrplusf.tables.rules import fills_within, within
+from cltrplusf.tables.rules import fills_within, straightened, within
 from cltrplusf.tables.states import (
+    CONTINUED,
     Context,
     Given,
     header_extent,
     inherits,
+    joins,
+    kinds_of,
     title_above,
     title_in,
+    unit_line,
     unit_of,
-    value_rights,
+    unnoted,
 )
 from cltrplusf.tables.text import docling_rows, text_rows
 from cltrplusf.tables.text import header_lines as text_header
 
 Key = tuple[tuple[str, ...], list[Row]]
+_DIGITS = re.compile(r"\d+")
 
 
 @dataclass(frozen=True)
@@ -66,17 +81,17 @@ def read_table(
     context: Context | None = None,
     given: Given | None = None,
 ) -> Table | None:
-    """The table in `box`: every word printed there, on its line and in a column, its header
-    lines apart. A table of figures has its body as rows nested into sections, a block at a time
-    where header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE`
-    of its labelled rows, and no total adding up) is read flat by Docling's rows. With
-    `prior_in_brackets`, a line of bracketed figures under a row is that row's previous year
-    (`prior.fold`); `rules` and `fills` the page's drawn lines and shaded areas, kept as those
-    across the box. `context`, what the table above left (`next_context`): a table printing no
-    header of its own reads under its header (`states.inherits`), and the lines between the two
-    may state its unit. `given`, a title and unit printed elsewhere, fill in only what the reading
-    finds none of. None when no word lies in the box."""
-    kept = within(rules, box)
+    """The table in `box`: every word printed there, on its line and in a column, its header lines
+    apart. A table of figures has its body as rows nested into sections, a block at a time where
+    header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE` of its
+    labelled rows, and no total adding up) is read flat by Docling's rows. With `prior_in_brackets`,
+    a line of bracketed figures under a row is that row's previous year (`prior.fold`); `rules` and
+    `fills` the page's drawn lines and shaded areas, kept as those across the box, a leaning line as
+    one (`rules.straightened`). `context`, what the table above left (`next_context`): a table
+    printing no header of its own reads under its header (`states.inherits`), and the lines between
+    the two may state its unit. `given`, a title and unit printed elsewhere, fill in only what the
+    reading finds none of. None when no word lies in the box."""
+    kept = straightened(within(rules, box), lines_in(box, words, glyphs))
     shaded = fills_within(fills, box)
     found = _read_table(page, box, cells, words, glyphs, prior_in_brackets, kept, shaded, context)
     if found is not None:
@@ -109,34 +124,149 @@ class TableArgs(NamedTuple):
     rules: Sequence[Rule] = ()
     fills: Sequence[Box] = ()
     given: Given | None = None
+    furniture: Sequence[Box] = ()  # the page's running heads, page numbers and footers
+    running: frozenset[str] = frozenset()  # what the document repeats at its pages' edges
 
 
 def read_chain(tables: Sequence[TableArgs]) -> list[Table | None]:
     """Tables read in one go, top to bottom: each leaves the outside state its context, and the
-    next reads under it (`read_table`)."""
+    next reads under it (`read_table`). A box continuing the table above on the next page
+    (`states.joins`) becomes one of its `parts`, and its place holds that table again."""
     out: list[Table | None] = []
     context: Context | None = None
+    before: TableArgs | None = None
     for args in tables:
-        found = read_table(*args[:-1], context=context, given=args.given)
-        out.append(found)
-        context = next_context(found, context, args.page, args.box)
+        found = read_table(*args[:8], context=context, given=args.given)
+        above = out[-1] if out else None
+        joined = False
+        if above is not None and found is not None and before is not None:
+            joined = joins(above, found, _clear(before, args, above))
+            if joined:
+                above.parts.append(found)
+        out.append(above if joined else found)
+        context = next_context(found, context, args.page, args.box, joined)
+        before = args
     return out
 
 
-def next_context(table: Table | None, context: Context | None, page: int, box: Box) -> Context:
-    """What the outside state carries on below a table: its header and value columns when it
-    printed a header of its own, else those it read under (none for a headerless table under
-    none), and where it ended."""
-    if table is not None and table.header_lines > table.inherited:
-        head = table.lines[: table.header_lines]
-        body = table.lines[table.header_lines :]
-        rights = value_rights(body, table.label_right)
-        return Context(page, box[3], tuple(tuple(line) for line in head), rights, table.unit)
-    if context is not None and context.page == page:
+def _clear(before: TableArgs, args: TableArgs, table: Table) -> bool:
+    """Whether the next table is a page on with only page furniture printed between the two, and
+    the notes of the first, `table` (`states.unnoted`); a title
+    marking itself continued, or the unit, may print again over that one."""
+    if before.page != args.page - 1:
+        return False
+    below = lines_in((-1e9, before.box[3] + 1, 1e9, 1e9), before.words, before.glyphs)
+    if unnoted(_unfurnished(below, before.furniture, _edges(args) | before.running), table):
+        return False
+    above = lines_in((-1e9, -1e9, 1e9, args.box[1] - 1), args.words, args.glyphs)
+    kept = _unfurnished(above, args.furniture, _edges(before) | args.running)
+    return all(_restated(line) for line in kept)
+
+
+def _edges(args: TableArgs) -> frozenset[str]:
+    """The lines at the top and foot of a box's page, and each phrase of them, digits masked:
+    where its running heads, page numbers and footers print."""
+    lines = lines_in((-1e9, -1e9, 1e9, 1e9), args.words, args.glyphs)
+    k = TABLE_RUNNING_LINES
+    edge = [*lines[:k], *lines[-k:]]
+    return frozenset([_masked(" ".join(p.text for p in line)) for line in edge]) | frozenset(
+        _masked(p.text) for line in edge for p in line
+    )
+
+
+def _unfurnished(
+    lines: Sequence[Sequence[Piece]], furniture: Sequence[Box], known: frozenset[str]
+) -> list[Sequence[Piece]]:
+    """The lines a page prints that are not its furniture: a line is, whole or phrase by phrase,
+    when inside Docling's furniture boxes or `known` as furniture, digits masked."""
+    return [
+        line
+        for line in lines
+        if _masked(" ".join(p.text for p in line)) not in known
+        and not all(
+            any(_mid_in(p.box, f) for f in furniture) or _masked(p.text) in known for p in line
+        )
+    ]
+
+
+def _restated(line: Sequence[Piece]) -> bool:
+    """A line a continued table prints again over its next box: its unit, or a title marking
+    itself continued."""
+    return unit_line(list(line)) or bool(CONTINUED.search(" ".join(p.text for p in line)))
+
+
+def _masked(text: str) -> str:
+    return _DIGITS.sub("#", text.strip())  # page numbers masked, as `rendering.furniture` does
+
+
+def running_lines(parsed: DoclingDocument) -> frozenset[str]:
+    """What a document repeats at its pages' edges (`rendering.furniture`), digits masked: running
+    heads and page numbers Docling did not set aside among them."""
+    pages = rendering.elements_of(parsed)
+    return frozenset(rendering.furniture(["\n".join(e.text for e in page) for page in pages]))
+
+
+def _mid_in(box: Box, outer: Box) -> bool:
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return outer[0] <= x <= outer[2] and outer[1] <= y <= outer[3]
+
+
+def next_context(
+    table: Table | None, context: Context | None, page: int, box: Box, joined: bool = False
+) -> Context:
+    """What the outside state carries on below a table: its header and columns when it printed a
+    header of its own, those it read under when it read under any or was `joined` to the table
+    printing them, else none; and where it ended. A box with no words leaves them, on its page."""
+    if table is not None and not all(map(unit_line, table.header[table.inherited :])):
+        lines = tuple(tuple(line) for line in table.header)
+        sides = (box[0], box[2])
+        columns = tuple(table.columns)
+        return Context(
+            page, box[3], lines, columns, table.unit, kinds_of(table), sides, table.serials
+        )
+    stays = context is not None and context.page == page
+    if context is not None and (stays if table is None else joined or table.inherited):
         unit = table.unit if table is not None and table.unit else context.unit
-        return Context(page, box[3], context.header, context.rights, unit)
+        return replace(context, page=page, bottom=box[3], unit=unit)
     unit = table.unit if table is not None else ""
     return Context(page, box[3], (), (), unit)
+
+
+def furniture_boxes(parsed: DoclingDocument) -> dict[int, list[Box]]:
+    """The boxes of each page's furniture, by the page Docling read it on: what it reads as running
+    heads, page numbers and footers, and the heads and feet a side of a spread repeats
+    (`_side_heads`)."""
+    out: dict[int, list[Box]] = {}
+    body: dict[int, list[tuple[str, Box]]] = {}
+    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+    for item, _ in parsed.iterate_items(included_content_layers=layers):
+        if not isinstance(item, DocItem) or not item.prov:
+            continue
+        page, box = item.prov[0].page_no, geometry.box_of(parsed, item)
+        if item.content_layer == ContentLayer.FURNITURE:
+            out.setdefault(page, []).append(box)
+        elif isinstance(item, TextItem):
+            body.setdefault(page, []).append((_masked(item.text), box))
+    for page, boxes in _side_heads(body).items():
+        out.setdefault(page, []).extend(boxes)
+    return out
+
+
+def _side_heads(body: Mapping[int, Sequence[tuple[str, Box]]]) -> dict[int, list[Box]]:
+    """The boxes of the text at a page's top or foot that the page two before or after prints at
+    its own, at the same height: left and right pages alternate, each side with heads of its own."""
+    k = FURNITURE_EDGE_LINES
+    edges: dict[int, list[tuple[str, Box]]] = {}
+    for page, items in body.items():
+        down = sorted(items, key=lambda item: item[1][1])
+        edges[page] = [*down[:k], *down[k:][-k:]]
+    out: dict[int, list[Box]] = {}
+    for page, items in edges.items():
+        across = [*edges.get(page - 2, ()), *edges.get(page + 2, ())]
+        for text, box in items:
+            if any(text == t and box[1] < b[3] and b[1] < box[3] for t, b in across):
+                out.setdefault(page, []).append(box)
+    return out
 
 
 def _above(
@@ -189,36 +319,55 @@ def _read_table(
         title_in(own, edge, n, rules) if n is not None else None
     )  # copied: the line stays the header's
     carried: list[list[Piece]] = []
-    if n is not None and inherits(own, edge, n, context, page):
+    serials: bool | None = None  # under a carried header, as in the table above
+    # how far right of the table above this one prints, when read under its header
+    shift = None if n is None else inherits(own, n, context, page, box)
+    if n is not None and shift is not None:
         assert context is not None
-        carried = [list(line) for line in context.header]
+        carried = [[_moved(p, shift) for p in line] for line in context.header]
+        serials = context.serials
         n += len(carried)
     lines = [*carried, *own]
     gaps = ruled_gaps(lines, rules)
     at = docling_rows(lines, cells)
-    m = text_header(at, cells)  # Docling's header: one figure in a text table makes no header
-    flat, flat_departed = detect_departing(lines, m, box, edge, flat=True, rules=rules)
+    # Docling's header: one figure in a text table makes no header
+    m = len(carried) + text_header(at[len(carried) :], cells)
+    flat, flat_departed, flat_apart = detect_departing(
+        lines, m, box, edge, flat=True, rules=rules, serials=serials
+    )
     flat_at = place(lines, flat)
     if n is None:
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
-        table.departures = flat_departed
+        table.departures, table.serials = flat_departed, flat_apart
         return table
-    labelled = place(lines, detect(lines, m, box, edge, rules=rules))  # label column to `edge`
+    labelled = place(
+        lines, detect(lines, m, box, edge, rules=rules, serials=serials)
+    )  # label column to `edge`
     below = [r for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:]) if 0 in r.cells]
     if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:])):
         below = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
-    spans, departed = detect_departing(lines, n, box, edge, skip, rules=rules)
+    spans, departed, apart = detect_departing(
+        lines, n, box, edge, skip, rules=rules, serials=serials
+    )
+    if (end := label_end(spans, apart)) < spans[-1][1]:
+        edge = end  # the columns are known: the labels are the label column
     table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules)
-    table.departures = departed
+    table.departures, table.serials = departed, apart
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
-        table.departures = flat_departed
+        table.departures, table.serials = flat_departed, flat_apart
     table.inherited = len(carried)
     if named is not None:
         table.title = named[0]
     return table
+
+
+def _moved(piece: Piece, x: float) -> Piece:
+    """A piece printed x points to the right."""
+    left, top, right, bottom = piece.box
+    return replace(piece, box=(left + x, top, right + x, bottom))
 
 
 def _width(columns: Sequence[Sequence[int]], prior: bool) -> int:
@@ -368,36 +517,18 @@ def sources(path: Path, pages: Sequence[int]) -> Sources:
     )
 
 
-def read_item(
-    parsed: DoclingDocument, item: TableItem, found: Sources, prior: bool
-) -> Table | None:
-    """One Docling table read from what the page Docling read it on prints (`found`), previous
-    years in brackets when `prior`; None when its box holds no word."""
-    page = item.prov[0].page_no
-    return read_table(
-        page,
-        geometry.box_of(parsed, item),
-        cells_of(item, parsed.pages[page].size.height),
-        found.words.get(page, ()),
-        found.glyphs.get(page, ()),
-        prior,
-        found.rules.get(page, ()),
-        found.fills.get(page, ()),
-    )
-
-
 def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     """Each table Docling found in a PDF, in the order of the pages they print on
-    (`rendering.tables_of`), read from the words of the page Docling read it on and reported on
-    the page it prints on, previous years in brackets where the document says so; None for one
-    whose box holds no word."""
-    prior = states_prior_in_brackets(parsed)
+    (`rendering.tables_of`), read as one chain (`read_chained`) and reported on the page it prints
+    on; None for one whose box holds no word, or that continues the table before it."""
     printed = preparse.printed_pages(path)
     items = rendering.tables_of(parsed, printed)
     found = sources(path, sorted({item.prov[0].page_no for item in items}))
     out: list[Table | None] = []
-    for item in items:
-        table = read_item(parsed, item, found, prior)
+    for item, table in zip(items, read_chained(parsed, items, found), strict=True):
+        if _joined(table, out):
+            out.append(None)
+            continue
         if table is not None:
             page = item.prov[0].page_no
             table.page = printed.get(page, page)
@@ -405,16 +536,51 @@ def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
     return out
 
 
+def _joined(table: Table | None, before: Sequence[Table | None]) -> bool:
+    return table is not None and any(t is table for t in before)
+
+
+def read_chained(
+    parsed: DoclingDocument, items: Sequence[TableItem], found: Sources
+) -> list[Table | None]:
+    """Docling's tables of a PDF read top to bottom as one chain (`read_chain`), each from what
+    the page Docling read it on prints, previous years in brackets where the document says so; a
+    box continuing the table above holds that table again."""
+    prior = states_prior_in_brackets(parsed)
+    furniture = furniture_boxes(parsed)
+    running = running_lines(parsed)
+    args: list[TableArgs] = []
+    for item in items:
+        page = item.prov[0].page_no
+        args.append(
+            TableArgs(
+                page,
+                geometry.box_of(parsed, item),
+                cells_of(item, parsed.pages[page].size.height),
+                found.words.get(page, ()),
+                found.glyphs.get(page, ()),
+                prior,
+                found.rules.get(page, ()),
+                found.fills.get(page, ()),
+                None,
+                furniture.get(page, ()),
+                running,
+            )
+        )
+    return read_chain(args)
+
+
 def with_tables(
     document: Document, parsed: DoclingDocument, found: Sources, *, printed: Mapping[int, int]
 ) -> Document:
-    """A rendered PDF with each table re-rowed by `read_item` from what its page prints (`found`),
-    previous years in brackets where the document says so: its header lines, then its body rows in
-    print order, and its unit; its captions and footnotes kept, and a table split across pages or
-    holding no word left as Docling read it. `printed` is its PDF's twins. ValueError when a
-    rendered table matches none of Docling's. Not yet what `filed.load_lines_cached` reads by."""
-    prior = states_prior_in_brackets(parsed)
+    """A rendered PDF with each table re-rowed from what its page prints (`found`), read as one
+    chain (`read_chained`): its header lines, then its body rows in print order, and its unit; its
+    captions and footnotes kept. A table continued on the boxes after it holds them all, and those
+    are dropped; one Docling joined across pages, or holding no word, is left as Docling read it.
+    `printed` is its PDF's twins. ValueError when a rendered table matches none of Docling's. Not
+    yet what `filed.load_lines_cached` reads by."""
     items = rendering.tables_of(parsed, printed)
+    reads = read_chained(parsed, items, found)
     tables: list[DocumentTable] = []
     for table, match in zip(
         document.tables, rendering.matched(document.tables, items), strict=True
@@ -422,14 +588,13 @@ def with_tables(
         if match is None:
             raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
         item, start = items[match[0]], match[1]
-        if len(item.prov) != 1:
+        read = reads[match[0]]
+        if _joined(read, reads[: match[0]]):
+            continue  # a later box of the table above, read with it
+        if len(item.prov) != 1 or read is None:
             tables.append(table)
             continue
         body = rendering.table_rows(item.data)
-        read = read_item(parsed, item, found, prior)
-        if read is None:
-            tables.append(table)
-            continue
         head, rebuilt = render.grid_rows(read)
         kept = start + len(head)
         tables.append(

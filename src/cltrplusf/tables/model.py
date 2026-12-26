@@ -86,7 +86,9 @@ class Table:
     drawn across its box (`rules.within`); `fills` the areas shaded across it
     (`rules.fills_within`); `inherited` how many of its first lines are the header of the table
     above, which it prints none of; `unit` the unit its figures are stated in; `title` its
-    title, "" when none is; and `departures` the column lines it leaves out by decision."""
+    title, "" when none is; `serials` whether its first column holds serial numbers, its labels in
+    the next; `departures` the column lines it leaves out by decision; and `parts`
+    the boxes it continues into below or on the next page, each read as a table of its own."""
 
     page: int
     box: Box
@@ -103,7 +105,9 @@ class Table:
     inherited: int = 0
     unit: str = ""
     title: str = ""
+    serials: bool = False
     departures: tuple[Departure, ...] = ()
+    parts: list[Table] = field(default_factory=list["Table"])
 
     @property
     def header(self) -> list[list[Piece]]:

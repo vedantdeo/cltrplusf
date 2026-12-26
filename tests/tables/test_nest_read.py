@@ -622,3 +622,34 @@ def test_read_items_reads_a_twins_table_after_its_pages(
     monkeypatch.setattr(reading, "read_table", table)
     reading.read_items(path, docling([[grid], [grid], [grid]]))
     assert called == [1, 3, 2]
+
+
+def test_a_drawn_column_printing_one_figure_is_no_part_of_the_labels(tmp_path: Path) -> None:
+    rows = [("Particulars", "Units", "Amount"), ("Shares", "24,95,433", "250")]
+    rows += [("Bonds", "", "519"), ("Funds", "", "785"), ("Total", "", "1,554")]
+    placed = [
+        (x, 700.0 - 12 * k, text)
+        for k, row in enumerate(rows)
+        for x, text in zip((55.0, 200.0, 280.0), row, strict=True)
+        if text
+    ]
+    words = read_words(printed_pdf(tmp_path / "u.pdf", placed), [1])[1]
+    rules = [Rule(False, x, 80, 150) for x in (170.0, 260.0)]
+    table = read_table(1, (45, 80, 320, 150), [], words, rules=rules)
+    assert table is not None and len(table.columns) == 3, table
+    assert [(r.label, sorted(r.values)) for r in table.rows] == [
+        ("Shares", [1, 2]),
+        ("Bonds", [2]),
+        ("Funds", [2]),
+        ("Total", [2]),
+    ]
+
+
+def test_a_table_of_serials_and_one_column_keeps_its_figures(tmp_path: Path) -> None:
+    said = ["Shares held", "2,345", "3,456", "4,567", "5,678"]
+    placed = [(55.0, 700.0 - 12 * k, f"{k + 1}.") for k in range(5)]
+    placed += [(85.0, 700.0 - 12 * k, text) for k, text in enumerate(said)]
+    words = read_words(printed_pdf(tmp_path / "o.pdf", placed), [1])[1]
+    table = read_table(1, (45, 80, 320, 150), [], words)
+    assert table is not None and len(table.columns) == 1, table
+    assert [bool(r.values) for r in table.rows][-4:] == [True] * 4, table.rows

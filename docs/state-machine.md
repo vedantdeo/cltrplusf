@@ -19,7 +19,7 @@ page, and a continued table inherits its column headings from the table it conti
 
 | state | holds | leaves when |
 |---|---|---|
-| outside | text between tables (paragraphs, notes), skipped; the context carried from the table above | a title → title; a unit line → above; the next table's box → header, or body under the carried header (a TableChain) |
+| outside | text between tables (paragraphs, notes), skipped; the context carried from the table above | a title → title; a unit line → above; the next table's box → header, body under the carried header (a TableChain), or back into the body above (joined) |
 | title | the table's title: up to two lines just above its box, not a unit, not prose; or a copy of its header's first line when that is one phrase in the label column. An attribute only: it never takes a line from the table | a unit line → above; the box → header |
 | above | unit lines ("(₹ in crore)", "₹ in Million") | a top border → header; a column-heading line → header; a value or section row → body (headerless) |
 | header | lines heading the body's columns | a header-body line → body; a section row after the column headings → body; the first value row → body |
@@ -28,6 +28,35 @@ page, and a continued table inherits its column headings from the table it conti
 | below | footnotes ("*includes …") | the table's end → outside |
 
 A table may skip states: a headerless table goes from above straight to body.
+
+### Out of the outside state
+
+One test of the columns serves both (Vedant, 2026-12-24): as many of them, each holding the same kind
+of data, figures or words.
+
+| the next table | goes to |
+|---|---|
+| a page on, only page furniture between, the same columns or the carried header, and that header again or none | the body above: **joined** (`states.joins`) |
+| no header of its own, strictly below on the page or on the next one, its values fitting the carried columns, which held something; text between is allowed | its body, under the carried header: **chained** (`states.inherits`) |
+| a header of its own | its header |
+| neither | its body, with no header |
+
+Page furniture is what Docling sets aside, what the document or the facing page repeats at its
+edges, and a heading only the left or only the right pages print, at the same height two pages
+apart. A line under the table opening with a mark the table prints is its note (`states.unnoted`),
+not text between; the notes are not kept on the table yet.
+
+A table with no figures reads under the header above when it prints words in every column that one
+does. Where labels end (`columns.label_end`) and whether the serial numbers are a column
+(`Table.serials`) are settled once, with the columns.
+
+Never joined on one page: a table broken there is broken for a reason. Values are fitted by the
+column holding their right edge, with no tolerance in points, as printed or with either side of the
+two boxes lined up; most lines giving a column two figures means a column more. A header is carried
+from the table just above only: past a table that did not read under it, it is dropped. The carried
+header moves as far as the values had to. A context flag says whether the table above has its
+serial numbers in a column of their own; a table read under its header does the same, any other
+decides from its own header.
 
 ## The document's shape
 
@@ -39,7 +68,7 @@ What the machine builds as it grows from tables to pages to documents (Vedant, 2
   tables, and **TableChains**;
 - a **TableChain** is only tables inheriting a header: the first prints it, each next one reads
   under it (sibling notes under one header block). Any other run of tables is just elements in a
-  row; a table split by a page break is one table, not a chain (deferred, `docs/todo.md` 17).
+  row; a table split by a page break is one table, not a chain.
 
 Today's `chunk.Document` is flat (the text, with tables' and headings' spans) and `read_chain` is
 the TableChain's reader; the sections and subsections come with the page and document machines.
@@ -74,7 +103,8 @@ Exceptions to "the body creates no column":
   (unlike previous years, whose imaginary columns render beside the original); the section tree
   can check the items add up to it.
 
-Today's code differs: `label_right` and a median column start are guessed before the machine, and
+Since 2026-12-25 `label_right` only finds the header and columns: a table of figures is then read
+with the label column's own edge (`detect_departing`). Today's code differs: `label_right` and a median column start are guessed before the machine, and
 `columns.detect` finds the columns after it, taking the header as fixed, in one pass with no way
 back.
 

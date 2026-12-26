@@ -155,13 +155,21 @@ def test_inputs_on_keys_a_twins_tables_by_their_printed_page(
     found = list(te.inputs_on("r.pdf", pages, docling([[grid], [grid], [grid]])))
     assert [i.key[1] for i in found] == keys
     assert [i.key[2] for i in found][:2] == [0, 1], "a twin's table counted after its page's own"
+    assert [i.copy_page for i in found][:2] == [1, 3], "each read on its own page of the copy"
 
 
-def test_the_inputs_fingerprint_moves_with_the_placing_rules(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("module", "rule"),
+    [
+        pytest.param(twins, "_PLACING_FINGERPRINT", id="which twinned items are kept and where"),
+        pytest.param(preparse, "_SPREAD_FINGERPRINT", id="which double pages are cut"),
+    ],
+)
+def test_the_inputs_fingerprint_moves_with_the_rules_beneath(
+    monkeypatch: pytest.MonkeyPatch, module: ModuleType, rule: str
 ) -> None:
     before = te.inputs_fingerprint()
-    monkeypatch.setattr(twins, "_PLACING_FINGERPRINT", "another placing rule")
+    monkeypatch.setattr(module, rule, "another rule")
     assert te.inputs_fingerprint() != before
 
 
@@ -169,6 +177,7 @@ def test_the_inputs_fingerprint_moves_with_the_placing_rules(
     ("module", "rule"),
     [
         pytest.param(preparse, "_COPY_FINGERPRINT", id="which pages get a twin"),
+        pytest.param(preparse, "_SPREAD_FINGERPRINT", id="which double pages are cut"),
         pytest.param(twins, "_PLACING_FINGERPRINT", id="which items are kept and where"),
     ],
 )

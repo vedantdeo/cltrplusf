@@ -79,6 +79,38 @@ units, lists and dates are about 60% of mixed cells).
     "10% | 10%", `states.heading_value`). Of the 720 verify tables printing their first value row
     in another style, 646 are labelled bold body rows.
 
+### 67 — Headings at the wrong level, and columns that change partway down
+
+Seen 2026-12-26 on ITC's employee benefits table (FY25 p202–203, FY24 p244–245); not yet counted.
+
+- **A group printed under its members**: "Funded" is printed below Pension and Gratuity but spans
+  both. The span is read right, the level is not: 2025 › Pension › Funded, not 2025 › Funded ›
+  Pension. Idea: a heading over several columns goes above their own headings, unit lines aside.
+  Count first; results print "(Unaudited)" once under several dates.
+- **Section titles read as header**: "I Components of Employer Expense" and "– Recognised in the
+  Statement of Profit and Loss" become header rows, and the rows under them lose their section.
+- **New headings mid-table with other columns**: item 5 of section III (Current, Non-current) has
+  four columns, section IV six; both are read on one set, whose extra lines (x 354 and 493 on FY25
+  p203) cut through IV's figures. Idea: a block with its own columns at each new header.
+
+### 68 — What a continued table carries from the one above
+
+Today a table takes the whole header above or, printing one of its own, nothing. Agreed 2026-12-26
+(Vedant): three ways, by which levels of that header it prints again.
+
+- **None**: the whole header is carried, as today.
+- **Some**: its own kept, the missing levels filled in from above. ITC FY25 p202: the second table
+  prints Pension, Gratuity and Leave Encashment again but not the year, so its two Pension columns
+  cannot be told apart. A level matches as whole headings over the same columns.
+- **Its own, matching none**: no header carried, only the unit and title ("context only"), the
+  tables kept apart. ITC FY25 p203 and FY24 p245, which open at item 5 of a section: they print
+  headings of their own beside the first label, which the reader misses, so today they wrongly take
+  the header above (as HDFC Bank FY25 p579 and ITC's exports tables do).
+- **Risk**: the same table printed for the year before, its year only in the title. No year is
+  filled in when a title or text between states a period.
+- Count first how often some levels repeat, how often the year is the missing one, and how often a
+  title between states another period.
+
 ### 47 · 25 — Where the label column ends
 
 `columns._label_end`; the drawn path took the first part. Mixed words, 2,928 cells in 722 verify
@@ -133,6 +165,9 @@ ordinals. Agreed, one measured run each (Vedant, 2026-12-20):
 - **A continuation** takes the title of the table it continues (carried in `Context`).
 - **Notes**: a line below the box opening with a mark the table uses, on a later page too: 13 gold
   tables print theirs one to six pages on (Vedant, 2026-12-21).
+- **A note's mark in brackets** is the mark the cell prints: Kotak FY26 marks "Retail Banking*" on
+  p104 and opens its note "(*)" on p106; the gold keeps `*` for both, and so should the reader
+  (Vedant, 2026-12-22).
 
 Which lines above are the title, not decided. Measured on 195 gold tables (2026-12-21): Docling's
 nearest section heading, caption or title above the box scores 0.558 tune, 0.694 holdout; its
@@ -163,6 +198,39 @@ title, notes) is attached to it, whichever page prints it.
 
 SBI prints its accounts "(000s omitted)" (SBIN FY26 p210): figures in thousands. `states.scale_of`
 reads no unit from it, nor `chunk`'s scale words, so its figures go unscaled (Vedant, 2026-12-21).
+
+### 62 — OCR misspellings on scanned pages
+
+ITC's quarterly results are scanned: one image covers the page and its text is an OCR layer, which
+misreads brackets ("(₹" as "(f", "(Unaudited)" as "/Unaudited"), letters ("Ooerations", "SI."),
+spaces ("ResortsLimited") and now and then a figure ("1248.47" as "1248047"). The gold is
+the page as printed, so the reader is scored against true spelling it cannot read. Its 8 gold tables
+are on hold (`Gold.hold`): the checks reading text as spelt skip them (Vedant, 2026-12-22). A fix
+would correct the OCR text (a figure by its column's totals, a word by the filing's own vocabulary)
+or OCR the page again. **Once fixed, take the 8 tables off hold** (drop `hold` in the gold file) so
+every check runs on them again (Vedant, 2026-12-22).
+
+### 63 — A PDF text layer that drops letters
+
+Wipro FY24 p271 prints "Remeasurements", but its text layer gives "Remeaure-" + "ments", and words
+hyphenated across lines inside narrow header cells come back run into the next column ("Non-con-Total
+trolling"). The reader reads that text, so it cannot spell these words as printed. The table is on hold
+(`Gold.hold`); take it off once the reader repairs such words (Vedant, 2026-12-22).
+
+### 64 — Icons a legend explains
+
+Infosys FY26 p110 marks cells with icons a legend explains; the gold keeps them as `*` and `**` and
+the legend's words as notes (the gold rule), but no text on the page prints them, and the reader
+reads no icons. The table is on hold (`Gold.hold`); take it off once the reader reads icons
+(Vedant, 2026-12-22).
+
+### 65 — Two periods under one heading
+
+A heading over two figures for two periods, side by side or one over the other (a previous year in
+brackets on its own line too), is a column per period under that heading, the periods a header row
+(the gold rule; Vedant, 2026-12-22). Infosys FY26 p249 prints each item's 2026 figures in orange and
+its 2025 figures in black on a line of their own beneath, unlabelled; the reader reads those lines
+as rows.
 
 ### 44 — Figures checked across years
 
@@ -198,6 +266,14 @@ never a heading, and the table under it takes the heading before it: Reliance FY
 FY24 p181/262, FY25 p214/301 ("Note 4: ... (Contd.)"). The text says heading plainly: a note
 number opening it, the heading colour and weight, and it prints once, not on every page. Look at
 what Docling's furniture labelling sees first; any rule here goes on held-out pages too.
+
+### 69 — Bullet dashes read as nil figures
+
+A dash right of the label edge with words after it ("– Pension", "Assets – Non-Current") counts as
+a nil figure. Small: in the tables of 37 filings some 875 dashes open a line of words, most of them
+in the label column, where no dash is a value. Tried 2026-12-26 as "words follow it in its phrase":
+no gold table better, two worse (Reliance FY24 p121 1.000 to 0.905), so left out. A bullet and a
+nil dash are one character, so no character mapping can part them.
 
 ### 14 · 15 — Cells that are not figures
 
@@ -297,3 +373,11 @@ By number.
   been skipped).
 - **57 — Empty-body items take the next table's match** (2026-12-20): `matched` passes over an item
   with no rows, caption or footnote; 13 tables in 5 PDFs now re-rowed.
+- **66 — Double pages cut in two before the parse** (2026-12-24, `preparse.spreads_of`): 2,560 of
+  2,635 cut, in 25 PDFs. Kept whole: text or a drawing over the middle, or a table over it (every
+  row line of the right half level with the left's, row labels on the left only; Vedant's rule, in
+  place of a count of lines). All 117 flagged of 1,922 were viewed under the first rule: 4 wrong
+  cuts, all whole now. Docling's own table boxes cross the middle on 10 pages, all kept whole.
+  Splitting after the parse instead was measured on 67 pages and dropped (Vedant): gold rows with
+  every figure right 275 against 278 of 456, but 35 pages have one half sideways, read wrongly
+  whole, and 248 mix the halves' order. Not covered: a table over the middle with no lines drawn.
