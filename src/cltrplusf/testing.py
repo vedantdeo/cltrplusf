@@ -399,14 +399,15 @@ def printed_pdf(
     rotate: int = 0,
     turned: Sequence[tuple[float, float, str]] = (),
     drawn: Sequence[str] = (),
+    size: tuple[float, float] = (612, 792),
 ) -> Path:
-    """A one-page PDF printing each text at its left edge and baseline, its crop box starting
-    `crop` from the media box's corner; `lines` drawn turned `angle` degrees anticlockwise and
-    `turned` a quarter turn anticlockwise, the page's `/Rotate` set to `rotate`; `drawn` raw
+    """A one-page PDF of `size` printing each text at its left edge and baseline, its crop box
+    starting `crop` from the media box's corner; `lines` drawn turned `angle` degrees anticlockwise
+    and `turned` a quarter turn anticlockwise, the page's `/Rotate` set to `rotate`; `drawn` raw
     content-stream paths, in PDF space ("50 700 m 300 700 l S" a rule)."""
     writer = PdfWriter()
-    page = writer.add_blank_page(612, 792)
-    page.cropbox = RectangleObject((crop[0], crop[1], 612, 792))
+    page = writer.add_blank_page(*size)
+    page.cropbox = RectangleObject((crop[0], crop[1], *size))
     if rotate:
         page[NameObject("/Rotate")] = NumberObject(rotate)
     matrix = {0: "1 0 0 1", 90: "0 1 -1 0", 180: "-1 0 0 -1", 270: "0 -1 1 0"}
@@ -426,6 +427,20 @@ def printed_pdf(
     texts = [f"BT /F1 6 Tf {m} {x} {y} Tm ({text}) Tj ET" for m, x, y, text in placed]
     stream.set_data("\n".join([*texts, *(f"q {path} Q" for path in drawn)]).encode())
     page[NameObject("/Contents")] = ArrayObject([writer._add_object(stream)])
+    with path.open("wb") as out:
+        writer.write(out)
+    return path
+
+
+SPREAD = (1200.0, 800.0)  # two 600-point pages side by side
+FOLIOS = [(40.0, 20.0, "12"), (1140.0, 20.0, "13")]  # a double page's two page numbers
+
+
+def bound_pdf(path: Path, sheets: Sequence[Path]) -> Path:
+    """The pages of `sheets` as one PDF."""
+    writer = PdfWriter()
+    for sheet in sheets:
+        writer.append(sheet)
     with path.open("wb") as out:
         writer.write(out)
     return path

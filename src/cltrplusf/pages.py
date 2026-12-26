@@ -12,7 +12,16 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 
 from cltrplusf.config import TABLE_FILL_MIN, TABLE_RULE_JOIN, TABLE_RULE_MIN, TABLE_RULE_THICK
-from cltrplusf.geometry import Box, Rule, Word, crop_box, displayer, on_display, page_words
+from cltrplusf.geometry import (
+    Box,
+    Rule,
+    Word,
+    crop_box,
+    displayer,
+    on_display,
+    page_words,
+    shows,
+)
 from cltrplusf.preparse import opened
 
 Glyph = tuple[float, float, bool, float, int]  # middle as displayed, bold, size (pt), 0xRRGGBB
@@ -47,7 +56,7 @@ def _font_name(text: pdfium.PdfTextPage, i: int) -> str:
 
 
 def read_glyphs(path: Path, pages: Sequence[int]) -> dict[int, list[Glyph]]:
-    """Every printed character of these 1-based pages: where it sits, whether its font is bold (by
+    """Every printed character these 1-based pages show: where it sits, whether its font is bold (by
     weight, or by a bold name when the weight is unset), its size (its box's height, to the half
     point: pdfium's font size is before the text matrix scales it) and its fill colour."""
     pdf = opened(path)
@@ -55,13 +64,15 @@ def read_glyphs(path: Path, pages: Sequence[int]) -> dict[int, list[Glyph]]:
     try:
         for p in pages:
             page = pdf[p - 1]
-            shown = displayer(page)
+            shown, seen = displayer(page), shows(page)
             text = page.get_textpage()
             red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
             try:
                 glyphs: list[Glyph] = []
                 for i in range(text.count_chars()):
                     if chr(pdfium_c.FPDFText_GetUnicode(text.raw, i)).isspace():
+                        continue
+                    if not seen(text.get_charbox(i)):
                         continue
                     a, b, c, d = shown(text.get_charbox(i))
                     name = _font_name(text, i).lower()
@@ -171,9 +182,10 @@ def joined(rules: Iterable[Rule]) -> tuple[Rule, ...]:
 
 
 def _shapes(page: pdfium.PdfPage) -> Iterator[tuple[Box, bool]]:
-    """Each straight shape a page draws in a colour other than white, as displayed, and whether
-    it is shaded (filled in a colour other than white)."""
+    """Each straight shape a page draws in a colour other than white, as displayed and cut at the
+    page's edges, and whether it is shaded (filled in a colour other than white)."""
     shown = displayer(page)
+    width, height = page.get_size()
     fill, stroke = ctypes.c_int(), ctypes.c_int()
     for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_PATH], max_depth=15):
         if not _straight(obj) or _white(obj):
@@ -182,7 +194,10 @@ def _shapes(page: pdfium.PdfPage) -> Iterator[tuple[Box, bool]]:
         shaded = bool(fill.value) and not _fills_white(obj)
         for x1, y1, x2, y2 in subpaths(obj):
             a, b, c, d = shown((x1, y1, x2, y2))
-            yield (min(a, c), min(b, d), max(a, c), max(b, d)), shaded
+            left, top = max(min(a, c), 0.0), max(min(b, d), 0.0)
+            right, bottom = min(max(a, c), width), min(max(b, d), height)
+            if left <= right and top <= bottom:
+                yield (left, top, right, bottom), shaded
 
 
 def read_rules(path: Path, pages: Sequence[int]) -> dict[int, tuple[Rule, ...]]:

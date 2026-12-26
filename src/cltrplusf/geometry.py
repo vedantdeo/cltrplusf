@@ -89,8 +89,9 @@ def union(a: PdfBox, b: PdfBox) -> PdfBox:
 
 
 def page_words(page: pdfium.PdfPage) -> list[PdfWord]:
-    """A PDF page's words in its own space, measured from its crop box's corner."""
+    """The words a PDF page shows, in its own space, measured from its crop box's corner."""
     text = page.get_textpage()
+    seen = shows(page)
     try:
         chars: list[Char] = []
         for i in range(text.count_chars()):
@@ -99,6 +100,7 @@ def page_words(page: pdfium.PdfPage) -> list[PdfWord]:
         runs = [
             (text.get_text_bounded(*box), box)
             for box in (text.get_rect(i) for i in range(text.count_rects()))
+            if seen(box)
         ]
         left, bottom, _, _ = crop_box(page)
         return [
@@ -115,6 +117,18 @@ def crop_box(page: pdfium.PdfPage) -> PdfBox:
     if box is None:
         raise ValueError("a PDF page with neither a crop box nor a media box")
     return box
+
+
+def shows(page: pdfium.PdfPage) -> Callable[[PdfBox], bool]:
+    """Whether a box as pdfium gives it has its middle on the part of `page` shown: pdfium reads
+    what a crop hides too."""
+    left, bottom, right, top = crop_box(page)
+
+    def shown(box: PdfBox) -> bool:
+        x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        return left <= x <= right and bottom <= y <= top
+
+    return shown
 
 
 def displayed(box: PdfBox, rotation: int, width: float, height: float) -> Box:
@@ -160,15 +174,15 @@ def displayer(page: pdfium.PdfPage) -> Callable[[PdfBox], Box]:
 
 
 def page_chars(page: pdfium.PdfPage) -> list[Printed]:
-    """Each printed character of a page (spaces and controls left out), its middle on the page as
+    """Each printed character a page shows (spaces and controls left out), its middle as
     displayed, and the quarter turn it prints at in the page's own space; None when pdfium gives
     it no angle."""
-    shown = displayer(page)
+    shown, seen = displayer(page), shows(page)
     text = page.get_textpage()
     out: list[Printed] = []
     for i in range(text.count_chars()):
         code = pdfium_c.FPDFText_GetUnicode(text, i)
-        if code <= 32:
+        if code <= 32 or not seen(text.get_charbox(i)):
             continue
         angle = pdfium_c.FPDFText_GetCharAngle(text, i)
         x0, y0, x1, y1 = shown(text.get_charbox(i))

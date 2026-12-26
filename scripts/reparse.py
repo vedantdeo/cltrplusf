@@ -108,7 +108,9 @@ def main() -> None:
         return
     todo = [(p, d) for p, d in refresh.pdfs() if stale(p, d)]
     turned = sum(len(preparse.turns(p)) for p, _ in todo)
-    print(f"{len(todo)} PDFs to parse again, {turned} pages turned upright", flush=True)
+    cut = sum(len(preparse.spreads(p)) for p, _ in todo)
+    counts = f"{turned} pages turned upright, {cut} double pages cut in two"
+    print(f"{len(todo)} PDFs to parse again, {counts}", flush=True)
     for _, doc_id in todo:
         print(f"  {doc_id}", flush=True)
     if not args.dry_run:

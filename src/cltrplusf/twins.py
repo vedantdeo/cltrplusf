@@ -1,4 +1,4 @@
-"""Docling's reading of a PDF with twins (`preparse.printed_pages`), settled: each item kept from
+"""Docling's reading of a PDF with twins (`preparse.twin_pages`), settled: each item kept from
 the copy where it reads level (`levelled`), the turned page's items placed in the twin's reading
 order; `reading_key` names caches built from it."""
 
@@ -25,7 +25,7 @@ def reading_key(path: Path) -> str:
     """`key`, and for a PDF with a twin the placing fingerprint too: the key of a cache built from
     the levelled, placed reading rather than from Docling's parse."""
     found = preparse.key(path)
-    return f"{found}p{_PLACING_FINGERPRINT}" if preparse.printed_pages(path) else found
+    return f"{found}p{_PLACING_FINGERPRINT}" if preparse.twin_pages(path) else found
 
 
 def level_share(page: pdfium.PdfPage, box: Box) -> float | None:
@@ -45,7 +45,7 @@ def levelled(document: DoclingDocument, path: Path) -> DoclingDocument:
     its twin kept only from the copy where most of its characters print level (`level_share`); an
     item printing none is kept on the original page. A picture, or an item printing nothing, is
     also kept in a copy while it holds an item kept there. Unchanged for a PDF with no twin."""
-    printed = preparse.printed_pages(path)
+    printed = preparse.twin_pages(path)
     if not printed:
         return document
     pages = set(printed) | set(printed.values())

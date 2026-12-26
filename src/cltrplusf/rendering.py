@@ -110,8 +110,8 @@ def _rendered_items(
 def tables_of(
     document: DoclingDocument, printed: Mapping[int, int] | None = None
 ) -> list[TableItem]:
-    """Docling's tables in the order `elements_of` renders them: by the page each prints on, a
-    twin's (`printed`, as `preparse.printed_pages` gives it) after its page's own."""
+    """Docling's tables in the order `elements_of` renders them: by the page of the PDF each prints
+    on (`printed`, as `preparse.printed_pages` gives it), a page's own by the copy's order."""
     found = [
         (number, item)
         for number, item in _rendered_items(document, printed or {})
@@ -160,11 +160,12 @@ def elements_of(
     included, running page headers kept apart as `running`, a table printed one row a line between
     its caption lines (counted as header rows) and its footnotes, its filled cells joined by
     spaces. A page with nothing on it comes back with no elements, not missing (invariant 19).
-    A page `printed` maps to another (a twin, `preparse.printed_pages`) has its elements on that
-    page and is itself left out.
+    A page `printed` maps to another (a twin, half a double page: `preparse.printed_pages`) has its
+    elements on that page and is itself left out.
     """
-    pages: list[list[Element]] = [[] for _ in range(max(document.pages, default=0))]
     printed = printed or {}
+    count = max((printed.get(n, n) for n in document.pages), default=0)
+    pages: list[list[Element]] = [[] for _ in range(count)]
     for number, item in _rendered_items(document, printed):
         page = pages[number - 1]
         if item.content_layer == ContentLayer.FURNITURE:
@@ -187,11 +188,11 @@ def elements_of(
             page.append(Element(item.text, heading=True))
         elif isinstance(item, TextItem) and item.text.strip():
             page.append(Element(item.text))
-    return [page for number, page in enumerate(pages, start=1) if number not in printed]
+    return pages
 
 
 def rendered(path: Path, doc_id: str, reading: DoclingDocument) -> Document:
-    """The PDF at `path` as a Document, from Docling's reading of it: a twin's elements on the page
+    """The PDF at `path` as a Document, from Docling's reading of it: each element on the page
     it prints on (`elements_of`), then `assembled`."""
     return assembled(doc_id, elements_of(reading, preparse.printed_pages(path)), source=str(path))
 

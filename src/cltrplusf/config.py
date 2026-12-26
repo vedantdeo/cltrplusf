@@ -100,6 +100,18 @@ UPRIGHT_MIN_CHARS = 50  # a page printing fewer characters is never turned
 UPRIGHT_SHARE = 0.5  # a page is turned when more of its characters than this sit sideways
 UPRIGHT_TWIN_SHARE = 0.25  # a turned page still printing this share level is read twice
 
+SPREAD_MIN_WIDTH = 1100.0  # points: a page this wide may be two printed pages side by side
+SPREAD_MIN_RATIO = 1.2  # and at least this many times wider than tall
+SPREAD_EDGE = 0.1  # share of the height, top and bottom, where page numbers print
+SPREAD_REACH = 20.0  # points a drawing runs past the middle on both sides to cross it
+SPREAD_BACKGROUND = 0.9  # a drawing this share of the width, and taller than a band, is background
+SPREAD_BAND_MAX = 60.0  # points: a shape taller than this is not a line or a row's band
+SPREAD_LINE_MIN = 25.0  # points: a shorter drawn line is no row line
+SPREAD_LINE_GAP = 4.0  # points: row lines closer than this are one
+SPREAD_LEVEL = 1.0  # points: row lines of the two halves this close print level
+SPREAD_CELL_GAP = 8.0  # points between two words of different cells
+SPREAD_NAMED = 0.5  # a column naming more of its rows than this is a label column
+
 DOCLING_DEVICE = "auto"
 
 DOCLING_QUEUE_MAX_SIZE = 8  # pages held between Docling's pipeline stages; its 100 outgrew 16 GB

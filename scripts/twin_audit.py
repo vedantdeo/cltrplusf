@@ -58,10 +58,11 @@ def _inside(x: float, y: float, box: Box) -> bool:
 def audit_page(
     raw: DoclingDocument, kept: DoclingDocument, path: Path, page: int, twin: int
 ) -> tuple[list[Placed], dict[str, object]]:
-    """The items of one twinned page, placed as printed, and its character coverage."""
-    source, copy = pdfium.PdfDocument(str(path)), pdfium.PdfDocument(str(preparse.copy_of(path)))
+    """The items of page `page` of the copy and its `twin`, placed as printed, and its character
+    coverage."""
+    copy = pdfium.PdfDocument(str(preparse.copy_of(path)))
     try:
-        printed = source[page - 1]
+        printed = copy[twin - 1]  # the twin shows the page, or its half, as filed
         order = {
             _signature(item, n, box): k
             for k, (item, n, box) in enumerate(_items(kept, {page, twin}))
@@ -106,19 +107,18 @@ def audit_page(
         }
         return placed, coverage
     finally:
-        source.close()
         copy.close()
 
 
 def draw(
-    path: Path, page: int, placed: list[Placed], coverage: dict[str, object], out: Path
+    path: Path, twin: int, placed: list[Placed], coverage: dict[str, object], out: Path
 ) -> None:
-    """The page as printed: kept items solid in their copy's colour, numbered in reading order and
-    labelled with their x0-x1 and y0; dropped items dashed grey; lost characters red, kept twice
-    magenta, never read black."""
-    pdf = pdfium.PdfDocument(str(path))
+    """The twinned page as printed: kept items solid in their copy's colour, numbered in reading
+    order and labelled with their x0-x1 and y0; dropped items dashed grey; lost characters red,
+    kept twice magenta, never read black."""
+    pdf = pdfium.PdfDocument(str(preparse.copy_of(path)))
     try:
-        image = pdf[page - 1].render(scale=SCALE).to_pil().convert("RGB")
+        image = pdf[twin - 1].render(scale=SCALE).to_pil().convert("RGB")
     finally:
         pdf.close()
     image = Image.blend(image, Image.new("RGB", image.size, "white"), 0.35)
@@ -163,7 +163,7 @@ def main() -> None:
     pdfs = [folder / f"{n}.pdf" for n in names] or sorted(folder.glob("*.pdf"))
     report: list[dict[str, object]] = []
     for path in pdfs:
-        twinned = preparse.printed_pages(path)
+        twinned = preparse.twin_pages(path)
         if not twinned:
             continue
         doc_id = f"verify-annual-{path.stem}"
@@ -173,7 +173,7 @@ def main() -> None:
         raw = DoclingDocument.load_from_json(corpus.parse_file(path, doc_id))
         for twin, page in sorted(twinned.items(), key=lambda t: t[1]):
             placed, coverage = audit_page(raw, kept, path, page, twin)
-            draw(path, page, placed, coverage, out / f"{path.stem}-p{page}.png")
+            draw(path, twin, placed, coverage, out / f"{path.stem}-p{page}.png")
             row = {k: v for k, v in coverage.items() if not k.startswith("_")}
             row |= {"pdf": path.stem, "page": page, "twin": twin}
             row["items"] = [
