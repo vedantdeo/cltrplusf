@@ -15,6 +15,7 @@ import base64
 import gzip
 import hashlib
 import html
+import inspect
 import io
 import json
 import random
@@ -29,7 +30,7 @@ import table_eval as te
 
 from cltrplusf.geometry import Box
 from cltrplusf.pages import read_words
-from cltrplusf.preparse import opened
+from cltrplusf.preparse import opened, printed_pages
 from cltrplusf.tables import Table, render
 from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Grid, GridCell
@@ -165,7 +166,7 @@ def select() -> None:
 
 
 def _page_png(name: str, page: int, box: Box, top: float) -> bytes:
-    """The page, upright as the reader sees it, from `top` down to the table's foot, full width."""
+    """The copy's page (`_box`), upright, from `top` down to the table's foot, full width."""
     pdf = opened(te.VERIFY / name)
     try:
         image = pdf[page - 1].render(scale=SCALE).to_pil()
@@ -195,12 +196,20 @@ def _listed() -> dict[str, str]:
     return out
 
 
-def _box(name: str, page: int, k: int) -> tuple[Box, float]:
-    """A table's box, and the top of what prints above it: the foot of the table above it on the
-    page, else the page top."""
-    boxes = {i.key[2]: i.box for i in te.inputs_on(name, {page})}
-    box = boxes[k]
-    return box, max((b[3] for j, b in boxes.items() if j != k and b[3] <= box[1] + 2), default=0.0)
+def _box(name: str, page: int, k: int) -> tuple[int, Box, float]:
+    """The page of the pre-parse's copy a table was read on, its box there, and the top of what
+    prints above it: the foot of the table above it on that page, else the page top."""
+    on_page = {i.key[2]: i for i in te.inputs_on(name, {page})}
+    own = on_page[k]
+    above = (i.box[3] for i in on_page.values() if i is not own and i.copy_page == own.copy_page)
+    return own.copy_page, own.box, max((y for y in above if y <= own.box[1] + 2), default=0.0)
+
+
+def _copy_pages(path: Path, page: int) -> list[int]:
+    """The pages of the pre-parse's copy that print a PDF's page: both halves of a double page."""
+    printed = printed_pages(path)
+    own = [] if page in printed else [page]
+    return own + sorted(c for c, p in printed.items() if p == page)
 
 
 def above_lines(words: Sequence[tuple[str, Box]], box: Box, top: float) -> list[str]:
@@ -241,11 +250,11 @@ def draft(spec: str) -> None:
     page, k = int(page_s), int(k_s)
     gold = next((g for g in read_gold() if g.key == (name, page, k)), None)
     te.use(_set_of(gold) if gold else "verify")
-    box, top = _box(name, page, k)
+    copy_page, box, top = _box(name, page, k)
     DRAFTS.mkdir(parents=True, exist_ok=True)
     stem = f"{name.split('/')[-1][:-4]}-p{page}-t{k}"
-    (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, page, box, top))
-    words = [(t, b) for t, b, _ in read_words(te.VERIFY / name, [page])[page]]
+    (DRAFTS / f"{stem}.png").write_bytes(_page_png(name, copy_page, box, top))
+    words = [(t, b) for t, b, _ in read_words(te.VERIFY / name, [copy_page])[copy_page]]
     lines = [f"ABOVE  {line}" for line in above_lines(words, box, top)]
     (DRAFTS / f"{stem}.txt").write_text("\n".join([*lines, *box_lines(words, box)]) + "\n")
     print(DRAFTS / f"{stem}.png")
@@ -299,7 +308,7 @@ def review() -> None:
         if not gold.grid.cells:
             continue
         te.use(_set_of(gold))
-        pngs = [_page_png(n, p, *_box(n, p, t)) for n, p, t in gold.keys]
+        pngs = [_page_png(n, *_box(n, p, t)) for n, p, t in gold.keys]
         srcs = ["data:image/png;base64," + base64.b64encode(png).decode() for png in pngs]
         images = "".join(f"<img src='{src}'>" for src in srcs)
         parts.append(
@@ -471,7 +480,8 @@ def _outside_pages(golds: Sequence[Gold]) -> dict[str, dict[int, str]]:
             if page is not None:
                 wanted[g.name].update(range(page, g.page + 1))
     body = json.dumps({n: sorted(p) for n, p in sorted(wanted.items())})
-    stamp = hashlib.sha256((body + te.inputs_fingerprint()).encode()).hexdigest()[:12]
+    code = "".join(inspect.getsource(f) for f in (_outside_pages, _copy_pages))
+    stamp = hashlib.sha256((body + code + te.inputs_fingerprint()).encode()).hexdigest()[:12]
     kept = te.RUNS / f"gold-pages-{stamp}.json.gz"
     if kept.exists():
         read = json.loads(gzip.decompress(kept.read_bytes()))
@@ -479,8 +489,9 @@ def _outside_pages(golds: Sequence[Gold]) -> dict[str, dict[int, str]]:
     out: dict[str, dict[int, str]] = {}
     for name, pages in sorted(wanted.items()):
         te.use(_set_of(next(g for g in golds if g.name == name)))
-        read_pages = read_words(te.VERIFY / name, sorted(pages))
-        out[name] = {p: " ".join(t for t, _, _ in words) for p, words in read_pages.items()}
+        copies = {p: _copy_pages(te.VERIFY / name, p) for p in sorted(pages)}
+        words = read_words(te.VERIFY / name, sorted({c for cs in copies.values() for c in cs}))
+        out[name] = {p: " ".join(t for c in cs for t, _, _ in words[c]) for p, cs in copies.items()}
     for old in te.RUNS.glob("gold-pages-*.json.gz"):
         old.unlink()
     kept.parent.mkdir(parents=True, exist_ok=True)

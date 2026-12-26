@@ -4941,25 +4941,11 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": "6."
+     "text": "6. (a) Amount spent on CSR Projects (both Ongoing Project and other than Ongoing Project):"
     },
     {
      "row": 0,
      "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "(a)"
-    },
-    {
-     "row": 0,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "Amount spent on CSR Projects (both Ongoing Project and other than Ongoing Project):"
-    },
-    {
-     "row": 0,
-     "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "₹ 20.32 crore"
@@ -4969,25 +4955,11 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "(b) Amount spent in Administrative Overheads"
     },
     {
      "row": 1,
      "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "(b)"
-    },
-    {
-     "row": 1,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "Amount spent in Administrative Overheads"
-    },
-    {
-     "row": 1,
-     "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "₹ 5.53 crore"
@@ -4997,25 +4969,11 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "(c) Amount spent on Impact Assessment, if applicable"
     },
     {
      "row": 2,
      "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "(c)"
-    },
-    {
-     "row": 2,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "Amount spent on Impact Assessment, if applicable"
-    },
-    {
-     "row": 2,
-     "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "Nil"
@@ -5025,25 +4983,11 @@
      "col": 0,
      "rows": 1,
      "cols": 1,
-     "text": ""
+     "text": "(d) Total amount spent for the financial Year [(a)+(b)+(c)] (‘spent’ as clarified by MCA FAQ dated 25 August 2021)"
     },
     {
      "row": 3,
      "col": 1,
-     "rows": 1,
-     "cols": 1,
-     "text": "(d)"
-    },
-    {
-     "row": 3,
-     "col": 2,
-     "rows": 1,
-     "cols": 1,
-     "text": "Total amount spent for the financial Year [(a)+(b)+(c)] (‘spent’ as clarified by MCA FAQ dated 25 August 2021)"
-    },
-    {
-     "row": 3,
-     "col": 3,
      "rows": 1,
      "cols": 1,
      "text": "₹ 25.85 crore"

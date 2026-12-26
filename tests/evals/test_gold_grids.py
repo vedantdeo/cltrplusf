@@ -26,6 +26,7 @@ from gold_grids import (
 )
 from samples import Inputs
 
+from cltrplusf.geometry import Box
 from cltrplusf.tables.model import Grid, GridCell, Note
 from cltrplusf.tables.states import Given
 from cltrplusf.testing import printed_pdf
@@ -532,3 +533,68 @@ def test_a_tables_own_box_ends_its_words_being_allowed_in_the_box_above(
     monkeypatch.setattr(gold_grids, "_outside_pages", lambda golds: {})
     findings = [f for f in gold_grids.checked() if f.key[0] == "a.pdf" and f.check != "box"]
     assert [(f.key, f.check) for f in findings] == found, findings
+
+
+# A PDF whose first sheet is a double page: the copy's pages 1 and 2 print page 1, its 3 page 2.
+_CUT = {1: 1, 2: 1, 3: 2}
+
+
+def _copy_words(path: Path, pages: list[int]) -> dict[int, list[tuple[str, Box, bool]]]:
+    return {c: [(f"copy{c}", (0.0, 0.0, 9.0, 9.0), False)] for c in pages}
+
+
+@pytest.mark.parametrize(
+    ("printed", "page", "text"),
+    [
+        pytest.param({}, 2, "copy2", id="nothing cut, the copy's pages the PDF's"),
+        pytest.param(_CUT, 1, "copy1 copy2", id="a double page, both its halves"),
+        pytest.param(_CUT, 2, "copy3", id="a page after a double page, not the one numbered so"),
+        pytest.param({4: 2}, 2, "copy2 copy4", id="a page with an upright twin, itself too"),
+    ],
+)
+def test_a_title_outside_the_box_is_looked_for_on_the_pages_printing_its_page(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, printed: dict[int, int], page: int, text: str
+) -> None:
+    import gold_grids
+
+    monkeypatch.setattr(gold_grids.te, "RUNS", tmp_path)
+    monkeypatch.setattr(gold_grids, "printed_pages", lambda path: printed)
+    monkeypatch.setattr(gold_grids, "read_words", _copy_words)
+    gold = Gold("a.pdf", page, 0, "tune", Grid((GridCell(0, 0, "x"),), 0), outside=Outside(page))
+    got = gold_grids._outside_pages([gold])
+    assert got == {"a.pdf": {page: text}}, got
+
+
+def test_a_tables_box_is_on_its_half_of_a_double_page_below_that_halfs_tables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import gold_grids
+
+    def on(k: int, copy_page: int, top: float, foot: float) -> Inputs:
+        return Inputs(("a.pdf", 1, k), (0.0, top, 9.0, foot), (), (), (), False, read_on=copy_page)
+
+    found = [on(0, 1, 50.0, 80.0), on(1, 2, 10.0, 30.0), on(2, 2, 90.0, 120.0)]
+    monkeypatch.setattr(gold_grids.te, "inputs_on", lambda name, pages: iter(found))
+    got = gold_grids._box("a.pdf", 1, 2)
+    assert got == (2, (0.0, 90.0, 9.0, 120.0), 30.0), got
+
+
+def test_a_draft_shows_and_lists_the_half_its_table_prints_on(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import gold_grids
+
+    shown: list[int] = []
+
+    def png(name: str, page: int, box: Box, top: float) -> bytes:
+        shown.append(page)
+        return b""
+
+    monkeypatch.setattr(gold_grids, "DRAFTS", tmp_path)
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: [])
+    monkeypatch.setattr(gold_grids, "_box", lambda n, p, k: (3, (0.0, 0.0, 9.0, 9.0), 0.0))
+    monkeypatch.setattr(gold_grids, "_page_png", png)
+    monkeypatch.setattr(gold_grids, "read_words", _copy_words)
+    gold_grids.draft("a.pdf:2:0")
+    text = (tmp_path / "a-p2-t0.txt").read_text()
+    assert shown == [3] and "copy3" in text, (shown, text)
