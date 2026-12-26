@@ -580,7 +580,11 @@ def test_a_row_of_words_in_its_columns_prints_them_all(tmp_path: Path) -> None:
         (260.0, 630.0, "NA"),
         *_PRINTED[10:],
     ]
-    _, body = _grid(tmp_path, printed, _CELLS)
+    rows = [
+        _cell("Notice period", 4, 0, (55, 155, 90, 165)),
+        _cell("Total", 5, 0, (55, 165, 90, 175)),
+    ]
+    _, body = _grid(tmp_path, printed, [*_CELLS, *rows])
     assert ("Notice period", "NA", "NA") in body, body
     assert ("Secured:", "", "") in body, "a title still prints whole in its label"
 

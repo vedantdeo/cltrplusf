@@ -534,7 +534,7 @@ def _top(x: float = 200.0) -> list[tuple[float, float, str]]:
             id="its header again, its columns elsewhere",
         ),
         pytest.param(
-            [*TOP_HEAD, *[(x, y, "nil" if x > 100 else t) for x, y, t in _top()]],
+            [*TOP_HEAD, *[(x, y, "held" if x > 100 else t) for x, y, t in _top()]],
             [],
             [],
             2,

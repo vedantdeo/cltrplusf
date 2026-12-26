@@ -14,7 +14,7 @@ from cltrplusf.config import (
     TABLE_GUTTER_MIN_CHARS,
     TABLE_PHRASE_GAP,
 )
-from cltrplusf.printed import is_figure
+from cltrplusf.printed import SCALE_WORD, is_figure, nil_word
 from cltrplusf.tables.model import Piece, Rule
 
 _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
@@ -180,19 +180,29 @@ def phrases(line: Sequence[Piece], walls: Sequence[float] = ()) -> list[list[Pie
 
 
 _JOINS = re.compile(r"^(?:to|and|&|at|[-–—])$", re.I)  # "33.79% to 36.25%", "₹ 549.31 at ..."
+_SCALE = re.compile(rf"^{SCALE_WORD}[.,]?$", re.I)
 _SIGNS = re.compile(r"^(?:₹|Rs\.?|[A-Z]{3})$")
 
 
 def value_phrase(phrase: Sequence[Piece]) -> bool:
-    """A phrase of values alone: values, dashes, currency signs, dates and years, and the words
-    joining them."""
-    return all(_value_part(p.text.strip()) for p in phrase)
+    """A phrase of values alone: values, dashes, nil words, currency signs, dates and years, the
+    words joining them, and the scale a number is printed in ("₹ 52,413 crore")."""
+    parts = [p.text.strip() for p in phrase]
+    return all(_value_part(t) or _scales(t, parts[:i]) for i, t in enumerate(parts))
+
+
+def _scales(text: str, before: Sequence[str]) -> bool:
+    """Whether a scale word follows a number, other scale words between ("2 lakh crore")."""
+    if not _SCALE.match(text):
+        return False
+    last = next((t for t in reversed(before) if not _SCALE.match(t)), "")
+    return is_figure(_SPACED_SEP.sub("", last))
 
 
 def _value_part(text: str) -> bool:
     if is_figure(_SPACED_SEP.sub("", text)):
         return True  # a value, a date or a year
-    return bool(_JOINS.match(text) or _SIGNS.match(text))
+    return bool(_JOINS.match(text) or _SIGNS.match(text)) or nil_word(text)
 
 
 def label_right(lines: Sequence[Sequence[Piece]]) -> float | None:

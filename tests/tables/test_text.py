@@ -55,12 +55,12 @@ def test_header_lines_are_the_leading_lines_in_rows_of_headings_only() -> None:
 def test_text_rows_join_a_docling_rows_lines_per_column() -> None:
     lines = [
         [piece("1.", 0, 8), piece("Equal", 30, 50), piece("All", 120, 130)],
-        [piece("opportunity", 30, 70), piece("employees", 120, 160)],
+        [piece("opportunity", 30, 70, top=12), piece("employees", 120, 160, top=12)],
         [
-            piece("2.", 0, 8),
-            piece("Leave", 30, 50),
-            piece("182", 120, 135),
-            piece("days", 137, 150),
+            piece("2.", 0, 8, top=24),
+            piece("Leave", 30, 50, top=24),
+            piece("182", 120, 135, top=24),
+            piece("days", 137, 150, top=24),
         ],
     ]
     columns = [[0, 1, 2], [1, 2], [0, 1, 2, 2]]
@@ -72,7 +72,7 @@ def test_text_rows_join_a_docling_rows_lines_per_column() -> None:
 
 
 def test_text_rows_without_docling_rows_take_a_row_per_line() -> None:
-    lines = [[piece("Equal", 0, 20)], [piece("opportunity", 0, 40)]]
+    lines = [[piece("Equal", 0, 20)], [piece("opportunity", 0, 40, top=12)]]
     assert [r.label for r in text_rows(lines, [[0], [0]], [-1, -1], 25.0)] == [
         "Equal",
         "opportunity",

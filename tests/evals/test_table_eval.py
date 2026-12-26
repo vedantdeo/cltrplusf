@@ -15,6 +15,7 @@ from samples import COUNTS, Inputs, Record, read_run
 
 from cltrplusf import preparse, twins
 from cltrplusf.tables import read as tables_read
+from cltrplusf.tables.model import Row, Table
 from cltrplusf.testing import Grid, docling
 
 
@@ -104,8 +105,6 @@ def test_a_full_run_writes_every_read_pdfs_records_and_counts_the_unread(
 def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from cltrplusf.tables.model import Row, Table
-
     nesting = [
         {"name": "a.pdf", "page": p, "table": 0, "split": "tune", "rows": ["x"], "parents": [0]}
         for p in (2, 3)
@@ -187,3 +186,19 @@ def test_a_full_runs_stamp_moves_with_the_twin_rules(
     before = te.run_fingerprint()
     monkeypatch.setattr(module, rule, "another rule")
     assert te.run_fingerprint() != before
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        pytest.param(1, {"down"}, id="a row's first line"),
+        pytest.param(2, {"up", "down"}, id="its middle one"),
+        pytest.param(3, {"up"}, id="its last"),
+        pytest.param(4, {"none"}, id="a whole row"),
+        pytest.param(9, {"none"}, id="a line in no row"),
+    ],
+)
+def test_a_lines_wrap_is_read_from_the_row_holding_it(line: int, expected: set[str]) -> None:
+    rows = [Row("", {}, {}, 0.0, False, lines) for lines in ([1, 2, 3], [4])]
+    table = Table(1, (0, 0, 1, 1), [], 1, 0.0, rows, Row("", {}, {}, 0.0, False, []))
+    assert te._wraps(table, line) == expected

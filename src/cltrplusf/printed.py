@@ -16,8 +16,10 @@ MAIN_LINE = re.compile(r"\s*(?:[IVX]{1,5}|[A-H])[.)]?\s")  # IX, XI, D., II. ope
 ENUMERATOR = re.compile(r"\(?(?:[a-z]|[ivx]+|\d{1,2})[.)](?=\s|$)")  # a), (ii), 9. open an item
 FIGURE = re.compile(r"(?!\d+\.$)[(\[{]?[-+]?[\d,.]*\d[\d,.]*%?[)\]}]?%?")  # (12) {99) 9.8%; no `1.`
 NIL = r"\.\.|[-–—]"  # what prints a nil figure
+SCALE_WORD = r"(?:crores?|cr|lakhs?|lacs?|millions?|mn|billions?|bn|thousands?)"  # after a number
 RAISED = re.compile(r"<sup>.*?</sup>")  # a mark printed raised, as the tables reader keeps it
 FORMAT_TAGS = ("sup",)  # tags the reader writes into a cell for formatting, sorted: never words
+_NIL_WORD = re.compile(r"nil|n\.?a\.?|n/a", re.I)
 _TAG = re.compile(rf"</?(?:{'|'.join(FORMAT_TAGS)})>")
 
 
@@ -64,6 +66,11 @@ def number(text: str) -> tuple[float, int, bool] | None:
     if match.group(1) or match.group(2):  # a closing bracket can fall in the next cell
         value = -value
     return value, places, bool(match.group(5))
+
+
+def nil_word(text: str) -> bool:
+    """Whether a cell prints a word where a figure would stand, in any case: "Nil", "NA", "N.A."."""
+    return bool(_NIL_WORD.fullmatch(text.strip()))
 
 
 def figure_row(row: Sequence[str]) -> bool:

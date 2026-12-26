@@ -282,6 +282,18 @@ nil dash are one character, so no character mapping can part them.
   summed (report #14).
 - **Footnote markers by geometry** (15): small, raised glyphs go to a footnote field (report #10).
 
+### 70 — Would the next word have fitted: a possible row signal
+
+An idea to try, not measured; Vedant judged it weak on its own (2026-12-26). Text wraps only when
+its line is full, so if the upper line's width, a space and the lower line's first word come to no
+more than the widest line in that column, the break was meant and a new entry starts.
+
+- **Case for it:** Bajaj FY25 p269, "Authorised" and "300,000,000 equity shares…" between the same
+  two drawn lines, read as one row. Needs no capitals, bold or word lists.
+- **Known weak spots:** a column of short lines hides its real room; indents; cells broken early on
+  purpose (addresses, lists), which it would split.
+- **First step:** its accuracy on the gold line pairs, label column only, before it joins any rule.
+
 ### 19 · 21 — Thresholds and wraps
 
 - **Font-relative thresholds** (19, poppler): gaps as fractions of the font size, not points

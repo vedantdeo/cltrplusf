@@ -45,7 +45,7 @@ from cltrplusf.tables.read import (
 )
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
-from cltrplusf.tables.rows import Line, read_line, wrap
+from cltrplusf.tables.rows import Line, read_line
 from cltrplusf.tables.states import Given
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))  # the eval modules
@@ -269,7 +269,7 @@ def labelled() -> dict[str, Counter[str]]:
             c["unreachable"] += 1
             continue
         c["n"] += 1
-        c["ok"] += wrap(body, i) == r["wrap"]
+        c["ok"] += r["wrap"] in _wraps(t, r["line"])
     for r in nesting:
         t = tables.get((r["name"], r["page"], r["table"]))
         c = score.setdefault(f"nesting {r['split']}", Counter())
@@ -280,6 +280,13 @@ def labelled() -> dict[str, Counter[str]]:
         c["n"] += len(r["parents"])
         c["ok"] += sum(a == b for a, b in zip(got, r["parents"], strict=True))
     return score
+
+
+def _wraps(table: Table, line: int) -> set[str]:
+    """Where a printed line's row goes on: up, down or both; none when the line is a whole row."""
+    row = next((r.lines for r in table.rows if line in r.lines), [])
+    beside = {"up": line - 1, "down": line + 1}
+    return {way for way, n in beside.items() if n in row} or {"none"}
 
 
 def _body_lines(table: Table) -> list[Line]:

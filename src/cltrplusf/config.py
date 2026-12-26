@@ -160,11 +160,7 @@ TABLE_TITLE_WORDS = 12  # a line of more words above a table is prose, not its t
 TABLE_TITLE_REACH = 40.0  # points above a page's first table its title prints within
 TABLE_TITLE_SIDE = 40.0  # points either side of a table's box its title may start or end
 EVAL_WORKERS = 6  # processes a full table eval reads its PDFs in
-TABLE_ROW_RULE_SHARE = 0.8  # of ruled groups printing values, printing one value line: row-ruled
-TABLE_ROW_RULE_REACH = (
-    4.0  # points: a rule splitting rows starts at most this far right of their text
-)
-TABLE_ROW_RULE_MIN = 3  # ruled groups printing values a table needs to be read as row-ruled
+TABLE_ROW_RULE_SHARE = 0.8  # of the parts drawn lines cut, holding one row: a line under each row
 TABLE_COLUMN_BREAK_MIN = 3  # row rules a break must recur on to part columns
 TABLE_GUTTER_SHARE = (
     0.1  # a column gutter: an x-range at most this share of body lines print across
@@ -179,7 +175,6 @@ TABLE_HEADER_RANGE_MIN_CHARS = (
 TABLE_SPAN_VETO_SHARE = 0.5  # of lines printing both sides of a gap, binding across it: no gutter
 TABLE_PHRASE_GAP = 1.5  # in line heights: a wider gap inside a line separates columns
 TABLE_INDENT_STEP = 6.0  # points of indent that put one row under another
-TABLE_SAME_INDENT = 1.5  # points within which two lines start at one indent
 TABLE_RANK_GRID = 3.0  # indents are compared on a grid this many points wide
 TABLE_TEXT_SHARE = 0.5  # a table printing a value on fewer of its labelled rows is read as text
 TABLE_SERIAL_MIN_LINES = 2  # body lines printing a serial number make a serial column

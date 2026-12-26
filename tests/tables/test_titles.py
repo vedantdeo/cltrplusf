@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from cltrplusf.pages import read_words
-from cltrplusf.tables.model import Box, Piece
+from cltrplusf.tables.model import Box, Cell, Piece
 from cltrplusf.tables.read import TableArgs, read_chain, read_table
 from cltrplusf.tables.render import grid
 from cltrplusf.tables.states import Context, Given, split_unit, title_above, title_in
@@ -127,6 +127,11 @@ _BARE = PRINTED[1:]  # no title and no unit printed
 _UNIT = (200.0, 700.0, "(Rs. in crore)")
 _HERE = Given("Investments", "(Rs. in crore)")
 _AWAY = Given("Elsewhere", "(Rs. in lakhs)")
+_ROWS = [  # Docling's rows: two of headings, one of the body
+    Cell("Investments", 0, 0, 1, 1, (55.0, 86.0, 90.0, 94.0), header=True),
+    Cell("Particulars", 1, 0, 2, 1, (55.0, 96.0, 90.0, 104.0), header=True),
+    Cell("Cash", 2, 0, 3, 1, (55.0, 106.0, 90.0, 114.0)),
+]
 
 
 @pytest.mark.parametrize(
@@ -143,8 +148,8 @@ def test_a_given_title_and_unit_fill_in_only_what_is_not_read(
     tmp_path: Path, printed: Printed, given: Given | None, expected: tuple[str, str]
 ) -> None:
     words = read_words(printed_pdf(tmp_path / "t.pdf", printed), [1])[1]
-    alone = read_table(1, INSIDE, [], words, given=given)
-    [chained] = read_chain([TableArgs(1, INSIDE, [], words, given=given)])
+    alone = read_table(1, INSIDE, _ROWS, words, given=given)
+    [chained] = read_chain([TableArgs(1, INSIDE, _ROWS, words, given=given)])
     for table in (alone, chained):
         assert table is not None
         assert (table.title, table.unit) == expected

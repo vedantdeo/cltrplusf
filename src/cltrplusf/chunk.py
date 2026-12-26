@@ -25,6 +25,7 @@ from cltrplusf.config import (
     HEADING_MAX_WORDS,
     HEADING_MIN_CAPITAL_RATIO,
 )
+from cltrplusf.printed import SCALE_WORD
 
 # Typographic characters a PDF uses and a hand-typed label does not, folded to their ASCII forms.
 _TYPOGRAPHY = str.maketrans(
@@ -479,7 +480,7 @@ _SCALE = re.compile(
 _BASIS = re.compile(r"\b(consolidated|standalone)\b", re.IGNORECASE)
 # A scale word right after a number, "6,893 crore", "4.5 mn": a text that states its own scale.
 _NUMBER_SCALED = re.compile(
-    r"\d[\d,.]*\s*(?:crores?|cr|lakhs?|lacs?|millions?|mn|billions?|bn|thousands?)\b",
+    rf"\d[\d,.]*\s*{SCALE_WORD}\b",
     re.IGNORECASE,
 )
 _YEAR = re.compile(r"\b(?:19|20)\d\d(?:-\d\d)?\b")

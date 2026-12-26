@@ -32,8 +32,8 @@ before reading the tree.
 | `tables.columns` | a table's own columns (`detect`): body gutters few lines print across (`TABLE_GUTTER_SHARE`, `TABLE_GUTTER_MIN` line heights, narrower where the header's last line gaps too), a region of two printed figure columns split where they do not overlap, the label column to the last gutter before the first value (a text table's to the first gutter); every piece placed (`place`: a value by its right edge, anything else by overlap); `label_edge` for a table printing no value; Docling only checked (`docling_disagrees`) | `grid`, `header`, `config` |
 | `tables.rules` | a table's own rules and shaded areas (`within`, `fills_within`), from what `pages` reads, kept on `Table.rules` by `read_table` | `model` |
 | `tables.header` | where the body begins (`header_rows`); the label column's edge (`label_right`: the leftmost column of figures lined up on two lines or more, in phrases of values alone; no Docling); header lines printed mid-table (`block_heads`) | `printed`, `config` |
-| `tables.text` | a table of text read flat by Docling's rows (`docling_rows`, `header_lines`, `text_rows`) | `rows` |
-| `tables.rows` | body lines into rows; a wrapped label joined up, down or around its values (`wrap`), never across a drawn rule (`ruled_gaps`); in a table ruled row by row (`TABLE_ROW_RULE_SHARE`, `TABLE_ROW_RULE_MIN`) a ruled group's label lines joined into its one value row at its weight and indent, a label hanging allowed (`_ruled_row`) | `header`, `model`, `printed`, `config` |
+| `tables.text` | a table of text read flat (`text_rows`, its rows by `rows.rows_of`); Docling's row of each line (`docling_rows`, `header_lines`) | `rows` |
+| `tables.rows` | body lines into rows (`rows_of`): a row holds one entry per column, and starts (`row_starts`) by the first that answers: a line drawn above it, full or broken (`ruled_gaps`); no space above it, the same row; a second figure in a column; no line drawn in a table drawing one under each row (`TABLE_ROW_RULE_SHARE`), the same row; Docling's row of the line | `header`, `model`, `printed`, `config` |
 | `tables.nest` | the section tree; totals checked by their sums (`adds_up`, `addends`), the section a total closes chosen by them | `config` |
 | `tables.read` | `read_table` (a table's kind, its blocks; `prior_in_brackets`), `reading_fingerprint` (every `tables` module, `geometry`, `pages`, `printed` and `TABLE_` setting), `cells_of`, `sources` (a PDF's pages as `read_table` reads them), `read_item`, `read_items` (one per Docling table, None where unread, the brackets note read from the document), `with_tables` (a rendered PDF's tables re-rowed, for `filed`), `read_tables`, `keys`, `sections` | the above, `pages`, `rendering`, `chunk`, `preparse` |
 | `tables.prior` | previous-year figures in brackets on the line under each row, where the document says so (`states_prior_in_brackets`): folded into the row above as columns `width + j`, positive (`fold`); headers a year back (`year_back`) | `model` |
@@ -103,8 +103,9 @@ before reading the tree.
   above and below it, opens a block; the one-phrase labels above it are the block's title, holding
   every row of the block, a figure in it part of its words. Each block nests on its own, and a
   section's years are its block's.
-- **Wraps:** a lowercase opener, a connective or an open bracket joins lines; a plain label over a
-  row at its own indent is that row's first line; a label may wrap around its values.
+- **Rows** (Vedant, 2026-12-26: one entry per column, no word lists): one question between every two
+  lines, answered by drawn lines, then space, then figures, then whether the table draws a line
+  under each row, and Docling's rows last, to be made irrelevant (docs/state-machine.md, "Rows").
 - **Nesting** (Vedant: index the innermost level; a parent's own rows are a section of their own;
   the layout proposes, arithmetic decides): numbered note titles on top, then indent, bold and
   capitals; a label under a label is its child; a value row with rows indented under it is a

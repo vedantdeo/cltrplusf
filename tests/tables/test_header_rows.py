@@ -1,4 +1,4 @@
-"""`tables.header` and `tables.rows`: where the body begins, and wrapped labels joined."""
+"""`tables.header`: where the body begins."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from cltrplusf.tables.header import (
     label_right,
     phrases,
     section_row,
+    value_phrase,
 )
 from cltrplusf.tables.model import Piece
-from cltrplusf.tables.rows import Line, read_line, rows_of, wrap
 from cltrplusf.testing import piece
 
 EDGE = 60.0  # where the label column ends in these tables
@@ -345,158 +345,6 @@ def test_a_table_printing_no_value_has_no_header_to_find() -> None:
     assert header_rows([[piece("Name", 0, 20)], [piece("Director", 0, 30)]], EDGE) is None
 
 
-def _line(
-    label: str, x: float = 0.0, bold: bool = False, values: bool = False, numbered: bool = False
-) -> Line:
-    return Line(label + (" 100" if values else ""), label, x, numbered, bold, values)
-
-
-@pytest.mark.parametrize(
-    ("lines", "i", "expected"),
-    [
-        pytest.param(
-            [_line("Other Financial Assets at Amortised", values=True), _line("cost")],
-            1,
-            "up",
-            id="a lowercase second line",
-        ),
-        pytest.param(
-            [_line("Total outstanding dues of", values=True), _line("Micro enterprises")],
-            1,
-            "up",
-            id="the line above ends on a connective",
-        ),
-        pytest.param(
-            [_line("Total for a", values=True), _line("Year")],
-            1,
-            "up",
-            id="the line above ends on the article a",
-        ),
-        pytest.param(
-            [_line("Preference shares Series A", values=True), _line("Debentures")],
-            1,
-            "none",
-            id="a label ending in capital A is not the article",
-        ),
-        pytest.param(
-            [_line("Equity shares Class A"), _line("Debentures")],
-            0,
-            "none",
-            id="a label ending in capital A does not wrap down",
-        ),
-        pytest.param(
-            [_line("Bonds (cumulative", values=True), _line("Redeemable)")],
-            1,
-            "up",
-            id="the line above leaves a bracket open",
-        ),
-        pytest.param(
-            [_line("National Bank for Agriculture and"), _line("Rural Development")],
-            0,
-            "down",
-            id="ending on a connective",
-        ),
-        pytest.param(
-            [_line("Investment in deposits"), _line("", values=True), _line("(original maturity)")],
-            0,
-            "down",
-            id="wrapped around its own values",
-        ),
-        pytest.param(
-            [_line("Commercial vehicle"), _line("Undertaking", values=True)],
-            0,
-            "down",
-            id="a plain label over a row at its indent",
-        ),
-        pytest.param(
-            [_line("Secured", bold=True), _line("Term loans", values=True)],
-            0,
-            "none",
-            id="a bold section label",
-        ),
-        pytest.param(
-            [_line("Secured:"), _line("Term loans", values=True)],
-            0,
-            "none",
-            id="a label ending in a colon",
-        ),
-        pytest.param(
-            [_line("Investments"), _line("Mutual funds", x=20, values=True)],
-            0,
-            "none",
-            id="a row indented under it",
-        ),
-        pytest.param(
-            [_line("Revenue", values=True), _line("(a) Others", numbered=True)],
-            1,
-            "none",
-            id="a numbered line starts its own row",
-        ),
-    ],
-)
-def test_wrap(lines: list[Line], i: int, expected: str) -> None:
-    assert wrap(lines, i) == expected
-
-
-def test_read_line_splits_label_from_values() -> None:
-    line = read_line(
-        [
-            piece("(a)", 0, 10),
-            piece("Loans", 20, 40),
-            piece("1,234", 150, 170),
-            piece("–", 200, 204),
-        ],
-        EDGE,
-    )
-    assert (line.label, line.text_x, line.numbered, line.values) == ("(a) Loans", 20, True, True)
-
-
-def test_rows_of_joins_wrapped_labels_and_keeps_every_cell() -> None:
-    body = [
-        [
-            piece("Other", 0, 20),
-            piece("Financial", 22, 50),
-            piece("Assets", 52, 59),
-            piece("741", 150, 165),
-            piece("1,149", 200, 220),
-        ],
-        [piece("cost", 0, 20)],
-        [piece("Others", 0, 30), piece("420", 150, 165), piece("399", 205, 220)],
-    ]
-    columns = [[0, 0, 0, 1, 2], [0], [0, 1, 2]]
-    rows = rows_of(body, columns, EDGE, first=3)
-    assert [(r.label, r.lines) for r in rows] == [
-        ("Other Financial Assets cost", [3, 4]),
-        ("Others", [5]),
-    ]
-    assert rows[0].cells == {0: "Other Financial Assets cost", 1: "741", 2: "1,149"}
-    assert rows[0].values == {1: (741.0, 0), 2: (1149.0, 0)}
-
-
-def test_rows_of_carries_a_label_down_into_its_row() -> None:
-    body = [
-        [piece("Commercial", 0, 40), piece("vehicle", 42, 59)],
-        [piece("undertaking", 0, 50), piece("690", 150, 165)],
-    ]
-    [row] = rows_of(body, [[0, 0], [0, 1]], EDGE)
-    assert (row.label, row.values, row.lines) == (
-        "Commercial vehicle undertaking",
-        {1: (690.0, 0)},
-        [0, 1],
-    )
-
-
-def test_a_label_carried_down_takes_the_lowercase_line_below_not_the_row_above() -> None:
-    body = [
-        [piece("Revenue", 0, 30), piece("100", 150, 165)],
-        [piece("National", 0, 30), piece("Bank", 32, 45), piece("and", 47, 58)],
-        [piece("rural", 0, 20), piece("development", 22, 58)],
-        [piece("Others", 0, 30), piece("5", 150, 155)],
-    ]
-    rows = rows_of(body, [[0, 1], [0, 0, 0], [0, 0], [0, 1]], EDGE)
-    assert [r.label for r in rows] == ["Revenue", "National Bank and rural development", "Others"]
-
-
 _ROW = [piece("Revenue", 0, 30), piece("1,000", 150, 170), piece("900", 205, 220)]
 _AS_AT = [
     piece("As", 150, 158),
@@ -595,3 +443,18 @@ def test_header_rows_never_take_two_cells_for_a_section_label(drawn: list[list[f
         [piece("Male", 0, 20), piece("1,000", 150, 170), piece("900", 205, 220)],
     ]
     assert header_rows(_stacked(lines), EDGE, drawn=drawn) == (2 if not drawn else 3)
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        pytest.param("₹ 52,413 crore", True, id="a figure and its scale"),
+        pytest.param("₹ 2 lakh crore", True, id="two scale words"),
+        pytest.param("₹ crore", False, id="a scale with no number before it"),
+        pytest.param("52,413 crore shares", False, id="a word after the scale"),
+        pytest.param("NIL", True, id="nil in capitals"),
+    ],
+)
+def test_value_phrase(words: str, expected: bool) -> None:
+    phrase = [piece(w, 20.0 * i, 20.0 * i + 18) for i, w in enumerate(words.split())]
+    assert value_phrase(phrase) is expected

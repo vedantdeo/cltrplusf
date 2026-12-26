@@ -259,6 +259,36 @@ whose header rows differed, 12 had the unit as an extra row. Gold header rows ri
 53; adjusted GriTS tune 0.920 → 0.930, holdout 0.921 → 0.933; verify headless 206 → 222 (columns
 the unit alone headed), holdout 38 → 27; nothing lost (`grid_lost` counts the unit's words).
 
+## Rows
+
+A row holds one entry per column, so a new one starts where some column starts a new entry
+(Vedant, 2026-12-26). The shape is the columns' own: drawn lines cut first, every space between two
+printed lines is a candidate, a signal confirms it. `rows.row_starts` asks it once for every kind
+of table; the first that answers decides. Counts are the 2,898 gold line pairs, scored
+before scale words and nil counted as figures.
+
+| step | signal | row | right on gold |
+|---|---|---|---|
+| lines | a line drawn between, full or broken | new | 1,793 of 1,817 |
+| candidates | no space between the two lines | same | 114 of 118 |
+| confirm | a second figure in a column of the row | new | 87 of 102 |
+| default | the table draws a line under each row, none here | same | 714 of 729 |
+| default | Docling's row of each line | either | 115 of 132 |
+
+- **A line under each row**: no column prints two figures in `TABLE_ROW_RULE_SHARE` of the parts the
+  drawn lines cut. Lines around sections only say nothing about the rows between them.
+- **A figure** stands in a phrase of values alone, its scale ("₹ 52,413 crore") and nil in any case
+  included, so words holding a number start nothing.
+- **Docling is a stopgap**: improve the signals until its rows no longer matter; report its share.
+- **Tried and left out**: bold starting or stopping (4 of 10 right), an item number (net 1 pair), a
+  wide gap between lines, a label ending unfinished ("of", a comma, an open bracket: 4 pairs of 116,
+  all from its word list), the default decided per part instead of per table (no difference).
+  Not measured: whether the next word would have fitted (`todo.md` 70).
+- **Without the "line under each row" default**: gold tune 0.843 → 0.848, holdout 0.874 → 0.860, and
+  Docling decides 861 pairs instead of 132.
+- **Replaced**: `wrap` and its word list, the row-ruled groups, and text tables' own path, which
+  shared nothing (many tables split once the label column narrowed: TCS FY26 p318, 15 rows to 30).
+
 ## Search: scored edges, best first, backtracking
 
 The invariant (Vedant, 2026-11-30): the machine can read every table correctly, however long the

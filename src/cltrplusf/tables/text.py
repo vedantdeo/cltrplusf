@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from cltrplusf.tables.model import Cell, Piece, Row
-from cltrplusf.tables.rows import line_row, merge, read_line
+from cltrplusf.tables.rows import rows_of
 
 
 def _bands(cells: Sequence[Cell]) -> list[tuple[int, float, float]]:
@@ -44,16 +44,11 @@ def text_rows(
     rows: Sequence[int],
     label_right: float,
     first: int = 0,
+    ruled: Sequence[bool] = (),
 ) -> list[Row]:
-    """The lines as rows, one per Docling row (`rows`, one per line; -1 is a row per line), each
-    labelled by its first column's words; `first` is the first line's number in the table."""
-    out: list[Row] = []
-    for i, (pieces, cols, r) in enumerate(zip(lines, columns, rows, strict=True)):
-        row = line_row(read_line(pieces, label_right), pieces, cols, label_right, first + i)
-        if out and r >= 0 and r == rows[i - 1]:
-            merge(out[-1], row)
-        else:
-            out.append(row)
+    """The lines as rows (`rows_of`; `rows` the Docling row of each), each labelled by its first
+    column's words; `first` is the first line's number in the table."""
+    out = rows_of(lines, columns, label_right, first, ruled, rows)
     for row in out:
         row.label = next((row.cells[c] for c in sorted(row.cells) if _worded(row.cells[c])), "")
     return out

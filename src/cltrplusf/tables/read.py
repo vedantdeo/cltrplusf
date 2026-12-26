@@ -35,7 +35,7 @@ from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
-from cltrplusf.tables.rows import Gap, rows_of, ruled_gaps
+from cltrplusf.tables.rows import rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, straightened, within
 from cltrplusf.tables.states import (
     CONTINUED,
@@ -337,14 +337,20 @@ def _read_table(
     )
     flat_at = place(lines, flat)
     if n is None:
-        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets, gaps)
         table.departures, table.serials = flat_departed, flat_apart
         return table
     labelled = place(
         lines, detect(lines, m, box, edge, rules=rules, serials=serials)
     )  # label column to `edge`
-    below = [r for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:]) if 0 in r.cells]
-    if not any(0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:])):
+    below = [
+        r
+        for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:], docling=at[m:])
+        if 0 in r.cells
+    ]
+    if not any(
+        0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:], docling=at[n:])
+    ):
         below = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
@@ -353,10 +359,12 @@ def _read_table(
     )
     if (end := label_end(spans, apart)) < spans[-1][1]:
         edge = end  # the columns are known: the labels are the label column
-    table = _figures_table(page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules)
+    table = _figures_table(
+        page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules, at
+    )
     table.departures, table.serials = departed, apart
     if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
-        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets)
+        table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets, gaps)
         table.departures, table.serials = flat_departed, flat_apart
     table.inherited = len(carried)
     if named is not None:
@@ -389,8 +397,9 @@ def _figures_table(
     heads: list[tuple[int, int]],
     edge: float,
     prior: bool = False,
-    gaps: Sequence[Gap] = (),
+    gaps: Sequence[bool] = (),
     rules: Sequence[Rule] = (),
+    at: Sequence[int] = (),
 ) -> Table:
     columns = place(lines, spans)
     prior_width = _width(columns, prior)
@@ -402,12 +411,23 @@ def _figures_table(
     root = Row("", {}, {}, 0.0, False, [])
     for k, (lead, (head, start)) in enumerate(zip(leads, blocks, strict=True)):
         end = leads[k + 1] if k + 1 < len(blocks) else len(lines)
-        titles = rows_of(lines[lead:head], columns[lead:head], edge, first=lead) if k else []
+        titles = (
+            rows_of(lines[lead:head], columns[lead:head], edge, first=lead, docling=at[lead:head])
+            if k
+            else []
+        )
         for row in titles:  # a figure in a block's title is part of its words ("more than 5%")
             row.values = {}
             row.label = " ".join(row.cells[c] for c in sorted(row.cells))
         ruled = gaps[start : end - 1]
-        body = rows_of(lines[start:end], columns[start:end], edge, first=start, ruled=ruled)
+        body = rows_of(
+            lines[start:end],
+            columns[start:end],
+            edge,
+            first=start,
+            ruled=ruled,
+            docling=at[start:end],
+        )
         if prior_width:
             body = fold(body, prior_width)
         for row in titles + body:
@@ -444,8 +464,9 @@ def _text_table(
     n: int,
     edge: float,
     prior: bool = False,
+    gaps: Sequence[bool] = (),
 ) -> Table:
-    rows = text_rows(lines[n:], columns[n:], at[n:], edge, first=n)
+    rows = text_rows(lines[n:], columns[n:], at[n:], edge, first=n, ruled=gaps[n:])
     prior_width = _width(columns, prior)
     if prior_width:
         rows = fold(rows, prior_width)
