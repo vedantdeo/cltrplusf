@@ -467,12 +467,13 @@ def by_heading(max_chars: int = CHUNK_MAX_CHARS) -> Splitter:
 # --- Elements --------------------------------------------------------------------------------
 
 # A scale as printed: "(C in millions, except …)" to its bracket, "(₹ crore)", or "₹ in Million".
-_SCALE_WORD = r"(?:crores?|lakhs?|millions?|billions?|thousands?)\b"
+_SCALE_WORD = r"(?:crores?|lakhs?|millions?|billions?|thousands?|[‘'’]000s?)\b"
 _CURRENCY = r"(?:₹|Rs\.?|INR|USD|US\$|\$)"
 _SCALE = re.compile(
     rf"\([^\n()]{{0,20}}?\bin\s+(?:{_CURRENCY}\s*)?{_SCALE_WORD}[^\n()]{{0,60}}\)"
     rf"|\(\s*{_CURRENCY}\s*{_SCALE_WORD}[^\n()]{{0,60}}\)"
-    rf"|(?:{_CURRENCY}\s*)?\bin\s+{_SCALE_WORD}",
+    rf"|(?:{_CURRENCY}\s*)?\bin\s+{_SCALE_WORD}"
+    r"|\(\s*000s\s+omitted\s*\)",
     re.IGNORECASE,
 )
 _BASIS = re.compile(r"\b(consolidated|standalone)\b", re.IGNORECASE)
@@ -496,7 +497,7 @@ _MULTIPLIERS: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"lakhs?|lacs?", re.I), 100_000),
     (re.compile(r"billions?", re.I), 1_000_000_000),
     (re.compile(r"millions?", re.I), 1_000_000),
-    (re.compile(r"thousands?", re.I), 1_000),
+    (re.compile(r"thousands?|[‘'’]000s?|\b000s\s+omitted", re.I), 1_000),
 )
 
 

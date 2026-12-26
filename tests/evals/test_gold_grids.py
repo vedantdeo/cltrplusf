@@ -210,7 +210,7 @@ def test_a_holdout_table_from_a_training_report_is_read_from_its_own_set(
     assert (gold_grids._set_of(kept), gold_grids._set_of(unlisted)) == ("verify", "holdout")
 
 
-def test_a_continued_table_keeps_inputs_for_every_box_and_scores_its_first(
+def test_a_continued_table_keeps_inputs_for_every_box_and_is_read_over_them(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import gold_grids
@@ -228,14 +228,22 @@ def test_a_continued_table_keeps_inputs_for_every_box_and_scores_its_first(
     monkeypatch.setattr(gold_grids, "read_gold", lambda: [gold])
     monkeypatch.setattr(gold_grids, "read_chains", lambda: [])
     monkeypatch.setattr(te, "kept_inputs", kept_inputs)
+    chained: list[list[object]] = []
+
+    def read_chain(inputs: list[Inputs], given: object = None) -> list[Table]:
+        chained.append([i.key for i in inputs])
+        return [cast(Table, tuple(i.key for i in inputs)) for _ in inputs]
+
     monkeypatch.setattr(te, "read", lambda i: cast(Table, cast(Inputs, i).key))
+    monkeypatch.setattr(te, "read_chain", read_chain)
     monkeypatch.setattr(
         gold_grids.render,
         "grid",
-        lambda t: Grid((GridCell(0, 0, "x" if t == gold.key else "other"),), 0),
+        lambda t: Grid((GridCell(0, 0, "x" if t == gold.keys else "other"),), 0),
     )
     found = gold_grids.scored()
     assert asked == [[("a.pdf", 1, 2), ("a.pdf", 2, 0)]]
+    assert chained == [list(gold.keys)], chained
     assert list(found) == [gold.key]
     assert found[gold.key][1].adjusted == 1.0, found
 
@@ -411,3 +419,116 @@ def test_a_sideways_pages_picture_is_upright(
     monkeypatch.setattr(te, "VERIFY", tmp_path)
     png = gold_grids._page_png("s.pdf", 1, (0.0, 0.0, 792.0, 606.0), 0.0)
     assert Image.open(io.BytesIO(png)).size == (792 * gold_grids.SCALE, 612 * gold_grids.SCALE)
+
+
+def _word(text: str, x: float, y: float) -> tuple[str, tuple[float, float, float, float], bool]:
+    return (text, (x, y, x + 20.0, y + 8.0), True)
+
+
+_PAGE_WORDS = (_word("Upper", 10, 10), _word("Lower", 10, 50))  # two tables, one Docling box
+
+
+@pytest.mark.parametrize(
+    ("gold", "found", "lines"),
+    [
+        pytest.param(
+            Gold("a.pdf", 1, 0, "tune", Grid((), 0)),
+            [("a.pdf", 1, 0)],
+            ("Upper", "Lower"),
+            id="Docling's box when the gold has none",
+        ),
+        pytest.param(
+            Gold("a.pdf", 1, 0, "tune", Grid((), 0), box=(0.0, 0.0, 100.0, 30.0)),
+            [("a.pdf", 1, 0)],
+            ("Upper",),
+            id="the gold's own box over Docling's",
+        ),
+        pytest.param(
+            Gold("a.pdf", 1, 1, "tune", Grid((), 0), box=(0.0, 40.0, 100.0, 70.0)),
+            [("a.pdf", 1, 0)],
+            ("Lower",),
+            id="its own box, read from the page's words though Docling drew none for it",
+        ),
+        pytest.param(
+            Gold("a.pdf", 1, 1, "tune", Grid((), 0)),
+            [("a.pdf", 1, 0)],
+            None,
+            id="no box of its own and none from Docling",
+        ),
+        pytest.param(
+            Gold("a.pdf", 1, 0, "tune", Grid((), 0), continued=((2, 0),), box=(0, 0, 100, 30)),
+            [("a.pdf", 1, 0)],
+            None,
+            id="a later box with no inputs, though the first has its own",
+        ),
+        pytest.param(
+            Gold("a.pdf", 1, 0, "tune", Grid((), 0), continued=((2, 0),), box=(0, 0, 100, 30)),
+            [("a.pdf", 1, 0), ("a.pdf", 2, 0)],
+            ("Upper", "Upper", "Lower"),
+            id="its own box on its first page only, Docling's on the next",
+        ),
+    ],
+)
+def test_printed_for_reads_the_gold_box_where_it_has_one(
+    gold: Gold, found: list[Key], lines: tuple[str, ...] | None
+) -> None:
+    import gold_grids
+
+    inputs = {k: Inputs(k, (0.0, 0.0, 100.0, 100.0), (), _PAGE_WORDS, (), False) for k in found}
+    printed = gold_grids.printed_for(gold, inputs, {})
+    assert (printed.lines if printed else None) == lines, printed
+
+
+@pytest.mark.parametrize(
+    ("box", "asked"),
+    [
+        pytest.param(None, [("a.pdf", 1, 1)], id="its own key"),
+        pytest.param(
+            (0.0, 0.0, 1.0, 1.0),
+            [("a.pdf", 1, -1), ("a.pdf", 1, 1)],
+            id="with a box of its own, every table on its page too",
+        ),
+    ],
+)
+def test_kept_gold_inputs_ask_for_the_page_of_a_gold_box(
+    monkeypatch: pytest.MonkeyPatch, box: tuple[float, float, float, float] | None, asked: list[Key]
+) -> None:
+    import gold_grids
+    import table_eval as te
+
+    got: list[list[Key]] = []
+    monkeypatch.setattr(te, "use", lambda name: None)
+    monkeypatch.setattr(te, "kept_inputs", lambda s, b, keys: got.append(keys) or [])
+    monkeypatch.setattr(gold_grids, "_set_of", lambda g: "verify")
+    gold_grids.kept_gold_inputs(
+        [Gold("a.pdf", 1, 1, "tune", Grid((GridCell(0, 0, "x"),), 0), box=box)]
+    )
+    assert got == [asked], got
+
+
+@pytest.mark.parametrize(
+    ("box", "found"),
+    [
+        pytest.param(None, [], id="a table Docling boxed with the one below, its words allowed"),
+        pytest.param(
+            (0.0, 40.0, 100.0, 70.0),
+            [(("a.pdf", 1, 0), "words")],
+            id="but not once the one below has a box of its own",
+        ),
+    ],
+)
+def test_a_tables_own_box_ends_its_words_being_allowed_in_the_box_above(
+    monkeypatch: pytest.MonkeyPatch,
+    box: tuple[float, float, float, float] | None,
+    found: list[tuple[Key, str]],
+) -> None:
+    import gold_grids
+
+    upper = Gold("a.pdf", 1, 0, "tune", Grid((GridCell(0, 0, "Upper"),), 0))
+    lower = Gold("a.pdf", 1, 1, "tune", Grid((GridCell(0, 0, "Lower"),), 0), box=box)
+    docling = {upper.key: Inputs(upper.key, (0.0, 0.0, 100.0, 100.0), (), _PAGE_WORDS, (), False)}
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: [upper, lower])
+    monkeypatch.setattr(gold_grids, "kept_gold_inputs", lambda golds: docling)
+    monkeypatch.setattr(gold_grids, "_outside_pages", lambda golds: {})
+    findings = [f for f in gold_grids.checked() if f.key[0] == "a.pdf" and f.check != "box"]
+    assert [(f.key, f.check) for f in findings] == found, findings

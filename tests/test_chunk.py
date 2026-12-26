@@ -21,6 +21,7 @@ from cltrplusf.chunk import (
     fixed,
     headings,
     multiplier_of,
+    scale_of,
     section_path,
     sentences,
     table_label,
@@ -464,6 +465,9 @@ def test_a_table_s_label_carries_what_its_section_and_top_rows_state(
         ("(C in millions, except per share data)", 1_000_000),
         ("(USD in billions)", 1_000_000_000),
         ("(in thousands)", 1_000),
+        ("(₹ in ‘000)", 1_000),
+        ("₹ in '000s", 1_000),
+        ("(000s omitted)", 1_000),
         ("(in units)", None),
     ],
 )
@@ -471,6 +475,21 @@ def test_a_scale_phrase_names_what_it_multiplies_by_the_longer_name_first(
     scale: str, multiplier: int | None
 ) -> None:
     assert multiplier_of(scale) == multiplier
+
+
+@pytest.mark.parametrize(
+    ("text", "scale"),
+    [
+        ("(₹ in crore)", "(₹ in crore)"),
+        ("(₹ in ‘000)", "(₹ in ‘000)"),
+        ("Amounts ₹ in ‘000s below", "₹ in ‘000s"),
+        ("(000s omitted)", "(000s omitted)"),
+        ("Grew 000 tonnes in 2025", None),
+        ("in 000s of units", None),
+    ],
+)
+def test_scale_of_finds_a_scale_phrase(text: str, scale: str | None) -> None:
+    assert scale_of(text) == scale
 
 
 def test_a_table_takes_its_page_s_scale_even_when_read_after_it_but_not_another_page_s() -> None:

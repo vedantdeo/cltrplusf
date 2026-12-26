@@ -16,34 +16,36 @@ import numpy as np
 from grits import Cell, cells_to_grid, cells_to_relspan_grid, factored_2dmss, grits_con, grits_top
 from grits import lcs_similarity as lcs
 
+from cltrplusf.geometry import Box
 from cltrplusf.printed import is_figure, number
 from cltrplusf.tables.model import Grid, GridCell, Note
 
 GOLD = Path(__file__).resolve().parent / "reference" / "tables" / "grids.json"
 RULE = (
-    "each table as printed: a cell per printed cell, its text as printed (a wrapped label "
-    "joined by one space), its rows and columns spanned; header rows first; previous years in "
-    "brackets on their own row as printed; figures set apart under one heading only to show "
-    "items and their subtotal (offset columns) one column; the unit governing the table's "
-    "figures, printed in its box, just above it or in its page's heading, the table's unit, not "
-    "a cell; a box printing no header of its own, continuing the columns of the table above it, "
-    "that table's header; a mark printed raised kept in its cell as <sup>mark</sup>, one printed "
-    "full size kept as printed; the notes those marks point to, its notes wherever they print, on "
-    "a later page too (mark and text, in print order), never a row of cells, even printed inside "
-    "its box; an icon "
-    "a legend explains a mark (* for the legend's first, ** its second) with the legend's words "
-    "its note, any other icon an empty cell; a date line printed above the header, a header row; "
-    "the heading naming the table, printed just above its box or in it, its title, a sentence "
-    "introducing the table joined to it, or its title when no heading is printed; one printed in "
-    "the box also kept as a section heading row, never a header row (a box printing none under "
-    "the heading of the table above, that table's title); a table continued over a page break one "
-    "table, its header, printed again, kept once; an unlabelled row adding up the rows above it "
-    "labelled Total; a unit printed in a section row its section's, the table's only when it "
-    "covers every figure; a title printed in the header's corner cell the title only, that cell "
-    "empty; the pages a title or unit printed outside the box prints on, its `outside`; a table "
-    "printed inside a cell a table of its own, naming that cell, its words not the cell's; a "
-    "column of serial numbers headed by its own heading (Sr. No.) its own column, one with none "
-    "or under a heading it shares with the labels joined to its labels, number and label one cell"
+    "each table as printed: a cell per printed cell, its text as printed (a wrapped label joined "
+    "by one space), its rows and columns spanned; header rows first; one heading over two figures "
+    "for two periods, printed side by side or one over the other (each item a line per period, "
+    "told apart by place, colour or brackets), a column per period under that heading, the periods"
+    " a header row; figures set apart under one heading only to show items and their subtotal "
+    "(offset columns) one column; the unit governing the table's figures, printed in its box, just"
+    " above it or in its page's heading, the table's unit, not a cell; a box printing no header of"
+    " its own, continuing the columns of the table above it, that table's header; a mark printed "
+    "raised kept in its cell as <sup>mark</sup>, one printed full size kept as printed; the notes "
+    "those marks point to, its notes wherever they print, on a later page too (mark and text, in "
+    "print order), never a row of cells, even printed inside its box; an icon a legend explains a "
+    "mark (* for the legend's first, ** its second) with the legend's words its note, any other "
+    "icon an empty cell; a date line printed above the header, a header row; the heading naming "
+    "the table, printed just above its box or in it, its title, a sentence introducing the table "
+    "joined to it, or its title when no heading is printed; one printed in the box also kept as a "
+    "section heading row, never a header row (a box printing none under the heading of the table "
+    "above, that table's title); a table continued over a page break one table, its header, "
+    "printed again, kept once; an unlabelled row adding up the rows above it labelled Total; a "
+    "unit printed in a section row its section's, the table's only when it covers every figure; a "
+    "title printed in the header's corner cell the title only, that cell empty; the pages a title "
+    "or unit printed outside the box prints on, its `outside`; a table printed inside a cell a "
+    "table of its own, naming that cell, its words not the cell's; a column of serial numbers "
+    "headed by its own heading (Sr. No.) its own column, one with none or under a heading it "
+    "shares with the labels joined to its labels, number and label one cell"
 )
 
 Key = tuple[str, int, int]
@@ -68,7 +70,10 @@ class Gold:
     """A labelled table: where it is, its split, and its grid as printed; a grid with no cells is
     selected but not yet labelled. `inside` is the cell a nested table prints in: its table's index
     on the page, its row and its column. `continued` is the later boxes (page, table) of a table
-    printed over several pages, in order; `outside` where its title and unit print."""
+    printed over several pages, in order; `outside` where its title and unit print; `box` its own
+    box on its first page, where Docling's box is not the table's (shared with another, or cut
+    short or long), else None; `hold` the checks it is held out of, each with why (a gap the reader
+    or the check has not closed yet), by check."""
 
     name: str
     page: int
@@ -78,6 +83,8 @@ class Gold:
     inside: tuple[int, int, int] | None = None
     continued: tuple[tuple[int, int], ...] = ()
     outside: Outside = Outside()
+    box: Box | None = None
+    hold: tuple[tuple[str, str], ...] = ()
 
     @property
     def key(self) -> Key:
@@ -136,6 +143,8 @@ def read_gold(path: Path = GOLD) -> list[Gold]:
             (i["table"], i["row"], i["col"]) if (i := t.get("inside")) else None,
             tuple((b["page"], b["table"]) for b in t.get("continued", [])),
             Outside(**t.get("outside", {})),
+            (b["left"], b["top"], b["right"], b["bottom"]) if (b := t.get("box")) else None,
+            tuple(t.get("hold", {}).items()),
         )
         for t in body["tables"]
     ]
@@ -199,6 +208,12 @@ def write_gold(
                 if g.outside != Outside()
                 else {}
             ),
+            **(
+                {"box": dict(zip(("left", "top", "right", "bottom"), g.box, strict=True))}
+                if g.box
+                else {}
+            ),
+            **({"hold": dict(sorted(g.hold))} if g.hold else {}),
             "title": g.grid.title,
             "header": g.grid.header,
             "unit": g.grid.unit,

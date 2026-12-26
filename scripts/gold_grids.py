@@ -5,12 +5,15 @@ the labels beside their pages, and score the reading against them. Free: no mode
     uv run python scripts/gold_grids.py --draft NAME:PAGE:K  # its page image and printed words
     uv run python scripts/gold_grids.py --review            # labels beside their pages, as HTML
     uv run python scripts/gold_grids.py --score             # GriTS per split
+    uv run python scripts/gold_grids.py --check             # the gold's sanity checks
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import gzip
+import hashlib
 import html
 import io
 import json
@@ -28,6 +31,7 @@ from cltrplusf.geometry import Box
 from cltrplusf.pages import read_words
 from cltrplusf.preparse import opened
 from cltrplusf.tables import Table, render
+from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Grid, GridCell
 from cltrplusf.tables.states import Given
 
@@ -45,6 +49,17 @@ from gold import (  # noqa: E402
     title_score,
     unit_score,
     write_gold,
+)
+from gold_checks import (  # noqa: E402
+    PAGE_CHECKS,
+    Finding,
+    Printed,
+    accepted,
+    file_findings,
+    on_hold,
+    page_findings,
+    stale_acceptances,
+    stale_holds,
 )
 from samples import Inputs  # noqa: E402
 
@@ -306,13 +321,17 @@ def given_for(gold: Gold) -> Given | None:
 def _tables_read(
     golds: Sequence[Gold], found: dict[Key, Inputs], given: dict[Key, Given]
 ) -> dict[Key, Table | None]:
-    """Every gold table's reading, a chain's in one go, each with what is `given` for it."""
+    """Every gold table's reading, a chain's in one go, each with what is `given` for it; one
+    continued over boxes read over all of them, as the reader joins them."""
     tables: dict[Key, Table | None] = {}
     for chain in read_chains():
         keys = [k for k in chain.keys if k in found]
         inputs = [found[k] for k in keys]
         read = te.read_chain(inputs, given) if given else te.read_chain(inputs)
         tables.update(zip(keys, read, strict=True))
+    for gold in golds:
+        if gold.continued and all(k in found for k in gold.keys):
+            tables[gold.key] = te.read_chain([found[k] for k in gold.keys], given)[0]
     for gold in golds:
         if gold.key not in tables and gold.key in found:
             i, extra = found[gold.key], given.get(gold.key)
@@ -323,16 +342,11 @@ def _tables_read(
 def scored() -> dict[Key, tuple[str, Score]]:
     """Each labelled table's split and score, read from inputs kept per set (`kept_inputs`): PDFs
     are reread only when the labelled tables or the reading code change. A chain's tables are read
-    in one go (`table_eval.read_chain`), every other table alone; one continued over pages is
-    scored on what its first box reads, until the reader joins them. Each is read again with its
+    in one go (`table_eval.read_chain`), as is one continued over boxes, every other table
+    alone. Each is read again with its
     title and unit printed outside its box handed over (`given_for`), scored apart."""
     golds = [g for g in read_gold() if g.grid.cells]
-    found: dict[Key, Inputs] = {}
-    for name in sorted({_set_of(g) for g in golds}):
-        te.use(name)
-        keys = sorted(k for g in golds if _set_of(g) == name for k in g.keys)
-        body = json.dumps(keys).encode()
-        found.update((i.key, i) for i in te.kept_inputs(f"gold-{name}", body, keys))
+    found = kept_gold_inputs(golds)
     given = {g.key: extra for g in golds if (extra := given_for(g))}
     tables = _tables_read(golds, found, {})
     handed = _tables_read(golds, found, given) if given else tables
@@ -418,12 +432,108 @@ def report(
             print(f"no table {split:9} left alone {sum(alone)}/{len(alone)}")
 
 
+def kept_gold_inputs(golds: Sequence[Gold]) -> dict[Key, Inputs]:
+    """Every box of the gold tables' inputs, kept per set (`table_eval.kept_inputs`)."""
+    found: dict[Key, Inputs] = {}
+    for name in sorted({_set_of(g) for g in golds}):
+        te.use(name)
+        keys = sorted(
+            {k for g in golds if _set_of(g) == name for k in g.keys}
+            | {(g.name, g.page, -1) for g in golds if _set_of(g) == name and g.box}
+        )
+        found.update(
+            (i.key, i) for i in te.kept_inputs(f"gold-{name}", json.dumps(keys).encode(), keys)
+        )
+    return found
+
+
+def printed_for(gold: Gold, found: dict[Key, Inputs], pages: dict[int, str]) -> Printed | None:
+    """What the page prints for a gold table, box by box, its first in the gold's own box when it
+    has one; None when a box has no inputs."""
+    on_page = {k[:2]: i for k, i in found.items()}
+    lines: list[str] = []
+    for k in gold.keys:
+        own = gold.box if k == gold.key else None
+        inputs = found.get(k) or (on_page.get(k[:2]) if own else None)
+        if inputs is None:
+            return None
+        box = own or inputs.box
+        lines += [" ".join(p.text for p in ln) for ln in lines_in(box, inputs.words, inputs.glyphs)]
+    return Printed(tuple(lines), pages)
+
+
+def _outside_pages(golds: Sequence[Gold]) -> dict[str, dict[int, str]]:
+    """The words of each page from an outside title or unit down to its table's, per PDF, read
+    once and kept under the hash of the pages wanted and of the code reading them."""
+    wanted: dict[str, set[int]] = defaultdict(set)
+    for g in golds:
+        for page in (g.outside.title, g.outside.unit):
+            if page is not None:
+                wanted[g.name].update(range(page, g.page + 1))
+    body = json.dumps({n: sorted(p) for n, p in sorted(wanted.items())})
+    stamp = hashlib.sha256((body + te.inputs_fingerprint()).encode()).hexdigest()[:12]
+    kept = te.RUNS / f"gold-pages-{stamp}.json.gz"
+    if kept.exists():
+        read = json.loads(gzip.decompress(kept.read_bytes()))
+        return {n: {int(p): t for p, t in pages.items()} for n, pages in read.items()}
+    out: dict[str, dict[int, str]] = {}
+    for name, pages in sorted(wanted.items()):
+        te.use(_set_of(next(g for g in golds if g.name == name)))
+        read_pages = read_words(te.VERIFY / name, sorted(pages))
+        out[name] = {p: " ".join(t for t, _, _ in words) for p, words in read_pages.items()}
+    for old in te.RUNS.glob("gold-pages-*.json.gz"):
+        old.unlink()
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    kept.write_bytes(gzip.compress(json.dumps(out).encode()))
+    return out
+
+
+def checked() -> list[Finding]:
+    """Every gold sanity check's findings (`gold_checks`), file checks first, then each table's
+    page checks; a table with a box of no inputs is a finding of its own, its words allowed in the
+    other boxes of its page; findings of a check a table is held out of left out; an acceptance or
+    a hold no finding needs any more is a finding too."""
+    golds = [g for g in read_gold() if g.grid.cells]
+    found = kept_gold_inputs(golds)
+    pages = _outside_pages(golds)
+    boxless = {g.key for g in golds if g.key not in found and not g.box}
+    every = file_findings(golds, every=True)
+    for gold in golds:
+        inside = [g for g in golds if g.inside and (g.name, g.page, g.inside[0]) == gold.key]
+        inside += [g for g in golds if g.key in boxless and g.key[:2] == gold.key[:2]]
+        printed = printed_for(gold, found, pages.get(gold.name, {}))
+        if printed is None:
+            every.append(Finding(gold.key, "box", "a box has no inputs: it shares or lacks one"))
+            continue
+        every += page_findings(gold, printed, inside, every=True)
+    of = {g.key: g for g in golds}
+    out = [f for f in every if not accepted(f) and not on_hold(of[f.key], f)]
+    return out + stale_acceptances(every, [*PAGE_CHECKS, "box"]) + stale_holds(golds, every)
+
+
+def report_checks(findings: Sequence[Finding]) -> None:
+    """Findings by check, a count first, then one line each."""
+    by: dict[str, list[Finding]] = defaultdict(list)
+    for f in findings:
+        by[f.check].append(f)
+    for check, some in by.items():
+        print(f"{check}: {len(some)} findings in {len({f.key for f in some})} tables")
+        for f in some:
+            name, page, k = f.key
+            print(f"  {name.split('/')[-1][:-4]} p{page} t{k}: {f.detail}")
+    print(f"{len(findings)} findings" if findings else "every check holds")
+    held = Counter(hold for g in read_gold() for hold in g.hold)
+    for (check, why), n in sorted(held.items()):
+        print(f"on hold: {check} on {n} table{'s' * (n > 1)}, {why}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="The gold grids. Free.")
     parser.add_argument("--select", action="store_true", help="pick tables, add them unlabelled")
     parser.add_argument("--draft", metavar="NAME:PAGE:TABLE", help="a table's page and words")
     parser.add_argument("--review", action="store_true", help="labels beside their pages")
     parser.add_argument("--score", action="store_true", help="GriTS per split")
+    parser.add_argument("--check", action="store_true", help="the gold's sanity checks")
     args = parser.parse_args()
     if args.select:
         select()
@@ -434,6 +544,10 @@ def main() -> None:
     if args.score:
         found = scored()
         report(scores(found), chain_scores(found), left_alone())
+    if args.check:
+        findings = checked()
+        report_checks(findings)
+        sys.exit(1 if findings else 0)
 
 
 if __name__ == "__main__":

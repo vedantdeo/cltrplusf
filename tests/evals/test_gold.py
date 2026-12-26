@@ -4,6 +4,7 @@ them: GriTS adjusted for financial tables, and the unit."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -155,10 +156,11 @@ def test_every_box_on_disk_is_labelled_once() -> None:
     assert not twice, twice
 
 
-def test_continued_boxes_on_disk_are_on_the_pages_that_follow() -> None:
+def test_continued_boxes_on_disk_are_later_on_the_page_or_on_the_next() -> None:
     for gold in read_gold():
-        pages = [gold.page, *(p for p, _ in gold.continued)]
-        assert pages == list(range(gold.page, gold.page + len(pages))), gold.keys
+        boxes = [(gold.page, gold.table), *gold.continued]
+        for (page, table), (later, k) in zip(boxes, boxes[1:], strict=False):
+            assert later == page + 1 or (later == page and k > table), gold.keys
 
 
 _CHAINED = [("a.pdf", 3, 0), ("a.pdf", 3, 1), ("b.pdf", 7, 0), ("b.pdf", 8, 0)]
@@ -367,6 +369,56 @@ def test_where_a_title_and_unit_print_outside_the_box_is_kept(
     write_gold([gold], path)
     assert json.loads(path.read_text())["tables"][0].get("outside") == written
     assert read_gold(path) == [gold]
+
+
+@pytest.mark.parametrize(
+    ("box", "written"),
+    [
+        pytest.param(
+            (40.0, 70.5, 551.0, 446.0),
+            {"left": 40.0, "top": 70.5, "right": 551.0, "bottom": 446.0},
+            id="a box of its own",
+        ),
+        pytest.param(None, None, id="Docling's box, so nothing written"),
+    ],
+)
+def test_a_tables_own_box_is_kept(
+    tmp_path: Path, box: tuple[float, float, float, float] | None, written: dict[str, float] | None
+) -> None:
+    path = tmp_path / "grids.json"
+    gold = Gold("a.pdf", 2, 1, "tune", Grid((GridCell(0, 0, "x"),), 1), box=box)
+    write_gold([gold], path)
+    assert json.loads(path.read_text())["tables"][0].get("box") == written
+    assert read_gold(path) == [gold]
+
+
+@pytest.mark.parametrize(
+    ("hold", "written"),
+    [
+        pytest.param(
+            (("words", "OCR misspellings"), ("marks", "icons")),
+            {"marks": "icons", "words": "OCR misspellings"},
+            id="held out of checks, each with why, by check",
+        ),
+        pytest.param((), None, id="none, so nothing written"),
+    ],
+)
+def test_a_tables_hold_is_kept(
+    tmp_path: Path, hold: tuple[tuple[str, str], ...], written: dict[str, str] | None
+) -> None:
+    path = tmp_path / "grids.json"
+    gold = Gold("a.pdf", 2, 1, "tune", Grid((GridCell(0, 0, "x"),), 1), hold=hold)
+    write_gold([gold], path)
+    held = json.loads(path.read_text())["tables"][0].get("hold")
+    assert held == written and list(held or ()) == sorted(held or ()), held
+    assert read_gold(path) == [replace(gold, hold=tuple(sorted(hold)))]
+
+
+def test_a_box_on_disk_is_a_box() -> None:
+    for g in read_gold():
+        if g.box:
+            left, top, right, bottom = g.box
+            assert 0 <= left < right and 0 <= top < bottom, (g.key, g.box)
 
 
 def test_what_prints_outside_a_box_on_disk_is_stated_and_on_its_page_or_before() -> None:
