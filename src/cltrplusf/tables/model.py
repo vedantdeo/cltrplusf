@@ -79,7 +79,7 @@ class Table:
     where its label column ends, its body rows in print order, and the root of its section tree
     (a row with no label whose children are the top level).
 
-    `kind` is "text" for a table printing a value on fewer than `TABLE_TEXT_SHARE` of its rows,
+    `kind` is "text" for a table printing a figure on fewer than `TABLE_TEXT_SHARE` of its rows,
     read flat by Docling's rows. `blocks` holds the header lines of each block: the first is the
     table's header, the rest header lines printed mid-table, each opening a block of rows; `columns`
     each column's left and right, the label column first (`columns.detect`); `rules` the lines

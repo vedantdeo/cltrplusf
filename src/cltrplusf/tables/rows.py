@@ -127,7 +127,7 @@ def row_starts(
     Docling's row of each line (`docling`), a line in none (-1) a row of its own."""
     drawn = [*ruled, *[False] * (len(body) - 1 - len(ruled))]
     at = docling or [-1] * len(body)
-    figures = [_alone(line, cols, label_right) for line, cols in zip(body, columns, strict=True)]
+    figures = [alone(line, cols, label_right) for line, cols in zip(body, columns, strict=True)]
     lined = _lined(figures, drawn)
     out: list[bool] = []
     held: set[int] = set()  # the columns the row so far prints a figure in
@@ -151,7 +151,7 @@ def row_starts(
     return out
 
 
-def _alone(line: Sequence[Piece], columns: Sequence[int], label_right: float) -> set[int]:
+def alone(line: Sequence[Piece], columns: Sequence[int], label_right: float) -> set[int]:
     """The columns a line prints a value in, standing in a phrase of values."""
     column = {id(p): c for p, c in zip(line, columns, strict=True)}
     return {

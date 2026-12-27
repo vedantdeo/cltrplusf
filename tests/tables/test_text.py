@@ -187,3 +187,47 @@ def test_header_lines_over_the_value_columns_do_not_make_a_table_text(tmp_path: 
             cells.append(Cell("x", row, col, row + 1, col + 1, (left, top, right, top + 10)))
     table = read_table(1, (50, 85, 270, 190), cells, words)
     assert table is not None and (table.kind, table.header_lines) == ("figures", 4)
+
+
+@pytest.mark.parametrize(
+    ("values", "kind"),
+    [
+        pytest.param(["1,010", "2,020", "3,030", "on demand", "on call"], "figures", id="most"),
+        pytest.param(["1,010", "2,020", "on demand", "on call", "monthly"], "text", id="too few"),
+        pytest.param(
+            ["1,010", "2,020", "to 3,030 staff", "in 4,040 towns", "for 5,050 days"],
+            "text",
+            id="a number among words is no figure",
+        ),
+        pytest.param(["1,010", "2,020", "NA", "N.A.", "n/a"], "text", id="nor is not applicable"),
+        pytest.param(["1,010", "2,020", "Nil", "Nil", "Nil"], "figures", id="nil is a zero"),
+        pytest.param(
+            ["1,010", "2,020", "3,030 crore", "on demand", "on call"],
+            "figures",
+            id="a number with its scale is one",
+        ),
+        pytest.param(
+            ["1,010", "2,020", "NA|to 3,030 staff", "NA|in 4,040 towns", "NA|for 5,050 days"],
+            "text",
+            id="not applicable beside a number among words",
+        ),
+    ],
+)
+def test_a_table_is_figures_by_its_rows_printing_one_alone(
+    values: list[str], kind: str, tmp_path: Path
+) -> None:
+    heads = [(55, "Particulars"), (200, "Basis"), (290, "Reach")]
+    printed: list[tuple[float, float, str]] = [(x, 700, t) for x, t in heads]
+    cells = [Cell("x", 0, c, 1, c + 1, (x, 84, x + 90, 94), True) for c, x in enumerate((55, 190))]
+    names = ("Cash", "Bank", "Loans", "Bonds", "Funds")
+    for i, (name, value) in enumerate(zip(names, values, strict=True)):
+        printed.append((55, 685 - 15 * i, name))
+        printed += [(200 + 90 * c, 685 - 15 * i, t) for c, t in enumerate(value.split("|"))]
+        top = 99.0 + 15 * i
+        cells += [
+            Cell("x", i + 1, c, i + 2, c + 1, (x, top, x + 90, top + 10))
+            for c, x in enumerate((55, 190))
+        ]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
+    table = read_table(1, (50, 82, 400, 172), cells, words)
+    assert table is not None and table.kind == kind, table

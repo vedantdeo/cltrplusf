@@ -35,7 +35,7 @@ from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
 from cltrplusf.tables.prior import fold, states_prior_in_brackets
-from cltrplusf.tables.rows import rows_of, ruled_gaps
+from cltrplusf.tables.rows import alone, rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, straightened, within
 from cltrplusf.tables.states import (
     CONTINUED,
@@ -83,7 +83,7 @@ def read_table(
 ) -> Table | None:
     """The table in `box`: every word printed there, on its line and in a column, its header lines
     apart. A table of figures has its body as rows nested into sections, a block at a time where
-    header lines print mid-table; a table of text (values on fewer than `TABLE_TEXT_SHARE` of its
+    header lines print mid-table; a table of text (figures on fewer than `TABLE_TEXT_SHARE` of its
     labelled rows, and no total adding up) is read flat by Docling's rows. With `prior_in_brackets`,
     a line of bracketed figures under a row is that row's previous year (`prior.fold`); `rules` and
     `fills` the page's drawn lines and shaded areas, kept as those across the box, a leaning line as
@@ -345,13 +345,16 @@ def _read_table(
     )  # label column to `edge`
     below = [
         r
-        for r in rows_of(lines[m:], labelled[m:], edge, ruled=gaps[m:], docling=at[m:])
+        for r in rows_of(lines[m:], labelled[m:], edge, first=m, ruled=gaps[m:], docling=at[m:])
         if 0 in r.cells
+    ]
+    figured = [  # whether each prints a number standing alone in a column, not among words
+        any(r.values.keys() & alone(lines[i], labelled[i], edge) for i in r.lines) for r in below
     ]
     if not any(
         0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:], docling=at[n:])
     ):
-        below = []  # a body with no label column is a table of figures
+        figured = []  # a body with no label column is a table of figures
     heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
     skip = [i for a, b in heads for i in range(a, b)]
     spans, departed, apart = detect_departing(
@@ -363,7 +366,7 @@ def _read_table(
         page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules, at
     )
     table.departures, table.serials = departed, apart
-    if sum(bool(r.values) for r in below) < TABLE_TEXT_SHARE * len(below) and not _sums(table.root):
+    if sum(figured) < TABLE_TEXT_SHARE * len(figured) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets, gaps)
         table.departures, table.serials = flat_departed, flat_apart
     table.inherited = len(carried)

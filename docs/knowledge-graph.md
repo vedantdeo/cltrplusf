@@ -91,13 +91,18 @@ before reading the tree.
   digits rise by one each, no separator (a test found "1,234" read as column numbers). A year is
   read from the text as printed, so a grouped figure such as "1,900" is a value (a section-search
   test found every figure from 1,900 to 2,099 dropped from its row's values).
-- **Text tables** (2026-11-27): a table printing a value on fewer than half its labelled rows
+- **Text tables** (2026-11-27): a table printing a figure on fewer than half its labelled rows
   (`TABLE_TEXT_SHARE`; rows printing nothing in the label column, such as headings over the value
-  columns, are not counted), and with no total adding up, is read flat: each line put in the
+  columns, are not counted; a figure is a number standing alone in a cell, never one among words,
+  as for rows: `rows.alone`), and with no total adding up, is read flat: each line put in the
   Docling row whose cells hold it, a row's words joined per column, the label its first cell with
   words. Its header is Docling's heading rows. Before, such tables (policy grids, CSR lists,
   "trend / response" tables) nested every line under the one above, about two-thirds of the
   section paths deeper than five or longer than 120 characters on the FY25 reports.
+  A number among words counted until 2026-12-27: once wrapped lines joined into whole rows, 257 text
+  tables read as figures, their prose taken as header; 208 are text again, gold tune 0.844 → 0.863,
+  holdout 0.874 → 0.882. Known loss: "7.20% per annum" is no figure, so small tables of such rates
+  read as text (HDFC FY24 p376), some under fewer header lines (HCL FY26 p352, ITC FY25 p392).
 - **Blocks** (2026-11-27): a line of column headings inside the body naming at least two periods
   ("As at / 31st March, 2025 …"), no prose ("April 2025 to May 2029."), with the heading lines
   above and below it, opens a block; the one-phrase labels above it are the block's title, holding

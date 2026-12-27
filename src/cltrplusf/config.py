@@ -176,7 +176,7 @@ TABLE_SPAN_VETO_SHARE = 0.5  # of lines printing both sides of a gap, binding ac
 TABLE_PHRASE_GAP = 1.5  # in line heights: a wider gap inside a line separates columns
 TABLE_INDENT_STEP = 6.0  # points of indent that put one row under another
 TABLE_RANK_GRID = 3.0  # indents are compared on a grid this many points wide
-TABLE_TEXT_SHARE = 0.5  # a table printing a value on fewer of its labelled rows is read as text
+TABLE_TEXT_SHARE = 0.5  # a table printing a figure on fewer of its labelled rows is read as text
 TABLE_SERIAL_MIN_LINES = 2  # body lines printing a serial number make a serial column
 
 # Section search (`sections`): how many chunks the keyed search hands on, and how many of the rows
