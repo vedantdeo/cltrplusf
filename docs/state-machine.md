@@ -337,11 +337,9 @@ from the evidence at that gap. The search is depth-first: it takes the edge of h
 and, when the path later breaks a constraint, backs up to the next edge (Vedant, 2026-11-30). The
 first complete path that keeps every constraint is the reading.
 
-- **Confidence**: hand-set weights in `config.py`, ordered by the convention below (a drawn line,
-  then a shading change, then a font change, then a section row after the column headings, then
-  the first value row; overlapping lines and header text carrying on across a line count against
-  leaving the header). Fitted to the labels only if hand weights plateau: 113 labelled tables are
-  too few to fit freely.
+- **Confidence**: hand-set points in `config.py`, one per signal, added up (Vedant, 2026-12-27; see
+  "Header to body: the points"). Fitted to the labels only if hand weights plateau: 167 labelled
+  tables are too few to fit freely.
 - **Constraints** (what makes a path fail): a state changing inside overlapping text; a header
   that does not reach the body's columns; reaching the table's end without a body holding a value
   row; anything but titles and unit lines above the top border.
@@ -372,6 +370,27 @@ when all are refused is the table headerless.
   2,943, headless 275 → 206; holdout mixed figures 293 → 289, headless 40 → 38, no table worse;
   gold unchanged. Of the 52 gold tables with a header to find, the right split is first for 50,
   second for 1 and the headerless fallback for 1; none is out of reach.
+
+**Header to body: the points (Vedant, 2026-12-27).** Each exit used to score by a fixed combination
+of clues, and none was offered above the first value row unless only section rows lay between, so a
+header swallowed first rows printing words, dates or codes (Kotak FY26 p242, Reliance FY26 p70, SBI
+FY26 p125). Now every signal at a line adds its own points (`states.signals`, `TABLE_EXIT_POINTS`),
+an exit needs `TABLE_EXIT_LEAST`, and a table printing no value row is walked too.
+
+- **For**: a line drawn above 2, the shading stops 2, the header's style stops 2, a section row 2,
+  leads to the values 1, words from the label column 0.5 (at 2, a line over all-bold headings was
+  enough).
+- **Against**: the line still in the header's style 3; headings carrying on (dates, column numbers,
+  "(Unaudited)", a unit, "Particulars") 4; each earlier line under a drawn line that had the points
+  itself 5, so "Employees" beats "Male 3,661" below it; each heading value kept 0.5, as before.
+- **A section row** counts when it leads to the values, or in a table printing none; with no line
+  above it, only right under the headings. Without that, "To be completed" over its columns counted.
+- **Measured** against the commit before: the header's end right on 104 of 116 gold tune tables (95)
+  and 46 of 51 holdout (41); gold tune 0.861 → 0.868, holdout 0.853 → 0.858, holdout seen while the
+  weights were set. 1,054 of 17,756 headers move. Three filings read whole: nothing lost, mixed
+  figures 178 → 189.
+- **Known losses**: a body row of dates alone runs into the label column once it is a body row
+  (Bajaj FY26 p251, p378; Axis FY26 p587), the next fault to fix; Bajaj FY25 p343.
 
 ## Evidence
 
@@ -405,11 +424,11 @@ from the body by horizontal lines; if there are no lines, there is shading; if n
 least a font difference.
 
 1. Find the top border: a drawn line with only unit lines above it. The header opens below it.
-2. Candidate header-body lines are gaps holding a drawn line, from the top border to the first
-   value row, with only section rows between the candidate and the first value row.
-3. Take the highest candidate confirmed by a shading change, else by a font change.
-4. With none confirmed: a section row after the last line reaching the body's columns opens the
-   body; failing that, the highest unconfirmed drawn line.
+2. Every gap from the top border to the first value row (to the table's end when it prints none) is
+   a candidate, scored by the points above.
+3. Take the candidate with the most points, the higher on a tie; a drawn line confirmed by shading
+   or font outranks one that is not.
+4. With none reaching the least points, the text rule decides.
 5. The header is kept only when it reaches the body's columns (whatever those print: figures,
    dashes, dates, text); else the table is headerless, its header only the unit lines above.
 

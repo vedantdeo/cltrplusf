@@ -62,12 +62,10 @@ units, lists and dates are about 60% of mixed cells).
 
 ### 46 · 53 — Where the body begins
 
-- **Tune the header/body split** (46, `states.header_extent`): the exit scores (`TABLE_EXIT_*`)
-  are untuned. Against gold header rows (unit rows aside) it is right on 45 of 53 tables: shading
-  change 19/19, header-styled text above 22/26, the text-rule fallback 2/4, headerless 2/4. Worst:
-  TATAMOTORS FY26 p412 (11 rows for 1), BAJAJ-AUTO FY24 p299 (5 for 1), INFY FY26 p293 (9 for 3),
-  ITC 2024-12-31 p5 (5 for 2). First tally which exit decides each verify table, then score each
-  exit kind. Separately, the drawn header renders the unit line as a header row (gold unit read
+- **Tune the header/body split** (46, `states.header_extent`): each signal has its points
+  (`TABLE_EXIT_POINTS`, 2026-12-27), the header's end right on 150 of 167 gold tables. Left: a "₹"
+  line under the headings (SBI FY26 p205, p210, p315), long section titles (ITC FY24 p226, FY25
+  p269), Wipro's one-row tables (FY26 p362, p363). Separately, the drawn header renders the unit line as a header row (gold unit read
   11/23).
 - **The first value row** (53): what opens the body when the split has no clean exit.
   - Value detection with drawn lines: a figure in its own drawn cell is a value (Tata FY24 p323),

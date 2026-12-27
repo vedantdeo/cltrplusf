@@ -17,10 +17,9 @@ from typing import Literal
 
 from cltrplusf.chunk import scale_of
 from cltrplusf.config import (
-    TABLE_EXIT_LINE,
-    TABLE_EXIT_LINE_FONT,
-    TABLE_EXIT_LINE_SHADED,
-    TABLE_EXIT_SECTION,
+    TABLE_EXIT_LEAST,
+    TABLE_EXIT_PASSED_COST,
+    TABLE_EXIT_POINTS,
     TABLE_FILL_BEHIND,
     TABLE_GAP_SLACK,
     TABLE_SPLIT_VALUE_COST,
@@ -64,6 +63,15 @@ class Trace:
     tried: list[tuple[Exit, str]] = field(default_factory=list[tuple[Exit, str]])
     end: int | None = None
     states: list[State] = field(default_factory=list[State])
+
+
+_WORD = re.compile(r"[A-Za-z]{3}")
+# What a second line of headings prints beside its words: markup, column numbers, dates, periods
+_DATED = re.compile(
+    r"<[^>]*>|\(?\b[ivx]+\b\)?|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+    r"|\W?\w{0,2}audited\W?|\b(year|quarter|months?|ended|as at|as on|crores?|lakhs?|millions?)\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -247,31 +255,62 @@ def opens(e: Evidence, at: int, n0: int) -> Into | None:
     return None
 
 
-def exits(e: Evidence, top: int, n0: int) -> list[Exit]:
-    """The header's edges to the body, highest confidence first, ties to the higher line: a drawn
-    line confirmed by a change of shading or by header-styled text above, a section row, a drawn
-    line confirmed by neither in a table printing no other style."""
-    fonted = any(e.styled(i) for i in range(n0))
+def carries_on(line: Line, into: Into | None) -> bool:
+    """Whether a line that is no value row prints headings carrying on: a unit, a heading's name
+    ("Particulars"), or, where no value follows, only dates, column numbers and "(Unaudited)"."""
+    if into == "rows":
+        return False
+    if unit_line(line) or header.HEADING_WORDS.match(min(line, key=lambda p: p.box[0]).text):
+        return True
+    said = _DATED.sub(" ", " ".join(p.text for p in line))
+    return into is None and not _WORD.search(said)
+
+
+def signals(e: Evidence, i: int, top: int, n0: int | None) -> list[str]:
+    """What speaks for the body opening at line `i` and against it, by its name in
+    `TABLE_EXIT_POINTS`."""
+    line = e.lines[i]
+    into = None if n0 is None else opens(e, i, n0)
+    heading = carries_on(line, into)
+    placed = e.drawn(i) or (n0 is not None and section_start(e, top, n0) == i)
+    section = placed and not heading and (e.section(i) if n0 is None else into == "section")
+    first = min(line, key=lambda p: p.box[0])
+    said = {
+        "a line is drawn above": e.drawn(i),
+        "the shading stops": e.shaded[i - 1] and not e.shaded[i],
+        "the header's style stops": e.styles[i] is not None
+        and not e.styled(i)
+        and all(e.styled(j) for j in range(top, i)),
+        "a section row": section,
+        "leads to the values": into is not None,
+        "words from the label column": not heading
+        and first.box[0] < e.edge
+        and not header.HEADING_WORDS.match(first.text)
+        and any(_WORD.search(p.text) for p in line),
+        "still in the header's style": into is None and not section and e.styled(i),
+        "headings carry on": heading,
+    }
+    return [name for name, on in said.items() if on]
+
+
+def exits(e: Evidence, top: int, n0: int | None) -> list[Exit]:
+    """The header's edges to the body, down to the first value row when there is one: the lines
+    whose `signals` add up to `TABLE_EXIT_LEAST`, most points first, ties to the higher line. An
+    earlier line under a drawn line with the points itself costs, as does a heading value kept."""
     found: list[Exit] = []
-    for i in range(top + 1, n0 + 1):
-        into = opens(e, i, n0)
-        if into is None or e.overlaps(i) or not e.drawn(i):
+    passed = 0
+    for i in range(top + 1, len(e.lines) if n0 is None else n0 + 1):
+        if e.overlaps(i):
             continue
-        if e.shaded[i - 1] != e.shaded[i]:
-            found.append(Exit(i, into, TABLE_EXIT_LINE_SHADED, "line, shading changes"))
-        elif fonted and any(e.styled(j) for j in range(i)):
-            found.append(Exit(i, into, TABLE_EXIT_LINE_FONT, "line, header-styled text above"))
-        elif not fonted:
-            found.append(Exit(i, into, TABLE_EXIT_LINE, "line, nothing to confirm it"))
-    section = section_start(e, top, n0)
-    if section is not None and not e.overlaps(section):
-        found.append(Exit(section, "section", TABLE_EXIT_SECTION, "a section row opens the body"))
-    found = [
-        Exit(x.at, x.into, x.score - TABLE_SPLIT_VALUE_COST * kept, f"{x.why}, {kept} kept")
-        if (kept := sum(heading_value(e, j) for j in range(top, x.at)))
-        else x
-        for x in found
-    ]
+        said = signals(e, i, top, n0)
+        own = sum(TABLE_EXIT_POINTS[name] for name in said)
+        kept = sum(heading_value(e, j) for j in range(top, i))
+        score = own - TABLE_EXIT_PASSED_COST * passed - TABLE_SPLIT_VALUE_COST * kept
+        if score >= TABLE_EXIT_LEAST:
+            into = "rows" if n0 is None else opens(e, i, n0) or "rows"
+            costs = [f"{n} {what}" for n, what in ((passed, "passed"), (kept, "kept")) if n]
+            found.append(Exit(i, into, score, ", ".join([*said, *costs])))
+        passed += own >= TABLE_EXIT_LEAST and e.drawn(i)
     return sorted(found, key=lambda x: (-x.score, x.at))
 
 
@@ -283,9 +322,8 @@ def splits(e: Evidence, top: int, n0: int | None, text_rule: int) -> list[Exit]:
     the top border, then those from the first line, best first (`exits`), at most
     `TABLE_STATE_STEPS` of them; the text rule's last, always."""
     found: list[Exit] = []
-    if n0 is not None:
-        for start in dict.fromkeys((top, 0)):
-            found += [x for x in exits(e, start, n0) if x not in found]
+    for start in dict.fromkeys((top, 0)):
+        found += [x for x in exits(e, start, n0) if x not in found]
     rule = Exit(text_rule, _into(e, text_rule, n0), 0.0, TEXT_RULE)
     return [*found[:TABLE_STATE_STEPS], rule]
 

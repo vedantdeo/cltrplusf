@@ -3,9 +3,16 @@ the top border, section rows, headerless tables, no cut through text), and the e
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
-from cltrplusf.config import TABLE_EXIT_LINE_FONT, TABLE_SPLIT_VALUE_COST
+from cltrplusf.config import (
+    TABLE_EXIT_LEAST,
+    TABLE_EXIT_PASSED_COST,
+    TABLE_EXIT_POINTS,
+    TABLE_SPLIT_VALUE_COST,
+)
 from cltrplusf.tables import states
 from cltrplusf.tables.header import header_rows
 from cltrplusf.tables.model import Box, Piece, Rule, Style
@@ -19,6 +26,7 @@ from cltrplusf.tables.states import (
     line_style,
     refused,
     shaded_lines,
+    signals,
     title_in,
     unit_line,
     value_row,
@@ -60,6 +68,7 @@ def _rows(spec: list[tuple[list[tuple[str, float]], Style]]) -> list[Spec]:
 
 
 _AS_AT = _rows([([("As at", 200.0)], PLAIN), ([("Particulars", 10.0)], PLAIN), (VALUES, PLAIN)])
+_ASSETS = _rows([([("As at", 200.0)], PLAIN), ([("Assets", 10.0)], PLAIN), (VALUES, PLAIN)])
 _BOLD_PARTICULARS = _rows(
     [([("As at 2025", 200.0)], PLAIN), ([("Particulars", 10.0)], BOLD), (VALUES, PLAIN)]
 )
@@ -117,7 +126,7 @@ _HEADER_BAND: Box = (0.0, -2.0, 300.0, 21.0)  # shading behind lines 0 and 1
     [
         pytest.param(_YEAR, [_gap(2)], [], 2, 2, id="a drawn line ends the header"),
         pytest.param(
-            _AS_AT, [_gap(2)], [], 1, 1, id="a section row after the headings, over a plain line"
+            _ASSETS, [_gap(2)], [], 1, 1, id="a section row after the headings, over a plain line"
         ),
         pytest.param(
             _AS_AT,
@@ -128,8 +137,9 @@ _HEADER_BAND: Box = (0.0, -2.0, 300.0, 21.0)  # shading behind lines 0 and 1
             id="the line where the shading changes, over a higher plain line",
         ),
         pytest.param(
-            _AS_AT, [_gap(1), _gap(2)], [], 1, 1, id="with nothing to confirm either, the higher"
+            _ASSETS, [_gap(1), _gap(2)], [], 1, 1, id="with nothing to confirm either, the higher"
         ),
+        pytest.param(_AS_AT, [_gap(1), _gap(2)], [], 2, 1, id="a heading's name is no section row"),
         pytest.param(
             _BOLD_PARTICULARS,
             [_gap(1), _gap(2)],
@@ -432,10 +442,17 @@ def test_refused(
 
 
 def test_a_refused_split_backs_up_to_the_next() -> None:
-    lines = _lines(_rows([*_HEADING, ([("(₹ in crore)", 10.0)], BOLD), (VALUES, PLAIN)]))
+    note = [
+        ([("Note 5", 10.0)], BOLD),
+        ([("Amount", 200.0), ("Total", 290.0)], PLAIN),
+        (VALUES, PLAIN),
+    ]
     trace = Trace()
-    assert header_extent(lines, EDGE, [_gap(1), _gap(2)], [], trace) == 2, trace
-    assert [w for _, w in trace.tried] == ["refused: the body opens on a unit line", "kept"]
+    assert header_extent(_lines(_rows(note)), EDGE, [_gap(1), _gap(2)], [], trace) == 2, trace
+    assert [w for _, w in trace.tried] == [
+        "refused: the header does not reach the body's columns",
+        "kept",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -480,4 +497,215 @@ def test_value_rows_printed_as_headings(
     trace = Trace()
     assert header_extent(_lines(_rows(spec)), EDGE, rules, [], trace) == expected, trace
     chosen = next(x for x, w in trace.tried if w == "kept")
-    assert chosen.score == TABLE_EXIT_LINE_FONT - TABLE_SPLIT_VALUE_COST * kept, trace
+    points = sum(n for name, n in TABLE_EXIT_POINTS.items() if name in chosen.why)
+    assert chosen.score == points - TABLE_SPLIT_VALUE_COST * kept, trace
+    assert (chosen.score < points) is (kept > 0), trace
+
+
+_WORDS: list[tuple[str, float]] = [("Education", 10.0), ("Kotak Foundation", 200.0)]
+_LINE, _SHADE = "a line is drawn above", "the shading stops"
+_STYLE, _SECTION = "the header's style stops", "a section row"
+_LEADS, _LABEL = "leads to the values", "words from the label column"
+_STILL, _CARRY = "still in the header's style", "headings carry on"
+
+
+@pytest.mark.parametrize(
+    ("spec", "rules", "fills", "expected"),
+    [
+        pytest.param(
+            [(_WORDS, PLAIN)], [_gap(1)], [], {_LINE, _STYLE, _LABEL}, id="a row of words"
+        ),
+        pytest.param([(_WORDS, PLAIN)], [], [], {_STYLE, _LABEL}, id="with no line drawn"),
+        pytest.param(
+            [(_WORDS, PLAIN)],
+            [_gap(1)],
+            [(0.0, -2.0, 300.0, 9.0)],
+            {_LINE, _SHADE, _STYLE, _LABEL},
+            id="with the header shaded",
+        ),
+        pytest.param(
+            [(_WORDS, BOLD), (VALUES, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _LABEL, _STILL},
+            id="a second line of bold headings",
+        ),
+        pytest.param(
+            [([("Kotak Foundation", 200.0)], PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _STYLE},
+            id="words starting right of the label column",
+        ),
+        pytest.param(
+            [(VALUES, PLAIN)], [_gap(1)], [], {_LINE, _STYLE, _LEADS, _LABEL}, id="a value row"
+        ),
+        pytest.param(
+            [([("Assets", 10.0)], BOLD), (VALUES, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _SECTION, _LEADS, _LABEL},
+            id="a bold section row leading to the values",
+        ),
+        pytest.param(
+            [([("wrapped heading", 10.0)], PLAIN), (_WORDS, PLAIN)],
+            [],
+            [],
+            {_STYLE, _LABEL},
+            id="no section row without a line above it or the headings right over it",
+        ),
+        pytest.param(
+            [([("Education", 10.0)], BOLD), (_WORDS, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _SECTION, _LABEL},
+            id="a bold section row in a table printing no value",
+        ),
+        pytest.param(
+            [([("Overdue", 10.0)], PLAIN), (_WORDS, PLAIN), (VALUES, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _STYLE, _LABEL},
+            id="no section row where more headings lie before the values",
+        ),
+        pytest.param(
+            [([("31.03.2025", 10.0), ("(Unaudited)", 200.0)], PLAIN), (_WORDS, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _STYLE, _CARRY},
+            id="dates and (Unaudited)",
+        ),
+        pytest.param(
+            [([("(i)", 10.0), ("(iii)", 200.0)], PLAIN), (_WORDS, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _STYLE, _CARRY},
+            id="column numbers",
+        ),
+        pytest.param(
+            [([("Particulars", 10.0), ("Amount", 200.0)], PLAIN), (_WORDS, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _STYLE, _CARRY},
+            id="a heading's name",
+        ),
+        pytest.param(
+            [([("(₹ in crore)", 10.0)], PLAIN), (VALUES, PLAIN)],
+            [_gap(1)],
+            [],
+            {_LINE, _STYLE, _LEADS, _CARRY},
+            id="a unit line",
+        ),
+    ],
+)
+def test_signals(
+    spec: list[tuple[list[tuple[str, float]], Style]],
+    rules: list[Rule],
+    fills: list[Box],
+    expected: set[str],
+) -> None:
+    lines = _lines(_rows([*_HEADING, *spec, (_WORDS, PLAIN), (_WORDS, PLAIN)]))
+    e = Evidence.of(lines, EDGE, rules, fills)
+    # the body's style, given: a table printing no value has no row to read it from
+    e = replace(e, body_style=PLAIN)
+    assert set(signals(e, 1, 0, states.first_value(e))) == expected
+
+
+@pytest.mark.parametrize(
+    ("spec", "rules", "fills", "expected"),
+    [
+        pytest.param(
+            [*_HEADING, ([("Education", 10.0)], BOLD), *_WORDY],
+            [_gap(1), _gap(2)],
+            [(0.0, -2.0, 300.0, 9.0)],
+            1,
+            id="a section row under the shaded header, above rows of words (Kotak FY26 p242)",
+        ),
+        pytest.param(
+            [*_HEADING, (_WORDS, PLAIN), (_WORDS, PLAIN), *_BODY],
+            [_gap(1), _gap(2), _gap(3)],
+            [],
+            1,
+            id="rows of words above the first value (Reliance FY26 p70)",
+        ),
+        pytest.param(
+            [*_HEADING, ([("Employees", 10.0)], BOLD), *_BODY],
+            [_gap(1), _gap(2)],
+            [(0.0, 10.0, 300.0, 21.0)],
+            1,
+            id="a shaded section row, though more points to the row below (SBI FY26 p558)",
+        ),
+        pytest.param(
+            [
+                ([("31 March 2026", 200.0)], BOLD),
+                ([("Notional", 100.0), ("In MTM", 200.0)], BOLD),
+                *_BODY,
+            ],
+            [_gap(1), _gap(2)],
+            [(0.0, -2.0, 300.0, 9.0)],
+            2,
+            id="a second line of bold headings, the shading stopping above it (Bajaj FY26 p236)",
+        ),
+        pytest.param(
+            [*_HEADING, ([("promoter group member(s)", 10.0)], BOLD), *_BODY],
+            [_gap(2)],
+            [],
+            2,
+            id="a wrapped heading with no line above it (Infosys FY26 p375)",
+        ),
+        pytest.param(
+            [
+                ([("Overdue", 200.0)], PLAIN),
+                ([("Intangibles", 10.0), ("Less than", 200.0)], PLAIN),
+                *_BODY,
+            ],
+            [_gap(1), _gap(2)],
+            [],
+            2,
+            id="a line of headings short of the points costs nothing (BEL FY26 p131)",
+        ),
+        pytest.param(
+            [*_HEADING, (_WORDS, PLAIN), (_WORDS, PLAIN), *_WORDY],
+            [_gap(1), _gap(2), _gap(3)],
+            [],
+            1,
+            id="a table printing no value row (ICICI FY24 p44)",
+        ),
+        pytest.param(
+            [([("Asset", 10.0), ("Useful life", 200.0)], PLAIN), (_WORDS, PLAIN), *_WORDY],
+            [_gap(1), _gap(2)],
+            [(0.0, -2.0, 300.0, 9.0)],
+            1,
+            id="the shading alone confirming the line, in one style (HDFC FY26 p522)",
+        ),
+        pytest.param(
+            [
+                ([("Bank", 10.0), ("Amount", 200.0)], PLAIN),
+                ([("1-5 years", 200.0)], BOLD),
+                ([("10%", 200.0)], BOLD),
+                *_BODY,
+            ],
+            [_gap(3)],
+            [],
+            3,
+            id="the row's label making up for a heading value kept (Reliance FY26 p112)",
+        ),
+    ],
+)
+def test_the_points_open_the_body(
+    spec: list[tuple[list[tuple[str, float]], Style]],
+    rules: list[Rule],
+    fills: list[Box],
+    expected: int,
+) -> None:
+    trace = Trace()
+    assert header_extent(_lines(_rows(spec)), EDGE, rules, fills, trace) == expected, trace
+
+
+def test_an_earlier_row_with_the_points_costs() -> None:
+    lines = _lines(_rows([*_HEADING, ([("Assets", 10.0)], PLAIN), *_BODY]))
+    e = Evidence.of(lines, EDGE, [_gap(1), _gap(2)], [(0.0, 10.0, 300.0, 21.0)])
+    own = sum(TABLE_EXIT_POINTS[name] for name in signals(e, 2, 0, 2))
+    found = {x.at: x.score for x in states.exits(e, 0, 2)}
+    assert found.get(2, own - TABLE_EXIT_PASSED_COST) == own - TABLE_EXIT_PASSED_COST, found
+    assert found[1] >= TABLE_EXIT_LEAST, found

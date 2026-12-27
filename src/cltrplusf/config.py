@@ -149,11 +149,20 @@ TABLE_RULE_JOIN = 1.0  # points: rules along one line this close joined into one
 TABLE_FILL_MIN = 3.0  # points: a shaded area is wider and taller than this
 TABLE_FILL_BEHIND = 2.0  # points: a shaded area this near the whole table's edges is background
 TABLE_GAP_SLACK = 1.5  # points: a drawn line this far past a gap's text still lies in the gap
-TABLE_EXIT_LINE_SHADED = 4.0  # header to body: a drawn line where the shading changes
-TABLE_EXIT_LINE_FONT = 4.0  # header to body: a drawn line under header-styled text
-TABLE_EXIT_SECTION = 3.0  # header to body: a section row after the last column heading
+# Header to body: what each signal at a line adds to the body opening there (`states.signals`)
+TABLE_EXIT_POINTS = {
+    "a line is drawn above": 2.0,
+    "the shading stops": 2.0,
+    "the header's style stops": 2.0,
+    "a section row": 2.0,
+    "leads to the values": 1.0,
+    "words from the label column": 0.5,
+    "still in the header's style": -3.0,
+    "headings carry on": -4.0,
+}
+TABLE_EXIT_LEAST = 3.0  # header to body: the points an exit needs
+TABLE_EXIT_PASSED_COST = 5.0  # header to body: each earlier line with the points to open the body
 TABLE_SPLIT_VALUE_COST = 0.5  # header to body: each unlabelled header-styled value row kept
-TABLE_EXIT_LINE = 2.0  # header to body: a drawn line, in a table printing in one style only
 TABLE_STATE_STEPS = 200  # edges the search tries per table before giving up
 TABLE_RUNNING_LINES = 3  # lines at a page's top and foot where its running heads may print
 TABLE_TITLE_WORDS = 12  # a line of more words above a table is prose, not its title
