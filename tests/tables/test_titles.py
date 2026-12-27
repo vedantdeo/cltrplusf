@@ -9,10 +9,10 @@ import pytest
 
 from cltrplusf.pages import read_words
 from cltrplusf.tables.model import Box, Cell, Piece
-from cltrplusf.tables.read import TableArgs, read_chain, read_table
+from cltrplusf.tables.read import TableArgs, read_table
 from cltrplusf.tables.render import grid
 from cltrplusf.tables.states import Context, Given, split_unit, title_above, title_in
-from cltrplusf.testing import piece, printed_pdf
+from cltrplusf.testing import one_each, piece, printed_pdf
 
 Spec = list[tuple[str, float]]
 Printed = list[tuple[float, float, str]]
@@ -115,7 +115,7 @@ def test_a_title_is_an_attribute_and_leaves_the_tables_lines_and_header(
     path = printed_pdf(tmp_path / "t.pdf", PRINTED)
     words = read_words(path, [1])[1]
     titled = read_table(1, box, [], words, context=context)
-    [plain] = read_chain([TableArgs(1, box, [], words)])
+    [plain] = one_each([TableArgs(1, box, [], words)])
     assert titled is not None and plain is not None
     assert titled.title == "Investments", titled.title
     assert titled.lines == plain.lines and titled.header_lines == plain.header_lines
@@ -149,7 +149,7 @@ def test_a_given_title_and_unit_fill_in_only_what_is_not_read(
 ) -> None:
     words = read_words(printed_pdf(tmp_path / "t.pdf", printed), [1])[1]
     alone = read_table(1, INSIDE, _ROWS, words, given=given)
-    [chained] = read_chain([TableArgs(1, INSIDE, _ROWS, words, given=given)])
+    [chained] = one_each([TableArgs(1, INSIDE, _ROWS, words, given=given)])
     for table in (alone, chained):
         assert table is not None
         assert (table.title, table.unit) == expected

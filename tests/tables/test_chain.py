@@ -11,7 +11,14 @@ import pytest
 from cltrplusf.pages import read_words
 from cltrplusf.tables import render
 from cltrplusf.tables.model import Box, Cell, Kind, Piece, Row, Table
-from cltrplusf.tables.read import TableArgs, _side_heads, next_context, read_chain, read_table
+from cltrplusf.tables.read import (
+    TableArgs,
+    _side_heads,
+    next_context,
+    read_box,
+    read_chain,
+    read_table,
+)
 from cltrplusf.tables.states import (
     Context,
     Holds,
@@ -20,11 +27,12 @@ from cltrplusf.tables.states import (
     inherits,
     joins,
     kinds_of,
+    leaves,
     same_columns,
     unit_of,
     unnoted,
 )
-from cltrplusf.testing import piece, printed_pdf
+from cltrplusf.testing import one_each, piece, printed_pdf
 
 UPPER = [
     (55.0, 700.0, "Particulars"),
@@ -57,7 +65,7 @@ def _read(tmp_path: Path, lower_x: float | None, lower_page: int = 1) -> list[Ta
     lower = _lower(lower_x) if lower_x is not None else _wider()
     path = printed_pdf(tmp_path / "c.pdf", [*UPPER, *BETWEEN, *lower])
     words = read_words(path, [1])[1]
-    return read_chain(
+    return one_each(
         [TableArgs(1, UPPER_BOX, [], words), TableArgs(lower_page, LOWER_BOX, [], words)]
     )
 
@@ -334,7 +342,7 @@ def test_a_carried_header_is_printed_over_a_table_shifted_with_its_box(tmp_path:
     words = read_words(printed_pdf(tmp_path / "a.pdf", UPPER), [1])[1]
     said = [(55.0, 785.0, "The balances are audited.")]
     top = read_words(printed_pdf(tmp_path / "b.pdf", [*said, *_shifted(_top(), 100.0)]), [1])[1]
-    upper, lower = read_chain(
+    upper, lower = one_each(
         [TableArgs(1, UPPER_BOX, [], words), TableArgs(2, _moved(TOP_BOX, 100.0), [], top)]
     )
     assert upper is not None and lower is not None and lower.inherited == 1
@@ -442,9 +450,133 @@ def test_a_table_after_one_refused_the_header_is_carried_none(tmp_path: Path) ->
     last = [(x, y - 80.0, t) for x, y, t in _lower(200.0)]
     words = read_words(printed_pdf(tmp_path / "r.pdf", [*UPPER, *_wider(), *last]), [1])[1]
     boxes = [UPPER_BOX, LOWER_BOX, (45.0, 245.0, 300.0, 266.0)]
-    _, refused, after = read_chain([TableArgs(1, box, [], words) for box in boxes])
+    _, refused, after = one_each([TableArgs(1, box, [], words) for box in boxes])
     assert refused is not None and after is not None
     assert (refused.inherited, after.inherited) == (0, 0), after.lines
+
+
+TWO = [
+    (55.0, 710.0, "(a) By segment"),
+    (55.0, 700.0, "Particulars"),
+    (200.0, 700.0, "Vehicles"),
+    (260.0, 700.0, "Finance"),
+    (55.0, 690.0, "Revenue"),
+    (200.0, 690.0, "1,000"),
+    (260.0, 690.0, "9,000"),
+    (55.0, 680.0, "Assets"),
+    (200.0, 680.0, "5,000"),
+    (260.0, 680.0, "4,000"),
+    (55.0, 660.0, "(b) By place"),
+    (250.0, 650.0, "(Rs. in crore)"),
+    (55.0, 640.0, "Particulars"),
+    (200.0, 640.0, "India"),
+    (260.0, 640.0, "Abroad"),
+    (55.0, 630.0, "Revenue"),
+    (200.0, 630.0, "7,000"),
+    (260.0, 630.0, "3,000"),
+    (55.0, 620.0, "Assets"),
+    (200.0, 620.0, "6,000"),
+    (260.0, 620.0, "2,000"),
+]
+TWO_BOX: Box = (45.0, 84.0, 320.0, 178.0)
+
+
+def _print(table: Table) -> list[str]:
+    return [" ".join(p.text for p in line) for line in table.lines]
+
+
+def _two(
+    tmp_path: Path, drop: tuple[float, ...] = (), add: tuple[tuple[float, float, str], ...] = ()
+) -> TableArgs:
+    printed = [t for t in TWO if t[1] not in drop]
+    path = printed_pdf(tmp_path / "two.pdf", [*printed, *add])
+    return TableArgs(1, TWO_BOX, [], read_words(path, [1])[1])
+
+
+def test_a_box_holds_a_second_table_where_its_title_and_unit_print(tmp_path: Path) -> None:
+    upper, lower = read_box(_two(tmp_path))
+    assert _print(upper)[-1] == "Assets 5,000 4,000", _print(upper)
+    assert _print(lower) == [
+        "Particulars India Abroad",
+        "Revenue 7,000 3,000",
+        "Assets 6,000 2,000",
+    ], _print(lower)
+    assert (lower.title, lower.unit, lower.header_lines) == ("(b) By place", "(Rs. in crore)", 1)
+    assert (upper.box[1], lower.box[3]) == (TWO_BOX[1], TWO_BOX[3])
+    assert upper.box[3] < lower.box[1], "its title and unit left outside both"
+
+
+@pytest.mark.parametrize(
+    ("drop", "add"),
+    [
+        pytest.param((650.0,), (), id="no unit line prints"),
+        pytest.param((640.0,), (), id="no header follows the unit"),
+        pytest.param((680.0, 690.0), (), id="no figures print above it"),
+        pytest.param(
+            (660.0,),
+            ((200.0, 660.0, "Current"), (260.0, 660.0, "Previous")),
+            id="column headings print right above the unit",
+        ),
+    ],
+)
+def test_a_box_holds_one_table_when(
+    tmp_path: Path, drop: tuple[float, ...], add: tuple[tuple[float, float, str], ...]
+) -> None:
+    held = read_box(_two(tmp_path, drop, add))
+    assert len(held) == 1, [_print(t) for t in held]
+
+
+def test_a_box_with_no_words_holds_no_table() -> None:
+    assert read_box(TableArgs(1, TWO_BOX, [], [])) == []
+
+
+def test_the_next_box_reads_under_the_last_table_a_box_holds(tmp_path: Path) -> None:
+    below = tuple((x, 580.0, text) for x, text in ((55.0, "Costs"), (200.0, "10"), (260.0, "20")))
+    args = _two(tmp_path, add=below)
+    [_, last], [after] = read_chain([args, args._replace(box=(45.0, 200.0, 320.0, 226.0))])
+    assert after.inherited == last.header_lines
+    assert _print(after)[0] == "Particulars India Abroad", _print(after)
+
+
+def test_a_box_continues_the_last_table_of_the_box_above(tmp_path: Path) -> None:
+    args = _two(tmp_path)
+    more = ((55.0, 700.0, "Costs"), (200.0, 700.0, "10"), (260.0, 700.0, "20"))
+    words = read_words(printed_pdf(tmp_path / "next.pdf", list(more)), [1])[1]
+    [upper, lower], [again] = read_chain([args, args._replace(page=2, words=words)])
+    assert again is lower and [p.page for p in lower.parts] == [2]
+    assert not upper.parts
+
+
+def test_a_box_continuing_the_table_above_may_hold_another_below(tmp_path: Path) -> None:
+    rest = _two(tmp_path, drop=(710.0,))._replace(page=2)
+    first = rest._replace(page=1, words=[w for w in rest.words if w[1][3] < 116.0])
+    [upper], [again, lower] = read_chain([first, rest])
+    assert again is upper and [p.page for p in upper.parts] == [2]
+    assert upper.parts[0].box[3] < lower.box[1]
+    assert lower.title == "(b) By place"
+
+
+@pytest.mark.parametrize(
+    ("lines", "found"),
+    [
+        pytest.param(
+            ["Cash 1,000", "(b) By place", "(₹ in crore)", "x", "y"], [(1, 3)], id="title"
+        ),
+        pytest.param(["Cash 1,000", "(₹ in crore)", "x", "y"], [(1, 2)], id="a unit alone"),
+        pytest.param(["Cash 1,000", "* Audited.", "(₹ in crore)", "x", "y"], [(2, 3)], id="a note"),
+        pytest.param(["(₹ in crore)", "x", "y"], [], id="a unit opening the body"),
+        pytest.param(["Cash 1,000", "Bank 2,000", "(₹ in crore)"], [], id="a unit closing it"),
+    ],
+)
+def test_where_a_body_may_leave(lines: list[str], found: list[tuple[int, int]]) -> None:
+    def placed(text: str, top: float) -> list[Piece]:
+        if not text.startswith(("Cash", "Bank")):
+            return [piece(text, 50, 90, top)]
+        label, figure = text.split()
+        return [piece(label, 50, 90, top), piece(figure, 200, 230, top)]
+
+    printed = [placed(text, 12.0 * k) for k, text in enumerate(lines)]
+    assert list(leaves(printed, 0, 150.0)) == found
 
 
 def test_unit_of_reads_the_first_unit_stated() -> None:
@@ -666,7 +798,7 @@ def test_a_box_continues_the_table_above(
         second = printed_pdf(tmp_path / "b.pdf", [*above, *lower])
         box = TOP_BOX if min(x for x, _, _ in lower) < 60 else _moved(TOP_BOX, 8.0)
         args = TableArgs(page, box, [], read_words(second, [1])[1], furniture=furniture)
-    upper, after = read_chain([TableArgs(1, UPPER_BOX, [], words), args])
+    upper, after = one_each([TableArgs(1, UPPER_BOX, [], words), args])
     assert upper is not None and after is not None
     assert (after is upper) is joined, (after.lines, upper.parts)
     assert len(upper.parts) == joined
@@ -675,7 +807,7 @@ def test_a_box_continues_the_table_above(
 def test_a_joined_table_renders_as_one_grid_its_header_once(tmp_path: Path) -> None:
     words = read_words(printed_pdf(tmp_path / "a.pdf", UPPER), [1])[1]
     top = read_words(printed_pdf(tmp_path / "b.pdf", [*TOP_HEAD, *_top()]), [1])[1]
-    table, again = read_chain([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top)])
+    table, again = one_each([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top)])
     assert table is not None and again is table
     grid = render.grid(table)
     rows = [
@@ -694,7 +826,7 @@ def test_a_joined_table_renders_as_one_grid_its_header_once(tmp_path: Path) -> N
 def test_a_table_continues_over_three_pages(tmp_path: Path) -> None:
     words = read_words(printed_pdf(tmp_path / "a.pdf", UPPER), [1])[1]
     top = read_words(printed_pdf(tmp_path / "b.pdf", _top()), [1])[1]
-    chain = read_chain(
+    chain = one_each(
         [
             TableArgs(1, UPPER_BOX, [], words),
             TableArgs(2, TOP_BOX, [], top),
@@ -736,7 +868,7 @@ def test_a_table_of_text_continues_the_one_above(
 ) -> None:
     words = read_words(printed_pdf(tmp_path / "t.pdf", WORDS_UPPER), [1])[1]
     top = read_words(printed_pdf(tmp_path / "u.pdf", lower), [1])[1]
-    upper, after = read_chain([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, box, [], top)])
+    upper, after = one_each([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, box, [], top)])
     assert upper is not None and after is not None and after.kind == "text"
     assert (after is upper) is joined, (after.box, len(after.columns), len(upper.columns))
 
@@ -760,7 +892,7 @@ def test_a_table_after_text_atop_the_next_page_reads_under_the_header_above_apar
     words = read_words(printed_pdf(tmp_path / "a.pdf", UPPER), [1])[1]
     said = [(55.0, 775.0, "The investments are held at cost.")]
     top = read_words(printed_pdf(tmp_path / "b.pdf", [*said, *_top()]), [1])[1]
-    upper, lower = read_chain([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top)])
+    upper, lower = one_each([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top)])
     assert upper is not None and lower is not None and lower is not upper
     assert lower.inherited == 1 and _header(lower) == ["Particulars", "2025", "2024"]
 
@@ -778,7 +910,7 @@ def test_a_running_head_atop_the_next_page(
     words = read_words(printed_pdf(tmp_path / "a.pdf", UPPER), [1])[1]
     head = [(400.0, 785.0, "Statutory Reports")]
     top = read_words(printed_pdf(tmp_path / "b.pdf", [*head, *_top()]), [1])[1]
-    upper, lower = read_chain(
+    upper, lower = one_each(
         [TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top, running=running)]
     )
     assert upper is not None and (lower is upper) is joined
@@ -809,7 +941,7 @@ def test_a_box_printing_again_a_header_of_two_lines(
     words = read_words(printed_pdf(tmp_path / "t.pdf", [*TWO_LINE_HEAD, *UPPER]), [1])[1]
     top = read_words(printed_pdf(tmp_path / "u.pdf", [*again, *_top()]), [1])[1]
     box = (45.0, 1.0, 300.0, 50.0)
-    upper, after = read_chain([TableArgs(1, TALL_BOX, [], words), TableArgs(2, box, [], top)])
+    upper, after = one_each([TableArgs(1, TALL_BOX, [], words), TableArgs(2, box, [], top)])
     assert upper is not None and after is not None
     assert upper.header_lines == 2, upper.lines
     assert (after is upper) is joined, after.lines
@@ -871,7 +1003,7 @@ def test_a_table_says_what_each_column_holds_the_last_one_empty() -> None:
 def test_a_unit_line_is_no_header_to_carry(tmp_path: Path) -> None:
     rows = [(200.0, 700.0, "(Rs. in crore)"), *[r for r in UPPER if r[1] < 700]]
     words = read_words(printed_pdf(tmp_path / "n.pdf", rows), [1])[1]
-    [upper] = read_chain([TableArgs(1, UPPER_BOX, [], words)])
+    [upper] = one_each([TableArgs(1, UPPER_BOX, [], words)])
     assert upper is not None
     assert upper.header_lines == 1, upper.lines
     assert next_context(upper, None, 1, UPPER_BOX).header == ()
@@ -1025,5 +1157,5 @@ def test_a_table_joins_the_next_page_over_its_own_note(tmp_path: Path) -> None:
     note = [(55.0, 600.0, "* audited")]
     words = read_words(printed_pdf(tmp_path / "a.pdf", [*marked, *note]), [1])[1]
     top = read_words(printed_pdf(tmp_path / "b.pdf", _top()), [1])[1]
-    upper, lower = read_chain([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top)])
+    upper, lower = one_each([TableArgs(1, UPPER_BOX, [], words), TableArgs(2, TOP_BOX, [], top)])
     assert upper is not None and lower is upper

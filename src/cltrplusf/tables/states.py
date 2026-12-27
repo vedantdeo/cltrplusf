@@ -4,13 +4,14 @@ reading must keep, and a search taking the best edge first and backing up when a
 
 So far: where the header opens (below the unit lines and the top border) and where the body opens;
 and between tables, the outside state: into the body of a table printing no header, under the one
-carried from above (`inherits`), or back into the table above over a page break (`joins`)."""
+carried from above (`inherits`), or back into the table above over a page break (`joins`); and out
+of a body where the next table's title and unit print (`leaves`)."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -370,8 +371,13 @@ def _prose(line: Line) -> bool:
 
 
 def title_above(above: Sequence[Line]) -> str:
-    """The table's title printed above its box: up to two lines right above it that state no unit
-    and are not prose (a note, a paragraph); "" when none is."""
+    """The table's title printed above its box (`_title_lines`); "" when none is."""
+    return " ".join(" ".join(p.text for p in line) for line in _title_lines(above))
+
+
+def _title_lines(above: Sequence[Line]) -> list[Line]:
+    """Up to two lines right above a table, its unit lines aside, that state no unit and are not
+    prose (a note, a paragraph)."""
     picked: list[Line] = []
     for line in reversed(above):
         if unit_line(line) and not picked:
@@ -379,7 +385,24 @@ def title_above(above: Sequence[Line]) -> str:
         if unit_line(line) or _prose(line) or len(picked) == 2:
             break
         picked.append(line)
-    return " ".join(" ".join(p.text for p in line) for line in reversed(picked))
+    return picked[::-1]
+
+
+def leaves(lines: Sequence[Line], start: int, edge: float) -> Iterator[tuple[int, int]]:
+    """Where a body opening at line `start` may leave for the outside state: at a unit line below a
+    body row (never below column headings, whose unit it is), with the title right above it. Each
+    as the first line left outside and the first after them."""
+    for i in range(start + 1, len(lines) - 1):
+        if not unit_line(lines[i]):
+            continue
+        out = i
+        for line in reversed(_title_lines(lines[start + 1 : i])):
+            if not header.section_row(line, edge):
+                break
+            out -= 1
+        above = lines[out - 1]
+        if header.body_line(above, edge) or header.section_row(above, edge):
+            yield out, i + 1
 
 
 def inherits(

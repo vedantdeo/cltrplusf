@@ -15,12 +15,16 @@ from samples import COUNTS, Inputs, Record, read_run
 
 from cltrplusf import preparse, twins
 from cltrplusf.tables import read as tables_read
-from cltrplusf.tables.model import Row, Table
+from cltrplusf.tables.model import Box, Row, Table
 from cltrplusf.testing import Grid, docling
 
 
 def _inputs(name: str, pages: tuple[int, ...]) -> list[Inputs]:
     return [Inputs((name, p, 0), (0.0, 0.0, 1.0, 1.0), (), (), (), False) for p in pages]
+
+
+def _table(page: int, box: Box, title: str = "") -> Table:
+    return Table(page, box, [], 0, 0.0, [], Row("", {}, {}, 0.0, False, []), title=title)
 
 
 @pytest.fixture
@@ -102,6 +106,33 @@ def test_a_full_run_writes_every_read_pdfs_records_and_counts_the_unread(
     ]
 
 
+def test_the_tables_below_a_boxes_first_take_the_next_free_indexes_on_its_page() -> None:
+    keys = [("a.pdf", 1, 0), ("a.pdf", 1, 1), ("a.pdf", 2, 0)]
+    inputs = [Inputs(k, (0.0, 0.0, 1.0, 1.0), (), (), (), False) for k in keys]
+    reads = [[_table(1, (0, 0, 1, 1), t) for t in held] for held in ("abc", "d", "ef")]
+    found = {key[1:]: table.title for key, _, table in te.keyed(inputs, reads)}
+    assert found == {(1, 0): "a", (1, 2): "b", (1, 3): "c", (1, 1): "d", (2, 0): "e", (2, 1): "f"}
+
+
+def test_each_table_is_scored_on_what_its_own_box_prints(monkeypatch: pytest.MonkeyPatch) -> None:
+    box: Box = (0.0, 0.0, 1.0, 1.0)
+    upper, rest, below = _table(1, box), _table(2, (0.0, 0.0, 1.0, 0.5)), _table(2, box)
+    upper.parts.append(rest)  # continued on page 2, whose box holds another table below
+    scored: list[tuple[int, int, Table]] = []
+
+    def score(name: str, page: int, k: int, t: Table, cells: object) -> Record:
+        scored.append((page, k, t))
+        return {}
+
+    monkeypatch.setattr(te, "use", lambda name: None)
+    monkeypatch.setattr(te, "doc_inputs", lambda name: _inputs(name, (1, 2)))
+    monkeypatch.setattr(te, "read_chain", lambda found: [[upper], [upper, below]])
+    monkeypatch.setattr(te, "score", score)
+    te.doc_records(("verify", "a.pdf"))
+    assert [(p, k) for p, k, _ in scored] == [(1, 0), (2, 0), (2, 1)], scored
+    assert [id(t) for _, _, t in scored] == [id(upper), id(rest), id(below)]
+
+
 def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -117,8 +148,8 @@ def test_labelled_tables_are_read_from_the_kept_inputs_of_their_pages(
         asked.append(name)
         return _inputs(name, (1, 2, 3))
 
-    def read(i: Inputs) -> Table:
-        return Table(i.key[1], i.box, [], 0, 0.0, [], Row("", {}, {}, 0.0, False, []))
+    def read(i: Inputs) -> list[Table]:
+        return [_table(i.key[1], i.box)]
 
     monkeypatch.setattr(te, "REFERENCE", tmp_path)
     monkeypatch.setattr(te, "doc_inputs", doc_inputs)

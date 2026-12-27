@@ -94,7 +94,7 @@ def main() -> None:
     )
     found = te.doc_inputs(name_in_set) or []
     inputs = next(i for i in found if i.key[1:] == (int(page), int(k)))
-    table = te.read(inputs)
+    table = te.first(inputs)
     if table is None:
         raise SystemExit(f"{args.table}: no table read")
     draw(table, te.VERIFY / name_in_set, args.out, inputs.copy_page)

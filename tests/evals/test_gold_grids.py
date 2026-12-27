@@ -192,7 +192,7 @@ def test_scores_read_each_set_from_its_kept_inputs(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(gold_grids, "read_gold", lambda: golds)
     monkeypatch.setattr(gold_grids, "read_chains", lambda: [])
     monkeypatch.setattr(te, "kept_inputs", kept_inputs)
-    monkeypatch.setattr(te, "read", lambda i: cast(Table, "read"))
+    monkeypatch.setattr(te, "read", lambda i, given=None: [cast(Table, "read")])
     monkeypatch.setattr(gold_grids.render, "grid", lambda t: Grid((GridCell(0, 0, "Revenue"),), 0))
     found = gold_grids.scores()
     assert asked == [("gold-holdout", [("b.pdf", 3, 0)]), ("gold-verify", [("a.pdf", 1, 0)])]
@@ -231,11 +231,11 @@ def test_a_continued_table_keeps_inputs_for_every_box_and_is_read_over_them(
     monkeypatch.setattr(te, "kept_inputs", kept_inputs)
     chained: list[list[object]] = []
 
-    def read_chain(inputs: list[Inputs], given: object = None) -> list[Table]:
+    def read_chain(inputs: list[Inputs], given: object = None) -> list[list[Table]]:
         chained.append([i.key for i in inputs])
-        return [cast(Table, tuple(i.key for i in inputs)) for _ in inputs]
+        return [[cast(Table, tuple(i.key for i in inputs))] for _ in inputs]
 
-    monkeypatch.setattr(te, "read", lambda i: cast(Table, cast(Inputs, i).key))
+    monkeypatch.setattr(te, "read", lambda i, given=None: [cast(Table, cast(Inputs, i).key)])
     monkeypatch.setattr(te, "read_chain", read_chain)
     monkeypatch.setattr(
         gold_grids.render,
@@ -247,6 +247,24 @@ def test_a_continued_table_keeps_inputs_for_every_box_and_is_read_over_them(
     assert chained == [list(gold.keys)], chained
     assert list(found) == [gold.key]
     assert found[gold.key][1].adjusted == 1.0, found
+
+
+def test_a_gold_table_below_another_in_its_box_is_scored_on_its_own_reading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import gold_grids
+    import table_eval as te
+
+    from cltrplusf.tables.model import Table
+
+    golds = [Gold("a.pdf", 1, k, "tune", Grid((GridCell(0, 0, f"t{k}"),), 0)) for k in (0, 1)]
+    box = Inputs(golds[0].key, (0, 0, 1, 1), (), (), (), False)
+    monkeypatch.setattr(gold_grids, "read_gold", lambda: golds)
+    monkeypatch.setattr(gold_grids, "read_chains", lambda: [])
+    monkeypatch.setattr(te, "kept_inputs", lambda sample, body, keys: [box])
+    monkeypatch.setattr(te, "read", lambda i, given=None: [cast(Table, "t0"), cast(Table, "t1")])
+    monkeypatch.setattr(gold_grids.render, "grid", lambda t: Grid((GridCell(0, 0, t),), 0))
+    assert [s.adjusted for _, s in gold_grids.scored().values()] == [1.0, 1.0]
 
 
 def test_a_later_box_of_a_continued_table_is_not_picked_again() -> None:
@@ -270,13 +288,13 @@ def test_a_chains_tables_are_read_in_one_go_in_order_and_averaged(
     inputs = {k: type("I", (), {"key": k})() for k in keys}
     calls: list[list[tuple[str, int, int]]] = []
 
-    def read_chain(found: list[object]) -> list[Table]:
+    def read_chain(found: list[object]) -> list[list[Table]]:
         calls.append([cast(Inputs, i).key for i in found])
-        return [cast(Table, ("chain", cast(Inputs, i).key)) for i in found]
+        return [[cast(Table, ("chain", cast(Inputs, i).key))] for i in found]
 
-    def read(i: object) -> Table:
+    def read(i: object, given: object = None) -> list[Table]:
         calls.append([cast(Inputs, i).key])
-        return cast(Table, ("alone", cast(Inputs, i).key))
+        return [cast(Table, ("alone", cast(Inputs, i).key))]
 
     def grid(t: object) -> Grid:  # the first chained table read right, the second wrong
         text = "Revenue" if t in (("chain", keys[0]), ("alone", keys[2])) else "Other"
@@ -353,7 +371,7 @@ def test_left_alone_is_a_box_read_as_no_table(
     monkeypatch.setattr(gg, "_set_of", lambda gold: "verify")
     monkeypatch.setattr(gg.te, "use", lambda name: None)
     monkeypatch.setattr(gg.te, "kept_inputs", lambda sample, body, keys: [inputs])
-    monkeypatch.setattr(gg.te, "read", lambda i: read)
+    monkeypatch.setattr(gg.te, "read", lambda i: [] if read is None else [read])
     monkeypatch.setattr(gg.render, "grid", lambda table: table)
     assert left_alone() == {"tune": [alone]}
 
@@ -386,10 +404,12 @@ def test_what_prints_outside_the_box_is_scored_apart_from_the_reading(
         te, "kept_inputs", lambda s, b, keys: [type("I", (), {"key": k})() for k in keys]
     )
 
-    def read(i: Inputs, given: Given | None = None) -> Table:
-        return cast(Table, given or Given())
+    def read(i: Inputs, given: Given | None = None) -> list[Table]:
+        return [cast(Table, given or Given())]
 
-    def read_chain(inputs: list[Inputs], given: dict[Key, Given] | None = None) -> list[Table]:
+    def read_chain(
+        inputs: list[Inputs], given: dict[Key, Given] | None = None
+    ) -> list[list[Table]]:
         return [read(i, (given or {}).get(i.key)) for i in inputs]
 
     monkeypatch.setattr(te, "read", read)

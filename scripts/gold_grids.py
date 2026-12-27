@@ -329,22 +329,23 @@ def given_for(gold: Gold) -> Given | None:
 
 def _tables_read(
     golds: Sequence[Gold], found: dict[Key, Inputs], given: dict[Key, Given]
-) -> dict[Key, Table | None]:
+) -> dict[Key, Table]:
     """Every gold table's reading, a chain's in one go, each with what is `given` for it; one
-    continued over boxes read over all of them, as the reader joins them."""
-    tables: dict[Key, Table | None] = {}
+    continued over boxes read over all of them, as the reader joins them; one below another in its
+    box under the key `table_eval.keyed` gives it."""
+    tables: dict[Key, Table] = {}
     for chain in read_chains():
         keys = [k for k in chain.keys if k in found]
         inputs = [found[k] for k in keys]
         read = te.read_chain(inputs, given) if given else te.read_chain(inputs)
-        tables.update(zip(keys, read, strict=True))
+        tables.update((k, held[0]) for k, held in zip(keys, read, strict=True) if held)
     for gold in golds:
         if gold.continued and all(k in found for k in gold.keys):
-            tables[gold.key] = te.read_chain([found[k] for k in gold.keys], given)[0]
-    for gold in golds:
-        if gold.key not in tables and gold.key in found:
-            i, extra = found[gold.key], given.get(gold.key)
-            tables[gold.key] = te.read(i, extra) if extra else te.read(i)
+            tables[gold.key] = te.read_chain([found[k] for k in gold.keys], given)[0][0]
+    alone = [found[k] for k in sorted(found) if k not in tables]
+    reads = [te.read(i, given.get(i.key)) for i in alone]
+    for key, _, table in te.keyed(alone, reads):
+        tables.setdefault(key, table)
     return tables
 
 
@@ -403,8 +404,7 @@ def left_alone() -> dict[str, list[bool]]:
         split = {g.key: g.split for g in golds if _set_of(g) == name}
         keys = sorted(split)
         for i in te.kept_inputs(f"no-tables-{name}", json.dumps(keys).encode(), keys):
-            table = te.read(i)
-            out[split[i.key]].append(table is None or not render.grid(table).cells)
+            out[split[i.key]].append(not any(render.grid(t).cells for t in te.read(i)))
     return out
 
 

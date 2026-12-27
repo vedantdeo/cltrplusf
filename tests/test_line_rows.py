@@ -705,6 +705,29 @@ def test_with_tables_re_rows_a_table_docling_merged(tmp_path: Path) -> None:
     assert table.header_rows == 1
 
 
+def test_with_tables_keeps_the_tables_a_box_holds_below_its_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lower = [(55, 590, "By place"), (55, 580, "(Rs. in crore)")]
+    for y, row in ((570, ("Place", "Jun", "Mar")), (560, ("India", "70", "60"))):
+        lower += [(x, y, text) for x, text in zip((55, 160, 260), row, strict=True)]
+    document, parsed = _rendered(replace(_MERGED, box=(50, 550, 350, 700)))
+    path = printed_pdf(tmp_path / "p.pdf", [*_PRINTED, *lower])
+    words, glyphs = _read(path)
+    [table] = with_tables(document, parsed, Sources(words, glyphs), printed={}).tables
+    assert table.rows[3:] == (
+        ("Total", "105", "94"),
+        ("By place", "", ""),
+        ("(Rs. in crore)", "", ""),
+        ("Place", "Jun", "Mar"),
+        ("India", "70", "60"),
+    ), table.rows
+    monkeypatch.setattr(preparse, "printed_pages", lambda p: {1: 7})
+    [held] = read_items(path, parsed)
+    assert [t.title for t in held][1:] == ["By place"]
+    assert [t.page for t in held] == [7, 7], "both on the page they print on"
+
+
 def test_with_tables_reads_the_box_below_apart_under_the_header_above(tmp_path: Path) -> None:
     upper = Grid(
         rows=(("Particulars", "Jun", "Mar"), ("Revenue", "100", "90")),
@@ -726,8 +749,7 @@ def test_with_tables_reads_the_box_below_apart_under_the_header_above(tmp_path: 
         (head, ("Revenue", "100", "90")),
         (head, ("Other income", "5", "4"), ("Total", "105", "94")),
     ], [t.rows for t in tables]
-    first, second = read_items(path, parsed)
-    assert first is not None and second is not None
+    [first], [second] = read_items(path, parsed)
     assert (len(first.parts), second.inherited) == (0, 1)
 
 

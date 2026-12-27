@@ -31,7 +31,7 @@ from docling_core.types.doc.document import DoclingDocument
 from cltrplusf import corpus, filed, parse, preparse, rendering, twins
 from cltrplusf.config import EVAL_WORKERS
 from cltrplusf.geometry import Box, box_of
-from cltrplusf.tables import Cell, Row, Table, lines, read_table, rules
+from cltrplusf.tables import Cell, Row, Table, lines, rules
 from cltrplusf.tables.columns import DOCLING_DEPARTURES, docling_departed, docling_disagrees
 from cltrplusf.tables.nest import addends, adds_up, closer
 from cltrplusf.tables.prior import states_prior_in_brackets
@@ -43,6 +43,7 @@ from cltrplusf.tables.read import (
     running_lines,
     sources,
 )
+from cltrplusf.tables.read import read_box as box_read
 from cltrplusf.tables.read import read_chain as chain_read
 from cltrplusf.tables.render import grid_rows
 from cltrplusf.tables.rows import Line, read_line
@@ -141,42 +142,63 @@ def inputs_on(
         )
 
 
-def read(i: Inputs, given: Given | None = None) -> Table | None:
-    return read_table(
-        i.copy_page, i.box, i.cells, i.words, i.glyphs, i.prior, i.rules, i.fills, given=given
+def args_of(i: Inputs, given: Given | None = None) -> TableArgs:
+    return TableArgs(
+        i.copy_page,
+        i.box,
+        i.cells,
+        i.words,
+        i.glyphs,
+        i.prior,
+        i.rules,
+        i.fills,
+        given,
+        i.furniture,
+        frozenset(i.running),
     )
+
+
+def read(i: Inputs, given: Given | None = None) -> list[Table]:
+    """The tables one box holds, read alone (`tables.read.read_box`)."""
+    return box_read(args_of(i, given))
+
+
+def first(i: Inputs) -> Table | None:
+    """The table a box opens on, read alone."""
+    return next(iter(read(i)), None)
 
 
 def read_chain(
     inputs: Sequence[Inputs], given: Mapping[Key, Given] | None = None
-) -> list[Table | None]:
-    """Tables read in one go, top to bottom, a lower one carrying context (its header, its unit)
-    from those above (`tables.read.read_chain`), each with what is `given` for it."""
+) -> list[list[Table]]:
+    """The tables of each box read in one go, top to bottom, a lower one carrying context (its
+    header, its unit) from those above (`tables.read.read_chain`), each with what is `given` for
+    it."""
     given = given or {}
-    return chain_read(
-        [
-            TableArgs(
-                i.copy_page,
-                i.box,
-                i.cells,
-                i.words,
-                i.glyphs,
-                i.prior,
-                i.rules,
-                i.fills,
-                given.get(i.key),
-                i.furniture,
-                frozenset(i.running),
-            )
-            for i in inputs
-        ]
-    )
+    return chain_read([args_of(i, given.get(i.key)) for i in inputs])
 
 
-def boxed(table: Table, box: Box) -> Table:
-    """The part of a joined table read from this box: the table itself, or the part continuing it
-    there."""
-    return next((p for p in table.parts if p.box == box), table)
+def keyed(
+    inputs: Sequence[Inputs], reads: Sequence[Sequence[Table]]
+) -> Iterator[tuple[Key, Inputs, Table]]:
+    """Each table read with its key: a box's first under the box's own, the tables below it in the
+    box under the next indexes free on its page, so no other box's key moves."""
+    free = Counter[tuple[str, int]]()
+    for i in inputs:
+        free[i.key[:2]] = max(free[i.key[:2]], i.key[2] + 1)
+    for i, tables in zip(inputs, reads, strict=True):
+        for k, table in enumerate(tables):
+            key = i.key
+            if k:
+                key = (*i.key[:2], free[i.key[:2]])
+                free[i.key[:2]] += 1
+            yield key, i, table
+
+
+def boxed(table: Table, page: int, box: Box) -> Table:
+    """The part of a joined table opening in this box of a page: the table itself, or the part
+    continuing it there."""
+    return next((p for p in table.parts if p.page == page and p.box[:3] == box[:3]), table)
 
 
 def tables_on(
@@ -185,7 +207,7 @@ def tables_on(
     """Each Docling table of a PDF (on `pages`, when given) read from its words: page, its index
     among that page's tables, the table, and Docling's cells for it."""
     for i in inputs_on(name, pages):
-        yield i.key[1], i.key[2], read(i), list(i.cells)
+        yield i.key[1], i.key[2], first(i), list(i.cells)
 
 
 def runs(text: str) -> list[str]:
@@ -255,7 +277,7 @@ def labelled() -> dict[str, Counter[str]]:
         found = doc_inputs(name)  # kept per document, shared with the full run
         if found is None:
             raise LookupError(f"{name} has no cached Docling reading; parse it in aigent first")
-        tables.update((i.key, read(i)) for i in found if i.key[1] in ps)
+        tables.update((i.key, first(i)) for i in found if i.key[1] in ps)
     score: dict[str, Counter[str]] = {}
     for r in wraps:
         t = tables.get((r["name"], r["page"], r["table"]))
@@ -378,10 +400,9 @@ def doc_records(job: tuple[str, str]) -> list[Record] | None:
     if found is None:
         return None
     out: list[Record] = []
-    for i, t in zip(found, read_chain(found), strict=True):
-        if t is not None:
-            t = boxed(t, i.box)  # each box scored on its own reading
-            out.append(score(i.key[0], i.key[1], i.key[2], t, list(i.cells)))
+    for key, i, t in keyed(found, read_chain(found)):
+        own = boxed(t, i.copy_page, i.box) if key == i.key else t  # each box on its own reading
+        out.append(score(*key, own, list(i.cells)))
     return out
 
 
@@ -483,7 +504,7 @@ def sampled(sample: str, keys: list[Key]) -> dict[Key, Record]:
     """The records of a sample's tables, read from its kept inputs."""
     out: dict[Key, Record] = {}
     for i in sample_inputs(sample, keys):
-        t = read(i)
+        t = first(i)
         if t is not None:
             out[i.key] = score(*i.key, t, list(i.cells))
     return out

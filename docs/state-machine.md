@@ -23,11 +23,30 @@ page, and a continued table inherits its column headings from the table it conti
 | title | the table's title: up to two lines just above its box, not a unit, not prose; or a copy of its header's first line when that is one phrase in the label column. An attribute only: it never takes a line from the table | a unit line → above; the box → header |
 | above | unit lines ("(₹ in crore)", "₹ in Million") | a top border → header; a column-heading line → header; a value or section row → body (headerless) |
 | header | lines heading the body's columns | a header-body line → body; a section row after the column headings → body; the first value row → body |
-| body | rows, section rows, totals | a mid-table header (a line naming periods) → block header; a bottom border or footnote → below |
+| body | rows, section rows, totals | a mid-table header (a line naming periods) → block header; a unit line with a header below it → outside (`states.leaves`); a bottom border or footnote → below |
 | block header | a header printed mid-table | as header |
 | below | footnotes ("*includes …") | the table's end → outside |
 
 A table may skip states: a headerless table goes from above straight to body.
+
+### Out of the body, inside its box
+
+A Docling box can hold several tables (Vedant, 2026-12-27). One edge, body → outside, and outside's
+own edges read the next table's title, unit and header; new evidence joins this edge rather than
+adding another, so the set stays lean.
+
+- **Evidence so far**: a unit line below a body row, the title right above it (`_title_lines`) going
+  with it. Under column headings the unit is theirs (ITC FY25 p190), so the body stays.
+- **Refused** when the lines below print no header of their own.
+- **Measured** over 17,817 boxes: 55 hold several tables, all verify (Bajaj, Tata, Sun Pharma, ITC,
+  Reliance, HDFC). Gold with unread tables scored 0: tune 0.853 → 0.861, holdout 0.853 unchanged.
+- **Known losses**: Reliance FY24 p55 and FY25 p45, split inside a tall header read too short; Bajaj
+  FY24 p277, whose last row is unlabelled dashes, and FY26 p230, whose third title is too long for
+  a title, not split.
+- **Next evidence**: the drawn frame ending (Sun Pharma FY25 p103's titles, HDFC FY26 p378's
+  signatures). Phrases of signature blocks were set aside: the frame says it without a word list.
+- A box's first table keeps its key; those below take the next free indexes on the page
+  (`table_eval.keyed`), so no other table's key moves.
 
 ### Out of the outside state
 

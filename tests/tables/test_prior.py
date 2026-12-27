@@ -171,6 +171,5 @@ def test_a_document_stating_the_note_reads_its_tables_with_it(tmp_path: Path) ->
     path = printed_pdf(tmp_path / "p.pdf", _PRINTED)
     grid = Grid(rows=(("Particulars", "Subsidiary", "Associate"),), box=(50, 600, 300, 710))
     for note, rows in (("Figures in brackets relate to previous year.", 3), ("A note.", 6)):
-        [table] = read_items(path, docling([[grid, note]]))
-        assert table is not None
+        [[table]] = read_items(path, docling([[grid, note]]))
         assert len(table.rows) == rows, (note, [r.cells for r in table.rows])

@@ -90,12 +90,12 @@ def row_home(row: tables.Row, pieces: Sequence[Chunk], printed: Sequence[str]) -
 def paired(
     document: Document,
     parsed: DoclingDocument,
-    read: Sequence[tables.Table | None],
+    read: Sequence[Sequence[tables.Table]],
     *,
     printed: Mapping[int, int],
 ) -> tuple[list[tuple[Table, tables.Table]], int]:
-    """Each of the document's tables with its reading from the printed words (`read`, in Docling's
-    order, `printed` its PDF's twins), and how many found no reading: Docling's rows not in it, or
+    """Each of the document's tables with each reading its box opens (`read`, in Docling's order,
+    `printed` its PDF's twins), and how many found no reading: Docling's rows not in it, or
     a box holding no word."""
     items = rendering.tables_of(parsed, printed)
     out: list[tuple[Table, tables.Table]] = []
@@ -103,11 +103,9 @@ def paired(
     for table, match in zip(
         document.tables, rendering.matched(document.tables, items), strict=True
     ):
-        reading = read[match[0]] if match is not None else None
-        if reading is None:
-            skipped += 1
-            continue
-        out.append((table, reading))
+        readings = read[match[0]] if match is not None else ()
+        skipped += not readings
+        out.extend((table, reading) for reading in readings)
     return out, skipped
 
 
@@ -183,7 +181,7 @@ def section_search(
     embedder: Embedder | None = None,
     reranker: Reranker | None = None,
     reading: Reading = cached_reading,
-    read: Callable[[Path, DoclingDocument], list[tables.Table | None]] = tables.read_items,
+    read: Callable[[Path, DoclingDocument], list[list[tables.Table]]] = tables.read_items,
 ) -> tuple[Inventory, SectionIndex]:
     """`keyed_search` over `documents`, with their tables read by section from each PDF's printed
     words and Docling's cached reading; a document never parsed is a ValueError. Loads the local

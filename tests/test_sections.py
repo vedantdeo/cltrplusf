@@ -138,7 +138,7 @@ def test_an_unlabelled_row_is_keyed_as_its_sections_total(report: Report) -> Non
 
 def test_a_table_docling_did_not_print_or_read_is_skipped_and_counted(report: Report) -> None:
     reading = tables.read_items(report.path, report.parsed)
-    assert paired(report.document, report.parsed, [None], printed={})[1] == 1
+    assert paired(report.document, report.parsed, [[]], printed={})[1] == 1
     other = _parsed((("Other", "1"),))
     assert paired(report.document, other, reading, printed={})[1] == 1
     pairs, skipped = paired(report.document, report.parsed, reading, printed={})
@@ -269,8 +269,16 @@ def test_two_tables_printing_the_same_rows_each_take_their_own_reading(report: R
     parsed = docling([[Heading("15. Borrowings"), grid], [Heading("16. Borrowings"), grid]])
     document = assembled("R-FY25", elements_of(parsed), source=str(report.path))
     [first] = tables.read_tables(report.path, report.parsed)
-    pairs, _ = paired(document, parsed, [first, replace(first, page=2)], printed={})
+    pairs, _ = paired(document, parsed, [[first], [replace(first, page=2)]], printed={})
     assert [reading.page for _, reading in pairs] == [1, 2]
+
+
+def test_each_table_a_box_holds_is_paired_with_the_table_docling_read(report: Report) -> None:
+    [first] = tables.read_tables(report.path, report.parsed)
+    held = [[first, replace(first, title="Below")]]
+    pairs, skipped = paired(report.document, report.parsed, held, printed={})
+    assert ([reading.title for _, reading in pairs], skipped) == ([first.title, "Below"], 0)
+    assert pairs[0][0] is pairs[1][0]
 
 
 def test_a_table_under_no_heading_is_titled_by_its_page(report: Report) -> None:
@@ -293,7 +301,7 @@ def test_section_search_counts_the_tables_it_could_not_read(report: Report) -> N
         embedder=BagOfWordsEmbedder(),
         reranker=KeywordReranker(),
         reading=lambda path, doc_id: report.parsed,
-        read=lambda path, parsed: [None],
+        read=lambda path, parsed: [[]],
     )
     assert (index.skipped, index.sections) == (1, {})
 
@@ -356,7 +364,7 @@ def test_a_twins_table_pairs_at_the_page_it_prints_on(
     monkeypatch.setattr(preparse, "printed_pages", lambda p: {3: 1})
     document = assembled("R-FY25", elements_of(parsed, {3: 1}), source=str(report.path))
     [first] = tables.read_tables(report.path, report.parsed)
-    readings = [replace(first, page=p) for p in (1, 1, 2)]  # in the order they print in
+    readings = [[replace(first, page=p)] for p in (1, 1, 2)]  # in the order they print in
     pairs, skipped = paired(document, parsed, readings, printed={3: 1})
     assert skipped == 0
     assert [table.rows[0][0] for table, _ in pairs] == [*order, "On page 2"]
@@ -369,6 +377,6 @@ def test_a_table_read_as_nothing_does_not_hold_back_the_next(report: Report) -> 
     parsed = docling([[first], [second]])
     document = assembled("R-FY25", elements_of(parsed), source=str(report.path))
     [reading] = tables.read_tables(report.path, report.parsed)
-    pairs, skipped = paired(document, parsed, [None, reading], printed={})
+    pairs, skipped = paired(document, parsed, [[], [reading]], printed={})
     assert skipped == 1, "the first, read as nothing"
     assert [table.rows[-1][0] for table, _ in pairs] == ["Total"], "the second, by its own item"

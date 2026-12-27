@@ -31,6 +31,8 @@ from pypdf.generic import (
 from cltrplusf import parse, preparse
 from cltrplusf.embed import Vectors
 from cltrplusf.tables.model import Piece as LinePiece
+from cltrplusf.tables.model import Table
+from cltrplusf.tables.read import TableArgs, read_chain
 
 
 @dataclass(frozen=True)
@@ -453,6 +455,13 @@ def piece(text: str, left: float, right: float, top: float = 0.0, bold: bool = F
 
 MIXED_LEVEL = [(60.0, 760.0 - 14 * i, f"Revenue {i},234,000") for i in range(6)]
 MIXED_SIDEWAYS = [(300.0 + 16 * i, 120.0, f"Income from operations {i},567") for i in range(8)]
+
+
+def one_each(tables: Sequence[TableArgs]) -> list[Table | None]:
+    """`read_chain` over boxes each holding one table at most: that table, None where none is."""
+    held = read_chain(tables)
+    assert all(len(box) <= 1 for box in held), [len(box) for box in held]
+    return [box[0] if box else None for box in held]
 
 
 def mixed_pdf(path: Path, level: Sequence[tuple[float, float, str]] = MIXED_LEVEL) -> Path:

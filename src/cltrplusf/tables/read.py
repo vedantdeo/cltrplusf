@@ -45,6 +45,7 @@ from cltrplusf.tables.states import (
     inherits,
     joins,
     kinds_of,
+    leaves,
     title_above,
     title_in,
     unit_line,
@@ -56,6 +57,7 @@ from cltrplusf.tables.text import header_lines as text_header
 
 Key = tuple[tuple[str, ...], list[Row]]
 _DIGITS = re.compile(r"\d+")
+_CLEAR = 0.1  # points a box ends above, or opens above, the line it is cut at
 
 
 @dataclass(frozen=True)
@@ -128,23 +130,46 @@ class TableArgs(NamedTuple):
     running: frozenset[str] = frozenset()  # what the document repeats at its pages' edges
 
 
-def read_chain(tables: Sequence[TableArgs]) -> list[Table | None]:
-    """Tables read in one go, top to bottom: each leaves the outside state its context, and the
-    next reads under it (`read_table`). A box continuing the table above on the next page
-    (`states.joins`) becomes one of its `parts`, and its place holds that table again."""
-    out: list[Table | None] = []
+def read_box(args: TableArgs, context: Context | None = None) -> list[Table]:
+    """The tables a box holds, top to bottom: usually one, read by `read_table`; where its body may
+    leave (`states.leaves`), the lines below are read as the next table, if they print a header of
+    their own. Empty when no word lies in the box."""
+    found = read_table(*args[:8], context=context, given=args.given)
+    if found is None:
+        return []
+    lines = found.lines[found.inherited :]
+    left, top, right, bottom = args.box
+    for i, j in leaves(lines, found.header_lines - found.inherited, found.label_right):
+        foot, head = (min(p.box[1] for p in lines[k]) - _CLEAR for k in (i, j))
+        box = (left, top, right, foot)
+        upper = read_table(*args._replace(box=box)[:8], context=context, given=args.given)
+        if upper is None:
+            continue
+        rest = args._replace(box=(left, head, right, bottom), given=None)
+        below = read_box(rest, next_context(upper, context, args.page, box))
+        if below and below[0].header_lines and not below[0].inherited:
+            return [upper, *below]
+    return [found]
+
+
+def read_chain(tables: Sequence[TableArgs]) -> list[list[Table]]:
+    """The tables each box holds (`read_box`), read in one go, top to bottom: each leaves the
+    outside state its context, and the next reads under it. A box opening on the rest of the table
+    above, from the page before (`states.joins`), adds to its `parts` and holds that table again."""
+    out: list[list[Table]] = []
     context: Context | None = None
     before: TableArgs | None = None
     for args in tables:
-        found = read_table(*args[:8], context=context, given=args.given)
-        above = out[-1] if out else None
+        found = read_box(args, context)
+        above = out[-1][-1] if out and out[-1] else None
         joined = False
-        if above is not None and found is not None and before is not None:
-            joined = joins(above, found, _clear(before, args, above))
+        if above is not None and found and before is not None:
+            joined = joins(above, found[0], _clear(before, args, above))
             if joined:
-                above.parts.append(found)
-        out.append(above if joined else found)
-        context = next_context(found, context, args.page, args.box, joined)
+                above.parts.append(found[0])
+        out.append([above, *found[1:]] if joined and above is not None else found)
+        last = found[-1] if found else None
+        context = next_context(last, context, args.page, args.box, joined and len(found) == 1)
         before = args
     return out
 
@@ -541,32 +566,32 @@ def sources(path: Path, pages: Sequence[int]) -> Sources:
     )
 
 
-def read_items(path: Path, parsed: DoclingDocument) -> list[Table | None]:
-    """Each table Docling found in a PDF, in the order of the pages they print on
-    (`rendering.tables_of`), read as one chain (`read_chained`) and reported on the page it prints
-    on; None for one whose box holds no word, or that continues the table before it."""
+def read_items(path: Path, parsed: DoclingDocument) -> list[list[Table]]:
+    """The tables opening in each box Docling found in a PDF, in the order of the pages they print
+    on (`rendering.tables_of`), read as one chain (`read_chained`) and reported on the page they
+    print on; none for a box holding no word, or only the rest of the table before it."""
     printed = preparse.printed_pages(path)
     items = rendering.tables_of(parsed, printed)
     found = sources(path, sorted({item.prov[0].page_no for item in items}))
-    out: list[Table | None] = []
-    for item, table in zip(items, read_chained(parsed, items, found), strict=True):
-        if _joined(table, out):
-            out.append(None)
-            continue
-        if table is not None:
-            page = item.prov[0].page_no
+    out = _opening(read_chained(parsed, items, found))
+    for item, tables in zip(items, out, strict=True):
+        page = item.prov[0].page_no
+        for table in tables:
             table.page = printed.get(page, page)
-        out.append(table)
     return out
 
 
-def _joined(table: Table | None, before: Sequence[Table | None]) -> bool:
-    return table is not None and any(t is table for t in before)
+def _opening(reads: Sequence[Sequence[Table]]) -> list[list[Table]]:
+    """The tables opening in each box, less one it continues from the box above (`read_chain`)."""
+    return [
+        [t for t in tables if not (k and any(t is u for u in reads[k - 1]))]
+        for k, tables in enumerate(reads)
+    ]
 
 
 def read_chained(
     parsed: DoclingDocument, items: Sequence[TableItem], found: Sources
-) -> list[Table | None]:
+) -> list[list[Table]]:
     """Docling's tables of a PDF read top to bottom as one chain (`read_chain`), each from what
     the page Docling read it on prints, previous years in brackets where the document says so; a
     box continuing the table above holds that table again."""
@@ -600,11 +625,13 @@ def with_tables(
     """A rendered PDF with each table re-rowed from what its page prints (`found`), read as one
     chain (`read_chained`): its header lines, then its body rows in print order, and its unit; its
     captions and footnotes kept. A table continued on the boxes after it holds them all, and those
-    are dropped; one Docling joined across pages, or holding no word, is left as Docling read it.
-    `printed` is its PDF's twins. ValueError when a rendered table matches none of Docling's. Not
-    yet what `filed.load_lines_cached` reads by."""
+    are dropped; the tables a box holds below its first follow it (`render.stacked_rows`); one
+    Docling joined across pages, or holding no word, is left as Docling read it. `printed` is its
+    PDF's twins. ValueError when a rendered table matches none of Docling's. Not yet what
+    `filed.load_lines_cached` reads by."""
     items = rendering.tables_of(parsed, printed)
     reads = read_chained(parsed, items, found)
+    opening = _opening(reads)
     tables: list[DocumentTable] = []
     for table, match in zip(
         document.tables, rendering.matched(document.tables, items), strict=True
@@ -612,14 +639,14 @@ def with_tables(
         if match is None:
             raise ValueError(f"{document.doc_id}: a rendered table matches none of Docling's")
         item, start = items[match[0]], match[1]
-        read = reads[match[0]]
-        if _joined(read, reads[: match[0]]):
+        own = opening[match[0]]
+        if reads[match[0]] and not own:
             continue  # a later box of the table above, read with it
-        if len(item.prov) != 1 or read is None:
+        if len(item.prov) != 1 or not own:
             tables.append(table)
             continue
         body = rendering.table_rows(item.data)
-        head, rebuilt = render.grid_rows(read)
+        head, rebuilt = render.stacked_rows(own)
         kept = start + len(head)
         tables.append(
             replace(
@@ -627,15 +654,15 @@ def with_tables(
                 rows=table.rows[:start] + head + rebuilt + table.rows[start + len(body) :],
                 header_rows=kept,
                 sections=tuple(s for s in table.sections if s < kept),
-                unit=read.unit,
+                unit=own[0].unit,
             )
         )
     return replace(document, tables=tuple(tables))
 
 
 def read_tables(path: Path, parsed: DoclingDocument) -> list[Table]:
-    """Every table Docling found in a PDF, read from the PDF's own words, in Docling's order."""
-    return [table for table in read_items(path, parsed) if table is not None]
+    """Every table in the boxes Docling found in a PDF, read from the PDF's own words, in order."""
+    return [table for tables in read_items(path, parsed) for table in tables]
 
 
 def keys(table: Table, title: str) -> list[Key]:

@@ -269,6 +269,17 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
     return tuple(_padded(r, wide) for r in head), tuple(_padded(r, wide) for r in body)
 
 
+def stacked_rows(tables: Sequence[Table]) -> tuple[Rows, Rows]:
+    """The first table's rows (`grid_rows`), its body followed by each later table's title, unit,
+    header and body rows, all as wide as the widest."""
+    head, body = grid_rows(tables[0])
+    for table in tables[1:]:
+        said = tuple((text,) for text in (table.title, table.unit) if text)
+        body = (*body, *said, *(row for rows in grid_rows(table) for row in rows))
+    wide = max((len(r) for r in (*head, *body)), default=0)
+    return tuple(_padded(r, wide) for r in head), tuple(_padded(r, wide) for r in body)
+
+
 def _words(row: tuple[str, ...]) -> list[str]:
     return " ".join(row).casefold().split()
 
