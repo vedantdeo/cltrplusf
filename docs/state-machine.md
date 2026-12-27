@@ -148,6 +148,13 @@ table without them is one part. Everything inferred is a candidate, judged by on
   p160's "For · the" at 0.54; sibling headings from 1.01, Wipro FY25 p496). Tried: the point the
   line climbs highest from (found by search, not by the evidence asked for); header words joined
   into phrases (sibling headings print as close as words: mixed words 3,077 → 3,165).
+- **Labels under no heading** (Vedant, 2026-12-27, `_unheaded`): a label column often prints none,
+  so the climb, asking for text on both sides, refused its gutter (Wipro FY25 p463, a gap 238 points
+  wide). In the table's first part a refused gutter is cut anyway where words, not only numbering,
+  print left of it with no heading over them, a heading prints over the column right of it, and none
+  prints across the cut. Gold tune 0.863 → 0.872, 7 tables better and none worse; no holdout gold
+  table changes. Asking for figures right of it too was tried and dropped (0.870; text tables have
+  the same gutter). Known loss: Tata FY26 p367, a word of a wrapped label beside a figure.
 - **Rejected**: a separate check for a drawn cell printing one figure column (`_one_column`), now
   a span; breaks as trusted lines (a rule under the figure only would split off its `₹`); other
   candidates as bounds for the vote (they may be wrong); figure gaps skipping the climb (splits

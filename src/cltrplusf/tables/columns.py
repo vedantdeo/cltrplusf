@@ -332,13 +332,17 @@ def _formalised(
     head: Sequence[Sequence[Piece]],
     rules: Sequence[Rule],
     join: float,
+    labels: bool = False,
 ) -> list[float]:
     """A part's candidate gutters (`_candidates`) made column lines, left to right: at each one's
-    middle in a table with no header, else where the header lets a line through (`_cut`)."""
+    middle in a table with no header, else where the header lets a line through (`_cut`), or, in
+    the part holding the `labels`, where they end under no heading (`_unheaded`)."""
     least = TABLE_HEADER_RANGE_MIN_CHARS * char_width(body)
     out: list[float] = []
     for gap in _candidates(part, body, rules, join):
         x = (gap[0] + gap[1]) / 2 if not head else _cut(gap, part, head, rules, least)
+        if x is None and labels:
+            x = _unheaded(gap, part, body, head, least)
         if x is not None:
             out.append(x)
     return out
@@ -355,21 +359,60 @@ def _cut(
     neighbouring stretches a line climbs from (`_climbs`) joined into ranges, those narrower than
     `least` dropped unless the whole gap; the middle of the widest, nearest the gap's middle on a
     tie. None when no range is left."""
-    a, b = gap
-    edges = sorted({a, b, *(x for line in head for p in line for x in p.box[::2] if a < x < b)})
     ranges: list[list[float]] = []
     joined = False
-    for x0, x1 in zip(edges, edges[1:], strict=False):
+    for x0, x1 in _stretches(gap, [p for line in head for p in line]):
         climbs = _climbs((x0 + x1) / 2, part, head, rules)
         if climbs and joined:
             ranges[-1][1] = x1
         elif climbs:
             ranges.append([x0, x1])
         joined = climbs
-    kept = [(r0, r1) for r0, r1 in ranges if r1 - r0 >= least or (r0, r1) == (a, b)]
+    return _widest([(r0, r1) for r0, r1 in ranges], gap, least)
+
+
+def _unheaded(
+    gap: Extent,
+    part: Extent,
+    body: Sequence[Sequence[Piece]],
+    head: Sequence[Sequence[Piece]],
+    least: float,
+) -> float | None:
+    """Where in a gutter labels printed under no heading end: the middle of its widest stretch no
+    header piece crosses. None unless words, not only numbering, print left of the gutter with no
+    header piece over them, and one prints over the column right of it (a unit line no heading)."""
+    a, b = gap
+    heads = [p for line in head if not unit_line(line) for p in line]
+    worded = any(
+        p.box[2] <= a and any(c.isalpha() for c in p.text) and not NUMBERING.match(p.text)
+        for line in body
+        for p in line
+    )
+    over = any(b < p.box[2] <= part[1] + 0.5 for p in heads)
+    if not worded or not over or any(p.box[2] <= a for p in heads):
+        return None
+    free = [
+        (x0, x1)
+        for x0, x1 in _stretches(gap, heads)
+        if not any(p.box[0] < (x0 + x1) / 2 < p.box[2] for p in heads)
+    ]
+    return _widest(free, gap, least)
+
+
+def _stretches(gap: Extent, pieces: Iterable[Piece]) -> list[Extent]:
+    """A gutter parted at the edges of the pieces printing in it, left to right."""
+    a, b = gap
+    edges = sorted({a, b, *(x for p in pieces for x in p.box[::2] if a < x < b)})
+    return list(zip(edges, edges[1:], strict=False))
+
+
+def _widest(ranges: Iterable[Extent], gap: Extent, least: float) -> float | None:
+    """The middle of the widest range in a gutter, nearest the gutter's middle on a tie; none
+    narrower than `least` counts unless the whole gutter."""
+    kept = [r for r in ranges if r[1] - r[0] >= least or r == gap]
     if not kept:
         return None
-    middle = (a + b) / 2
+    middle = (gap[0] + gap[1]) / 2
     r0, r1 = min(kept, key=lambda r: (r[0] - r[1], abs((r[0] + r[1]) / 2 - middle)))
     return (r0 + r1) / 2
 
@@ -448,7 +491,7 @@ def detect_departing(
     made = [
         x
         for a, b in zip(edges, edges[1:], strict=False)
-        for x in _formalised((a, b), body, head, rules, join)
+        for x in _formalised((a, b), body, head, rules, join, labels=a == left)
     ]
     cuts = sorted({*drawn, *made})
     gap = _serial_gap((left, edges[1]), body, rules, join, drawn)

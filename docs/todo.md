@@ -126,9 +126,7 @@ tables, are mostly labels run into value cells.
   Open: a first value column of words ("Country of incorporation"), and `read._read_table` taking
   column 0 as the labels. Meanwhile (2026-12-02) a table with drawn column lines ends its labels at
   the first cut, one without at `_label_end`.
-- Found since: the climb refuses the label/value gutter when the label column has no heading, so
-  the edge falls back to `label_right` (Tata Motors FY26 p412 cuts through "Gross amount", 0.91 →
-  0.897 gold); `_label_end` swallows made cuts when `label_right` runs long (Bajaj FY24 p299,
+- Found since: `_label_end` swallows made cuts when `label_right` runs long (Bajaj FY24 p299,
   labels end at 232, estimate 358: 0.69 → 0.518; its serials now split, 0.845, the column at 251
   still swallowed).
 - **Figures stuck in a label** (25): a number inside the label column's words, lost to the values.

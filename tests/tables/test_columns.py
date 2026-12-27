@@ -822,6 +822,99 @@ def test_detect_makes_gutters_in_drawn_parts_lines(
     assert [b for _, b in found[:-1]] == expected, found
 
 
+def _entries(label: str, entry: str) -> list[list[Piece]]:
+    """Twelve body lines: a label ending at 90, an entry from 125 to 150, a figure at 205."""
+    return [
+        [
+            _p(label, 50, 90, top=20 * k),
+            _p(entry, 125, 150, top=20 * k),
+            _p("987", 205, 220, top=20 * k),
+        ]
+        for k in range(1, 13)
+    ]
+
+
+_NEXT = _p("2024", 200, 220)
+
+
+@pytest.mark.parametrize(
+    ("head", "body", "drawn", "expected"),
+    [
+        pytest.param(
+            [[_p("2025", 130, 150), _NEXT]],
+            _entries("Item", "1,234"),
+            [],
+            [107.5, 175],
+            id="labels under no heading end at their gutter",
+        ),
+        pytest.param(
+            [[_p("Basis", 125, 150), _NEXT]],
+            _entries("Item", "Monthly"),
+            [],
+            [107.5, 175],
+            id="with words in the next column too",
+        ),
+        pytest.param(
+            [[_p("March 31, 2025", 100, 150), _NEXT]],
+            _entries("Item", "1,234"),
+            [],
+            [95, 175],
+            id="clear of a heading reaching into the gutter",
+        ),
+        pytest.param(
+            [[_p("As at March 31, 2025", 60, 150), _NEXT]],
+            _entries("Item", "1,234"),
+            [],
+            [175],
+            id="not through a heading across the gutter",
+        ),
+        pytest.param(
+            [[_NEXT]], _entries("Item", "1,234"), [], [175], id="nor with none over the next column"
+        ),
+        pytest.param(
+            [[_p("Note", 95, 115), _NEXT]],
+            _entries("Item", "1,234"),
+            [],
+            [175],
+            id="nor with one in the gutter alone",
+        ),
+        pytest.param(
+            [[_p("(₹ in crore)", 125, 150)], [_NEXT]],
+            _entries("Item", "1,234"),
+            [],
+            [175],
+            id="nor with only a unit line over it",
+        ),
+        pytest.param(
+            [[_p("Assets", 50, 85)], [_p("2025", 130, 150, top=14), _p("2024", 200, 220, top=14)]],
+            _entries("Item", "1,234"),
+            [Rule(True, 12, 40, 300)],
+            [175],
+            id="nor where the labels have a heading",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _NEXT]],
+            _entries("1.", "1,234"),
+            [],
+            [175],
+            id="nor after numbering alone",
+        ),
+        pytest.param(
+            [[_p("2025", 130, 150), _NEXT]],
+            [[_p("Cash", 20, 38, top=line[0].box[1]), *line] for line in _entries("Item", "1,234")],
+            [_v(45, 0, 400)],
+            [45, 175],
+            id="nor in a part right of the labels'",
+        ),
+    ],
+)
+def test_labels_under_no_heading_end_at_their_gutter(
+    head: list[list[Piece]], body: list[list[Piece]], drawn: list[Rule], expected: list[float]
+) -> None:
+    found = detect([*head, *body], len(head), _BOX, 100.0, rules=[_v(175, 0, 400), *drawn])
+    assert [b for _, b in found[:-1]] == expected, found
+
+
 @pytest.mark.parametrize("rules", [[], [_v(160, 0, 100)]], ids=["nothing drawn", "a line drawn"])
 def test_a_line_parted_by_a_drawn_line_votes(rules: list[Rule]) -> None:
     body = [[_p("Other than", 120, 158, top=20), _p("Permanent", 162, 200, top=20)]]
