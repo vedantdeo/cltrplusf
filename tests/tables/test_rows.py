@@ -154,6 +154,59 @@ def test_two_lines_leaving_no_space_are_one_row(step: float, starts: list[bool])
     assert row_starts(body, columns, EDGE, docling=[1, 2]) == starts
 
 
+Placed = tuple[int, str, float]  # a piece's column, its text and its top
+
+
+@pytest.mark.parametrize(
+    ("printed", "docling", "starts"),
+    [
+        pytest.param(
+            [[(0, "₹2", 0), (1, "10", 0)], [(0, "Granted", 6)], [(0, "US$", 12), (1, "20", 12)]],
+            [1, 1, 1],
+            [0, 2],
+            id="a label centred between two rows of figures",
+        ),
+        pytest.param(
+            [[(0, "Share", 0)], [(1, "3.49", 6)], [(0, "ventures", 12)]],
+            [1, 1, 1],
+            [0],
+            id="a label around its centred figure, one Docling row",
+        ),
+        pytest.param(
+            [[(0, "Share", 0)], [(1, "3.49", 6)], [(0, "Tax", 12)]],
+            [1, 1, 2],
+            [0, 2],
+            id="a gutter no figure confirms: Docling's rows",
+        ),
+        pytest.param(
+            [[(0, "Share", 0)], [(1, "3.49", 6)]],
+            [1, 2],
+            [0],
+            id="overlapping lines sharing no column",
+        ),
+        pytest.param(
+            [[(0, "Share", 0)], [(1, "3.49", 8)]],
+            [1, 2],
+            [0, 1],
+            id="lines sharing no column, one ending where the next starts",
+        ),
+        pytest.param(
+            [[(0, "Cash", 0), (1, "10", 0)], [(0, "Bank", 12)], [(1, "20", 18)]],
+            [1, 2, 3],
+            [0, 1],
+            id="a column the row above printed in, not this one",
+        ),
+    ],
+)
+def test_a_gutter_in_one_column_lets_a_row_start(
+    printed: list[list[Placed]], docling: list[int], starts: list[int]
+) -> None:
+    body = [[piece(t, 150 * c, 150 * c + 30, top=y) for c, t, y in line] for line in printed]
+    columns = [[c for c, _, _ in line] for line in printed]
+    found = row_starts(body, columns, EDGE, docling=docling)
+    assert [i for i, new in enumerate(found) if new] == starts, found
+
+
 def test_a_line_drawn_parts_lines_leaving_no_space() -> None:
     body, columns = _body([("Cash", "10"), ("Bank", "20")], 9.0)
     assert row_starts(body, columns, EDGE, [True], [1, 1]) == [True, True]

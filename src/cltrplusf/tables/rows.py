@@ -122,7 +122,7 @@ def row_starts(
     docling: Sequence[int] = (),
 ) -> list[bool]:
     """Whether a row starts at each line, by the first that answers: a line drawn above it
-    (`ruled[i]`: one between lines i and i+1); no space above it, so the same row; a second figure
+    (`ruled[i]`: one between lines i and i+1); no gutter above it, so the same row; a second figure
     in a column of the row; a table drawing a line under each row, so none here is the same row;
     Docling's row of each line (`docling`), a line in none (-1) a row of its own."""
     drawn = [*ruled, *[False] * (len(body) - 1 - len(ruled))]
@@ -131,10 +131,11 @@ def row_starts(
     lined = _lined(figures, drawn)
     out: list[bool] = []
     held: set[int] = set()  # the columns the row so far prints a figure in
+    foot: dict[int, float] = {}  # where the row so far ends in each column it prints in
     for i, line in enumerate(body):
         if i == 0 or drawn[i - 1]:
             new = True
-        elif _overlap(body[i - 1], line):
+        elif not _gutter(body[i - 1], foot, line, columns[i]):
             new = False
         elif held & figures[i]:
             new = True
@@ -143,6 +144,9 @@ def row_starts(
         else:
             new = at[i] < 0 or at[i] != at[i - 1]
         held = figures[i] if new else held | figures[i]
+        foot = {} if new else foot
+        for p, c in zip(line, columns[i], strict=True):
+            foot[c] = max(foot.get(c, p.box[3]), p.box[3])
         out.append(new)
     return out
 
@@ -168,6 +172,14 @@ def _lined(figures: Sequence[set[int]], drawn: Sequence[bool]) -> bool:
     return len(parts) > 1 and single >= TABLE_ROW_RULE_SHARE * len(parts)
 
 
-def _overlap(upper: Sequence[Piece], lower: Sequence[Piece]) -> bool:
-    """Whether two printed lines leave no space between them."""
-    return max(p.box[3] for p in upper) > min(p.box[1] for p in lower)
+def _gutter(
+    above: Sequence[Piece], foot: dict[int, float], line: Sequence[Piece], columns: Sequence[int]
+) -> bool:
+    """Whether a row may end above a line: space between it and the line above, or, in some
+    column, between it and the row so far, ending there at `foot`."""
+    if max(p.box[3] for p in above) <= min(p.box[1] for p in line):
+        return True
+    top: dict[int, float] = {}
+    for p, c in zip(line, columns, strict=True):
+        top[c] = min(top.get(c, p.box[1]), p.box[1])
+    return any(c in foot and foot[c] <= y for c, y in top.items())

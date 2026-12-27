@@ -263,18 +263,25 @@ the unit alone headed), holdout 38 → 27; nothing lost (`grid_lost` counts the 
 
 A row holds one entry per column, so a new one starts where some column starts a new entry
 (Vedant, 2026-12-26). The shape is the columns' own: drawn lines cut first, every space between two
-printed lines is a candidate, a signal confirms it. `rows.row_starts` asks it once for every kind
-of table; the first that answers decides. Counts are the 2,898 gold line pairs, scored
-before scale words and nil counted as figures.
+printed lines, or in one column of them, is a candidate, a signal confirms it. `rows.row_starts`
+asks it once for every kind of table; the first that answers decides. Counts are the 2,898 gold line
+pairs, scored before scale words and nil counted as figures.
 
 | step | signal | row | right on gold |
 |---|---|---|---|
 | lines | a line drawn between, full or broken | new | 1,793 of 1,817 |
-| candidates | no space between the two lines | same | 114 of 118 |
+| candidates | no gutter between the two lines | same | 114 of 118 |
 | confirm | a second figure in a column of the row | new | 87 of 102 |
 | default | the table draws a line under each row, none here | same | 714 of 729 |
 | default | Docling's row of each line | either | 115 of 132 |
 
+- **A gutter** is space between the two lines, or in any one column between the row so far and the
+  line (Vedant, 2026-12-27): as with columns, text printing across it does not close it. A label
+  centred between two rows of figures did, joining them: Wipro FY24 p434, Reliance FY25 p133. Of the
+  567 tables whose mixed figures had risen, cells of several figures 589 → 148; gold unchanged (its
+  counts above are from before). Known loss: ITC March 2024 p12, a wrapped label beside its centred
+  figures, split by Docling's rows. Tried: the second figure asked before the gutter (151), and a
+  gutter only in the second figure's own column (153); both join list rows this parts.
 - **A line under each row**: no column prints two figures in `TABLE_ROW_RULE_SHARE` of the parts the
   drawn lines cut. Lines around sections only say nothing about the rows between them.
 - **A figure** stands in a phrase of values alone, its scale ("₹ 52,413 crore") and nil in any case
