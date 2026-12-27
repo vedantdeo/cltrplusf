@@ -16,7 +16,7 @@ from cltrplusf.tables.header import (
     section_row,
     value_phrase,
 )
-from cltrplusf.tables.model import Piece
+from cltrplusf.tables.model import Phase, Piece
 from cltrplusf.testing import piece
 
 EDGE = 60.0  # where the label column ends in these tables
@@ -188,9 +188,9 @@ _JUSTIFIED = _phrase(("Sales", 0, 20), ("tax", 29, 41), ("deferral", 50, 82))  #
 )
 def test_section_row(line: list[Piece], finding: str, set_off: bool, expected: bool) -> None:
     if finding == "header":
-        assert section_row(line, EDGE, set_off) is expected
+        assert section_row(line, "header", edge=EDGE, set_off=set_off) is expected
     else:
-        assert section_row(line, None, floor=gutter_floor([line])) is expected
+        assert section_row(line, "body", gap=gutter_floor([line])) is expected
 
 
 @pytest.mark.parametrize(
@@ -427,11 +427,11 @@ def test_phrases_part_at_a_drawn_line(walls: list[float]) -> None:
     assert len(phrases(line, walls)) == 1 + len(walls)
 
 
-@pytest.mark.parametrize("label_right", [EDGE, None], ids=["finding the header", "finding columns"])
-def test_a_section_row_never_crosses_a_drawn_line(label_right: float | None) -> None:
+@pytest.mark.parametrize("state", ["header", "body"])
+def test_a_section_row_never_crosses_a_drawn_line(state: Phase) -> None:
     line = [piece("As on", 0, 20), piece("date", 22, 37), piece("As on", 40, 60)]
-    assert section_row(line, label_right, floor=6.0)
-    assert not section_row(line, label_right, floor=6.0, walls=[38.5])
+    assert section_row(line, state, edge=EDGE)
+    assert not section_row(line, state, edge=EDGE, walls=[38.5])
 
 
 @pytest.mark.parametrize("drawn", [[], [[], [], [72.5], []]], ids=["nothing drawn", "a line drawn"])

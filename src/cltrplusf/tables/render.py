@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from cltrplusf.chunk import scale_of
 from cltrplusf.config import TABLE_PHRASE_GAP, TABLE_RULE_JOIN
 from cltrplusf.tables.columns import place, segments
-from cltrplusf.tables.model import Grid, GridCell, Piece, Row, Rule, Table
+from cltrplusf.tables.model import Grid, GridCell, Piece, Rule, Table
 from cltrplusf.tables.prior import PREVIOUS, year_back
 
 Rows = tuple[tuple[str, ...], ...]
@@ -207,14 +207,6 @@ def _year_back(lines: Rows, width: int, total: int) -> Rows:
     return tuple(out)
 
 
-def _title(row: Row) -> bool:
-    """A row printing no value whose label holds every word of its cells: a title, printed whole."""
-    if row.values or not row.cells.get(0, "").strip():
-        return False
-    words = Counter(w for text in row.cells.values() for w in text.split())
-    return not words - Counter(row.label.split())
-
-
 def grid_rows(table: Table) -> tuple[Rows, Rows]:
     """The table's header rows, less its unit line (`_unit_line`), and its body rows with each
     block's header lines where they print; a body row holds its label in column 0 and each cell in
@@ -253,8 +245,9 @@ def grid_rows(table: Table) -> tuple[Rows, Rows]:
         lines = _year_back(lines, width, total)
         placed_rows.extend(zip(range(start, end), lines, strict=True))
     for row in table.rows:
-        if table.kind == "figures" and _title(row):
-            printed = (row.label, *[""] * (total - 1))  # a section or block title: words only
+        if table.kind == "figures" and row.section and row.cells.get(0, "").strip():
+            words = " ".join(p.text for i in row.lines for p in table.lines[i])
+            printed = (words, *[""] * (total - 1))  # a section or block title: every word
         else:
             printed = tuple(row.cells.get(j, "") for j in range(total))
         placed_rows.append((min(row.lines, default=table.header_lines), printed))

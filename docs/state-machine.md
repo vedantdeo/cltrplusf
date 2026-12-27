@@ -212,16 +212,24 @@ SBIN FY26 p405/406's header lines, read as reaching the body, merge across the l
 Every reader asking whether a line is a section row calls `header.section_row`: the gutter vote and
 drawn lines (`columns._voters`), a block's lead (`read._lead`), the header machine's exits
 (`Evidence.section`) and the text rule (`header_rows`). Its core is one phrase; the phase decides
-the rest, so the readers cannot drift apart.
+the rest, so the readers cannot drift apart. The caller names the phase (`state`: "header" or
+"body") and passes the evidence it has: `gap`, `walls`, `edge`, `set_off` (2026-12-27).
 
-- **Finding the header** (`label_right` given): pieces within the line's `phrase_gap`, numbering
+- **Finding the header** (`state="header"`): pieces within the line's `phrase_gap`, numbering
   marks printed together set aside; set in the label column, or anywhere in a band of its own (a
   drawn line or a shading change both above and below it, `Evidence.banded`); never a row of
   column numbers nor of period headings (two periods, no prose: "from … to …" is a sentence).
   The text rule never moves a line overlapping the one above it into the body.
-- **Finding columns** (`label_right` None): the header is known, so one phrase within the gutter
+- **Finding columns** (`state="body"`): the header is known, so one phrase within the gutter
   floor (`gutter_floor`, the narrowest gap a column line passes through), anywhere; a number
   printed apart is a column of its own, and column numbers or periods in the body are plain text.
+- **Reading rows** (`state="body"`, 2026-12-27): `rows_of` asks once per line, within the line's
+  `phrase_gap`, and `Row.section` keeps the answer: every line a section row, and no
+  figure. Nesting and the printed grid both read it. Before, each took any row without a
+  figure for a title, so a row of dates or words ("Reporting currency | IDR | Euro") printed whole
+  in its label's cell and opened a section. Gold tune 0.868 → 0.871, holdout 0.858 → 0.867.
+  Known loss: a heading partway down a table with years beside it ("3. Other Information | 2026 |
+  2025", ITC FY26 p219) opens no section; it is a header inside the body, an edge still to add.
 - **Drawn lines pass section rows**: a column line, drawn through the body or in the header alone
   and carried to the body's foot, is judged only against the lines that vote (`_voters`).
 - **Why**: BRSR tables centre their section bands ("Employees", "Permanent", "Other than

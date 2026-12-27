@@ -15,7 +15,7 @@ from cltrplusf.config import (
     TABLE_PHRASE_GAP,
 )
 from cltrplusf.printed import SCALE_WORD, is_figure, nil_word
-from cltrplusf.tables.model import Piece, Rule
+from cltrplusf.tables.model import Phase, Piece, Rule
 
 _SPACED_SEP = re.compile(r"(?<=\d)\s*,\s*(?=\d{2,3}(?!\d))")
 _YEAR = re.compile(r"^(?:FY\s?)?(?:19|20)\d{2}(?:[-–/]\d{2,4})?$", re.I)
@@ -141,26 +141,27 @@ def phrase_gap(line: Sequence[Piece]) -> float:
 
 def section_row(
     line: Sequence[Piece],
-    label_right: float | None,
-    set_off: bool = False,
-    floor: float = 0.0,
+    state: Phase,
+    *,
+    gap: float | None = None,
     walls: Sequence[float] = (),
+    edge: float = 0.0,
+    set_off: bool = False,
 ) -> bool:
-    """A section row: one phrase, no drawn line (`walls`, the x of lines drawn through it)
-    between its pieces. Finding the header (`label_right` given): pieces at most its `phrase_gap`
-    apart, leading numbering marks printed together set aside; starting in the label column or
-    `set_off` in a band of its own; no row of column numbers nor of period headings. Finding
-    columns (None): the header is known, so pieces at most `floor` apart, anywhere."""
+    """A section row: one phrase, its pieces at most `gap` apart (the line's `phrase_gap` when not
+    given) and no drawn line (`walls`, the x of lines drawn through it) between them. In the
+    "header" state it must also start in the label column, ending at `edge`, or be `set_off` in a
+    band of its own, and be no row of column numbers nor of period headings; leading numbering
+    marks printed together are set aside. In the "body" state it may print anywhere."""
     if not line:
         return False
     rest = sorted(line, key=lambda p: p.box[0])
-    join = floor
-    if label_right is not None:
+    join = phrase_gap(line) if gap is None else gap
+    if state == "header":
         if column_number_row(line) or _period_headings(line):
             return False
-        if rest[0].box[0] > label_right and not set_off:
+        if rest[0].box[0] > edge and not set_off:
             return False
-        join = phrase_gap(line)
         marks = rest[: len(rest) - len(kept := unnumbered(rest))]
         if not any(apart(a, b, join, walls) for a, b in zip(marks, marks[1:], strict=False)):
             rest = kept
@@ -247,8 +248,9 @@ def header_rows(
         n
         and section_row(
             lines[n - 1],
-            label_right,
-            n - 1 < len(set_off) and set_off[n - 1],
+            "header",
+            edge=label_right,
+            set_off=n - 1 < len(set_off) and set_off[n - 1],
             walls=drawn[n - 1] if n - 1 < len(drawn) else (),
         )
         and not (n > 1 and overlaps(lines[n - 2], lines[n - 1]))

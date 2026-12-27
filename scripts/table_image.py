@@ -45,7 +45,7 @@ def draw(table: Table, pdf_path: Path, out: str, page_no: int) -> None:
     top, bottom = min(p.box[1] for p in pieces), max(p.box[3] for p in pieces)
     floor = gutter_floor(table.lines)
     for line in table.lines[table.header_lines :]:
-        if len(line) and section_row(line, None, floor=floor):
+        if len(line) and section_row(line, "body", gap=floor):
             box = [min(p.box[0] for p in line), min(p.box[1] for p in line)]
             box += [max(p.box[2] for p in line), max(p.box[3] for p in line)]
             pen.rectangle([v * SCALE for v in box], fill=SECTION)

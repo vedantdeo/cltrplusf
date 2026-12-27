@@ -9,7 +9,15 @@ from dataclasses import dataclass
 
 from cltrplusf.config import TABLE_ROW_RULE_SHARE, TABLE_RULE_JOIN
 from cltrplusf.printed import nil_word, number
-from cltrplusf.tables.header import NUMBERING, headerish, phrases, value_phrase
+from cltrplusf.tables.header import (
+    NUMBERING,
+    headerish,
+    phrases,
+    section_row,
+    unnumbered,
+    value_phrase,
+    walls,
+)
 from cltrplusf.tables.model import Piece, Row, Rule
 
 _BULLET = re.compile(r"^[-–—•·*]$")
@@ -71,6 +79,7 @@ def merge(into: Row, other: Row) -> None:
         into.cells[c] = f"{into.cells.get(c, '')} {t}".strip()
     into.values.update(other.values)
     into.lines.extend(other.lines)
+    into.titled = into.titled and other.titled
 
 
 def ruled_gaps(lines: Sequence[Sequence[Piece]], rules: Sequence[Rule]) -> list[bool]:
@@ -98,13 +107,16 @@ def rows_of(
     first: int = 0,
     ruled: Sequence[bool] = (),
     docling: Sequence[int] = (),
+    rules: Sequence[Rule] = (),
 ) -> list[Row]:
     """The body's lines as rows, parted where one starts (`row_starts`); `first` is the body's
-    first line number, so each row records the table lines it came from."""
+    first line number, so each row records the table lines it came from; `rules` the lines drawn,
+    none crossing a row that titles a section."""
     rows: list[Row] = []
     starts = row_starts(body, columns, label_right, ruled, docling)
     for i, (pieces, cols, new) in enumerate(zip(body, columns, starts, strict=True)):
         row = line_row(read_line(pieces, label_right), pieces, cols, label_right, first + i)
+        row.titled = section_row(unnumbered(pieces), "body", walls=walls(pieces, rules))
         if new:
             rows.append(row)
             continue

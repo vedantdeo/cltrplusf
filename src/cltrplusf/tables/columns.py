@@ -119,7 +119,7 @@ def _voters(
     """The body lines that can block a column line: all but its section rows (`section_row`), which
     lines pass through; under a header already found, a section row may print anywhere."""
     return [
-        line for line in body if not section_row(line, None, floor=join, walls=walls(line, rules))
+        line for line in body if not section_row(line, "body", gap=join, walls=walls(line, rules))
     ]
 
 

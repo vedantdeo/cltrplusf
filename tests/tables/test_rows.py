@@ -347,3 +347,53 @@ def test_a_table_of_either_kind_reads_its_rows_by_the_same_evidence(
     table = read_table(1, (45.0, 84.0, 260.0, 140.0), [head, *body], words, rules=rules)
     assert table is not None and table.kind == kind, table
     assert [r.lines for r in table.rows] == lines, [r.cells for r in table.rows]
+
+
+@pytest.mark.parametrize(
+    ("printed", "rules", "section"),
+    [
+        pytest.param([[("Secured", 0, 30), ("loans", 32, 50)]], [], True, id="one phrase"),
+        pytest.param(
+            [[("Loans", 0, 40), ("repayable", 43, 80), ("on demand", 83, 120)]],
+            [],
+            True,
+            id="one phrase running past the label column",
+        ),
+        pytest.param([[("1.", 0, 6), ("Assets", 40, 58)]], [], True, id="numbering printed apart"),
+        pytest.param(
+            [[("Balance sheet date", 0, 50), ("31 December, 2025", 150, 200)]],
+            [],
+            False,
+            id="a date in a column of its own",
+        ),
+        pytest.param(
+            [[("Currency", 0, 40), ("Euro", 150, 170), ("INR", 200, 215)]],
+            [],
+            False,
+            id="words in columns of their own",
+        ),
+        pytest.param(
+            [[("Currency", 0, 55), ("Euro", 62, 80)]],
+            [Rule(False, 58.0, 0.0, 10.0)],
+            False,
+            id="a drawn line between close words",
+        ),
+        pytest.param(
+            [[("Goodwill", 0, 55), ("–", 62, 66)]], [], False, id="a dash close to its label"
+        ),
+        pytest.param(
+            [[("Currency", 0, 40)], [("of the unit", 0, 40), ("Euro", 150, 170)]],
+            [],
+            False,
+            id="a second line printing in another column",
+        ),
+        pytest.param([[("Cash", 0, 20), ("741", 150, 165)]], [], False, id="a figure"),
+    ],
+)
+def test_a_row_titles_a_section_when_each_line_is_one_phrase_holding_no_value(
+    printed: list[list[tuple[str, float, float]]], rules: list[Rule], section: bool
+) -> None:
+    body = [[piece(t, a, b, top=12 * i) for t, a, b in line] for i, line in enumerate(printed)]
+    columns = [[int(p.box[0] >= EDGE) + int(p.box[0] >= 190) for p in line] for line in body]
+    [row] = rows_of(body, columns, EDGE, docling=[1] * len(body), rules=rules)
+    assert row.section is section, row

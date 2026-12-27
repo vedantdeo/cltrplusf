@@ -5,6 +5,7 @@ sections as keys."""
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -536,6 +537,50 @@ def test_a_row_of_words_under_no_label_keeps_its_columns(tmp_path: Path) -> None
     table.rows.insert(0, dates)
     _, body = grid_rows(table)
     assert body[0] == ("", "31.12.2024", "31.12.2023"), body
+
+
+def test_a_row_of_words_keeps_its_columns_and_opens_no_section(tmp_path: Path) -> None:
+    dated = {"500": "Euro", "400": "INR"}
+    printed = [(x, y, dated.get(t, t)) for x, y, t in _PRINTED]
+    cells = [replace(c, text=dated.get(c.text, c.text)) for c in _CELLS]
+    cells.append(_cell("Total", 4, 0, (55, 165, 90, 175)))
+    words = read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
+    table = read_table(1, (50, 70, 310, 215), cells, words)
+    assert table is not None
+    _, body = grid_rows(table)
+    assert body[0] == ("Secured:", "", "") and body[2] == ("Debentures", "Euro", "INR"), body
+    assert [r.label for r in table.rows if r.children] == ["Secured:"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "printed"),
+    [("figures", ("Note no. 2.13.", "", "")), ("text", ("Note no.", "2.13.", ""))],
+)
+def test_only_a_table_of_figures_prints_a_section_row_whole_with_every_word(
+    tmp_path: Path, kind: Kind, printed: tuple[str, ...]
+) -> None:
+    table = replace(_read(tmp_path), kind=kind)
+    table.lines.append([Piece("Note no.", (55, 200, 90, 210)), Piece("2.13.", (92, 200, 110, 210))])
+    at = len(table.lines) - 1
+    table.rows.append(Row("Note no.", {0: "Note no.", 1: "2.13."}, {}, 55.0, False, [at]))
+    _, body = grid_rows(table)
+    assert body[-1] == printed, body
+
+
+def test_a_drawn_line_between_close_words_keeps_them_in_their_columns(tmp_path: Path) -> None:
+    printed = [(55, 640, "Debentures held"), (102, 640, "Euro")]
+    printed += [p for p in _PRINTED if p[1] != 640]
+    cells = [c for c in _CELLS if c.row != 3]
+    cells += [
+        _cell("Debentures held", 3, 0, (55, 145, 99, 155)),
+        _cell("Total", 4, 0, (55, 165, 90, 175)),
+    ]
+    words = read_words(printed_pdf(tmp_path / "p.pdf", printed), [1])[1]
+    rules = [Rule(False, 100.5, 80.0, 190.0)]
+    table = read_table(1, (50, 70, 310, 215), cells, words, rules=rules)
+    assert table is not None
+    [row] = [r for r in table.rows if r.label.startswith("Debentures")]
+    assert not row.section, row
 
 
 def test_a_blocks_header_lines_print_where_they_sit_in_the_body(tmp_path: Path) -> None:

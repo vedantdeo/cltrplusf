@@ -455,6 +455,7 @@ def _figures_table(
             first=start,
             ruled=ruled,
             docling=at[start:end],
+            rules=rules,
         )
         if prior_width:
             body = fold(body, prior_width)
@@ -476,7 +477,7 @@ def _lead(
     in the body under the table's header, so anywhere."""
     lead = head
     while lead > floor and section_row(
-        lines[lead - 1], None, floor=join, walls=walls(lines[lead - 1], rules)
+        lines[lead - 1], "body", gap=join, walls=walls(lines[lead - 1], rules)
     ):
         lead -= 1
     return lead

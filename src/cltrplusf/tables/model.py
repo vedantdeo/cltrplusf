@@ -10,6 +10,7 @@ from cltrplusf.geometry import Box, Rule
 
 Checked = Literal["sum", "layout"]
 Kind = Literal["figures", "text"]
+Phase = Literal["header", "body"]  # finding the header, or reading under one already found
 Span = tuple[int, int]  # table lines [start, end)
 Extent = tuple[float, float]  # left and right on the page
 Style = tuple[float, int, bool]  # type size in points, fill colour as 0xRRGGBB, bold
@@ -45,7 +46,8 @@ class Row:
 
     `values` holds each column's printed number (value, decimal places); `children` the rows of the
     section it opens; `total` the row that closes that section, and `checked` how the tree knows;
-    `block` which of the table's header blocks the row prints under."""
+    `block` which of the table's header blocks the row prints under; `titled` whether each of its
+    lines is a section row (`header.section_row`)."""
 
     label: str
     cells: dict[int, str]
@@ -57,11 +59,12 @@ class Row:
     total: Row | None = None
     checked: Checked = "layout"
     block: int = 0
+    titled: bool = True
 
     @property
     def section(self) -> bool:
-        """A row printing no value: a label opening the rows below it."""
-        return not self.values
+        """A row of words set as one phrase: a label opening the rows below it."""
+        return self.titled and not self.values
 
 
 @dataclass(frozen=True)

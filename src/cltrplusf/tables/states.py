@@ -129,7 +129,13 @@ class Evidence:
 
     def section(self, i: int) -> bool:
         """Whether line `i` is a section row (`header.section_row`) while the header is found."""
-        return header.section_row(self.lines[i], self.edge, self.banded(i), walls=self.walls(i))
+        return header.section_row(
+            self.lines[i],
+            "header",
+            edge=self.edge,
+            set_off=self.banded(i),
+            walls=self.walls(i),
+        )
 
     def overlaps(self, i: int) -> bool:
         """Whether line `i` overlaps the line above it: no state changes between them."""
@@ -435,11 +441,11 @@ def leaves(lines: Sequence[Line], start: int, edge: float) -> Iterator[tuple[int
             continue
         out = i
         for line in reversed(_title_lines(lines[start + 1 : i])):
-            if not header.section_row(line, edge):
+            if not header.section_row(line, "header", edge=edge):
                 break
             out -= 1
         above = lines[out - 1]
-        if header.body_line(above, edge) or header.section_row(above, edge):
+        if header.body_line(above, edge) or header.section_row(above, "header", edge=edge):
             yield out, i + 1
 
 
