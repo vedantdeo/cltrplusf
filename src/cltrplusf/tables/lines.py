@@ -88,6 +88,34 @@ def _sup(text: str, flags: Sequence[bool]) -> str:
     return out
 
 
+def _marks_word(mark: Word, line: Sequence[Word], glyphs: Sequence[Glyph]) -> bool:
+    """Whether a word is a footnote mark printed small and raised right after a word of the line."""
+    text, box, _ = mark
+    if not _MARK.fullmatch(text) or not (chars := _inside(box, glyphs)):
+        return False
+    for word in line:
+        _, top, right, _ = word[1]
+        after = -0.5 <= box[0] - right < box[3] - box[1] and top < box[3]
+        if word is not mark and after and (host := _inside(word[1], glyphs)):
+            size = sorted(g[3] for g in host)[len(host) // 2]
+            middle = sorted(g[1] for g in host)[len(host) // 2]
+            if all(_raised(g, size, middle) for g in chars):
+                return True
+    return False
+
+
+def marks_joined(lines: Sequence[list[Word]], glyphs: Sequence[Glyph]) -> list[list[Word]]:
+    """The lines with each footnote mark grouped too high put back on the line below, where the word
+    it marks prints (`_marks_word`); a line of such marks alone goes."""
+    out = [list(line) for line in lines]
+    for upper, lower in zip(out, out[1:], strict=False):
+        for word in list(upper):
+            if not _marks_word(word, upper, glyphs) and _marks_word(word, lower, glyphs):
+                upper.remove(word)
+                lower.append(word)
+    return [line for line in out if line]
+
+
 def raised(line: Sequence[Word], glyphs: Sequence[Glyph]) -> list[Word]:
     """A printed line's words with the footnote marks printed small and raised above the line's
     middle marked `<sup>…</sup>`, left to right; a mark that is a word of its own joins the word it
@@ -130,7 +158,7 @@ def lines_in(box: Box, words: Sequence[Word], glyphs: Sequence[Glyph] = ()) -> l
         return []
     found, height = printed_lines(within, TABLE_LINE_GAP)
     out: list[list[Piece]] = []
-    for line in found:
+    for line in marks_joined(found, glyphs):
         ordered = raised(line, glyphs)
         pieces = dates_joined(split_figures(joined(ordered, height)))
         out.append([Piece(t, b, bold(b, glyphs), style(b, glyphs)) for t, b in pieces])

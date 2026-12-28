@@ -10,7 +10,7 @@ import pytest
 from cltrplusf.geometry import Word
 from cltrplusf.pages import Glyph, read_glyphs
 from cltrplusf.tables.bands import bands, docling_columns
-from cltrplusf.tables.lines import bold, dates_joined, lines_in, raised, style
+from cltrplusf.tables.lines import bold, dates_joined, lines_in, marks_joined, raised, style
 from cltrplusf.tables.model import Box, Cell, Style
 from cltrplusf.testing import piece, printed_pdf
 
@@ -221,3 +221,83 @@ def test_lines_in_keeps_raised_marks() -> None:
     word = _set("Rate1", 0)
     [[found]] = lines_in((-5.0, -5.0, 100.0, 20.0), [word], _glyphs(word, "....r"))
     assert found.text == "Rate<sup>1</sup>", found
+
+
+def _small(text: str, left: float, top: float) -> Word:
+    return (text, (left, top, left + 3.0 * len(text), top + 5.0), True)
+
+
+@pytest.mark.parametrize(
+    ("upper", "lower", "read"),
+    [
+        pytest.param(
+            [_small("1", 61, 18)],
+            [_word("Equipment", 6, 20)],
+            [["Equipment", "1"]],
+            id="a mark alone on its line",
+        ),
+        pytest.param(
+            [_word("Pound", 0, 10), _small("(1)", 61, 18)],
+            [_word("currencies", 0, 20)],
+            [["Pound"], ["currencies", "(1)"]],
+            id="a mark among the words above",
+        ),
+        pytest.param(
+            [_word("Plant", 30, 16), _small("1", 61, 15)],
+            [_word("Equipment", 6, 19)],
+            [["Plant", "1"], ["Equipment"]],
+            id="a mark after a word of its own line",
+        ),
+        pytest.param(
+            [_small("1", 90, 18)],
+            [_word("Equipment", 6, 20)],
+            [["1"], ["Equipment"]],
+            id="printed apart from the word",
+        ),
+        pytest.param(
+            [_small("1", 30, 18)],
+            [_word("Equipment", 6, 20)],
+            [["1"], ["Equipment"]],
+            id="printed over the word",
+        ),
+        pytest.param(
+            [_small("1", 61, 12)],
+            [_word("Equipment", 6, 20)],
+            [["1"], ["Equipment"]],
+            id="clear above the word",
+        ),
+        pytest.param(
+            [_small("a", 61, 18)],
+            [_word("Equipment", 6, 20)],
+            [["a"], ["Equipment"]],
+            id="a letter: no mark",
+        ),
+        pytest.param(
+            [_word("1", 61, 16)],
+            [_word("Equipment", 6, 20)],
+            [["1"], ["Equipment"]],
+            id="a number at full size: a serial",
+        ),
+    ],
+)
+def test_marks_go_back_to_the_line_of_their_word(
+    upper: list[Word], lower: list[Word], read: list[list[str]]
+) -> None:
+    glyphs = [
+        (x0 + (x1 - x0) * (i + 0.5) / len(text), (y0 + y1) / 2, False, y1 - y0, 0)
+        for text, (x0, y0, x1, y1), _ in [*upper, *lower]
+        for i in range(len(text))
+    ]
+    got = [[w[0] for w in line] for line in marks_joined([upper, lower], glyphs)]
+    assert got == read, got
+
+
+def test_lines_in_reads_a_mark_grouped_too_high_with_its_word() -> None:
+    words = [_word("Plant", 6, 10), _small("1", 61, 18), _word("Equipment", 6, 21.5)]
+    glyphs = [
+        (x0 + 3.0 + 6.0 * i, (y0 + y1) / 2, False, y1 - y0, 0)
+        for text, (x0, y0, _, y1), _ in (words[0], words[2])
+        for i in range(len(text))
+    ]
+    found = lines_in((0, 0, 100, 40), words, [*glyphs, (62.5, 20.5, False, 5.0, 0)])
+    assert [[p.text for p in line] for line in found] == [["Plant"], ["Equipment<sup>1</sup>"]]
