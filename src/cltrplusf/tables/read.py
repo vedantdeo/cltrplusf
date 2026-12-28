@@ -343,7 +343,7 @@ def _read_table(
     found = label_right(own)
     edge = label_edge(own, box) if found is None else found
     seen = Evidence.of(own, edge, rules, fills)
-    n = header_extent(seen)
+    n = header_extent(seen, box)
     named = (
         title_in(own, edge, n, rules) if n is not None else None
     )  # copied: the line stays the header's

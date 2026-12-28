@@ -36,6 +36,7 @@ from cltrplusf.tables.states import (
     value_row,
 )
 
+_BODY_BOX = (0.0, 0.0, 300.0, 40.0)
 EDGE = 150.0  # where the label column ends in these tables
 PLAIN: Style = (9.0, 0, False)
 BOLD: Style = (9.0, 0, True)
@@ -61,7 +62,7 @@ def _extent(
     fills: Sequence[Box] = (),
     trace: Trace | None = None,
 ) -> int | None:
-    return header_extent(Evidence.of(lines, edge, rules, fills), trace)
+    return header_extent(Evidence.of(lines, edge, rules, fills), _BODY_BOX, trace)
 
 
 def _rule(y: float) -> Rule:
@@ -452,7 +453,9 @@ def test_refused(
 ) -> None:
     lines = _lines(_rows(spec))
     e = Evidence.of(lines, EDGE, [], [])
-    assert refused(Header(e), Exit(at, "rows", 0.0, why)) == expected
+    assert (
+        refused(Header(e), Exit(at, "rows", 0.0, why), states.first_value(e), _BODY_BOX) == expected
+    )
 
 
 def test_a_refused_split_backs_up_to_the_next() -> None:
@@ -725,9 +728,6 @@ def test_an_earlier_row_with_the_points_costs() -> None:
     assert found[1] >= TABLE_EXIT_LEAST, found
 
 
-_BODY_BOX = (0.0, 0.0, 300.0, 40.0)
-
-
 def test_the_edge_into_the_body_leaves_the_header_state_as_it_was() -> None:
     seen = Evidence.of(_lines(_AS_AT), EDGE, [_gap(2)], [])
     before = deepcopy(seen)
@@ -760,3 +760,95 @@ def test_the_search_goes_on_from_the_first_line_in_a_header_of_its_own() -> None
     assert 1 not in {x.at for x in states.exits(inside, 2)}
     assert 1 in {x.at for x in tried[:-1]}, tried
     assert inside.top == 1
+
+
+_ENDED = ([("ended", 200.0), ("ended", 260.0)], PLAIN)
+_TWO = ([("Revenue", 10.0), ("1,000", 200.0), ("2,000", 260.0)], PLAIN)
+
+
+_FOUR = ([("Revenue", 10.0), *((n, 200.0 + 60 * k) for k, n in enumerate("1234"))], PLAIN)
+_WORDED = ([("Tax", 10.0), ("Cost", 200.0), ("Net", 260.0), ("Cost", 320.0), ("9", 380.0)], PLAIN)
+
+
+@pytest.mark.parametrize(
+    ("spec", "values", "refusal"),
+    [
+        pytest.param([_ENDED], _TWO, True, id="headings side by side over the values"),
+        pytest.param(
+            [([("Transferred", 200.0)], PLAIN), _ENDED],
+            _TWO,
+            True,
+            id="a heading over one column first",
+        ),
+        pytest.param(
+            [_ENDED, ([("31.12.2025", 195.0), ("31.12.2024", 258.0)], PLAIN)],
+            _TWO,
+            True,
+            id="dates under the headings",
+        ),
+        pytest.param(
+            [_ENDED, ([("10", 200.0), ("20", 260.0)], PLAIN)],
+            _TWO,
+            True,
+            id="numbers under the headings",
+        ),
+        pytest.param(
+            [([("9", 200.0), ("Months", 209.0), ("9", 260.0), ("Months", 269.0)], PLAIN)],
+            _TWO,
+            True,
+            id="headings starting with a number",
+        ),
+        pytest.param(
+            [([("Permanent", 200.0), ("employees", 257.0)], PLAIN)],
+            _TWO,
+            False,
+            id="a section title over both columns",
+        ),
+        pytest.param(
+            [([("Assets", 200.0)], PLAIN)], _TWO, False, id="a section title in one column"
+        ),
+        pytest.param([_ENDED], _FOUR, False, id="words over half of the columns"),
+        pytest.param(
+            [([("Low", 200.0), ("Mid", 260.0), ("High", 320.0)], PLAIN)],
+            _WORDED,
+            False,
+            id="words over columns of words",
+        ),
+        pytest.param(
+            [([("Method", 10.0), ("Cost", 200.0), ("Cost", 260.0)], PLAIN)],
+            _TWO,
+            False,
+            id="a labelled row of words",
+        ),
+        pytest.param([], _TWO, False, id="the values at once"),
+    ],
+)
+def test_a_body_opening_on_column_headings_is_refused(
+    spec: list[tuple[list[tuple[str, float]], Style]],
+    values: tuple[list[tuple[str, float]], Style],
+    refusal: bool,
+) -> None:
+    head = ([("Year", x) for _, x in values[0][1:]], PLAIN)
+    lines = _lines(_rows([head, *spec, values, values, values]))
+    e = Evidence.of(lines, EDGE, [], [])
+    n0 = len(spec) + 1
+    why = refused(Header(e), Exit(1, "rows", 4.0, "points"), n0, _BODY_BOX)
+    assert (why == "the body opens on column headings") is refusal, why
+    assert refused(Header(e), Exit(1, "rows", 0.0, TEXT_RULE), n0, _BODY_BOX) is None
+
+
+def test_the_search_backs_up_from_a_body_opening_on_column_headings() -> None:
+    unit = ([("ff in Crs", 246.0)], BOLD)
+    over = ([("Preceding", 176.0), ("Twelve", 260.0)], PLAIN)
+    trace = Trace()
+    lines = _lines(_rows([unit, over, _ENDED, _TWO, _TWO, _TWO]))
+    assert _extent(lines, EDGE, [_gap(1)], [], trace) == 3, trace
+    assert trace.tried[0][1] == "refused: the body opens on column headings", trace
+
+
+def test_a_section_title_over_the_only_figure_column_is_no_heading() -> None:
+    title = ([("Assets", 200.0)], PLAIN)
+    values = (VALUES, PLAIN)
+    lines = _lines(_rows([([("Year", 200.0)], PLAIN), title, values, values, values]))
+    header = Header(Evidence.of(lines, EDGE, [], []))
+    assert refused(header, Exit(1, "section", 4.0, "points"), 2, _BODY_BOX) is None

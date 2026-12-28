@@ -29,6 +29,15 @@ page, and a continued table inherits its column headings from the table it conti
 
 A table may skip states: a headerless table goes from above straight to body.
 
+### When the header backs up
+
+The search takes the best exit that breaks no constraint (`states.refused`); the text rule comes
+last. An exit is refused when the header does not reach the body's columns, when the body opens on a
+unit line, and when it opens on column headings (Vedant, 2026-12-28): a line with nothing in the
+label column, most of the figure columns that exit gives, two or more, starting with text. A phrase
+across several columns counts in its first only, so a section title centred over them stays in the
+body.
+
 ### What each edge passes on
 
 A state holds its evidence (`states.Evidence`). An edge makes the next state and never edits the one

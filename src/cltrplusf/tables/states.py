@@ -371,17 +371,44 @@ def splits(h: Header, n0: int | None, text_rule: int) -> list[Exit]:
     return [*found[:TABLE_STATE_STEPS], rule]
 
 
-def refused(h: Header, x: Exit) -> str | None:
+def refused(h: Header, x: Exit, n0: int | None, box: Box) -> str | None:
     """Why splitting header from body at `x` breaks a reading, or None: a header not reaching the
     body's columns; for an exit, not the text rule (the last resort), also a body opening on a
-    unit line. `splits` never offers a split between overlapping lines, nor one leaving a value
-    row that can open the body (`first_value`) in the header."""
+    unit line or on column headings (`opens_on_headings`). `splits` never offers a split between
+    overlapping lines, nor one leaving a value row that can open the body (`first_value`) in the
+    header."""
     lines, at = h.seen.lines, x.at
     if not any(reaches(lines[h.top : at], body_columns(lines, at, h.seen.rules))):
         return "the header does not reach the body's columns"
     if x.why != TEXT_RULE and unit_line(lines[at]):
         return "the body opens on a unit line"
+    if x.why != TEXT_RULE and opens_on_headings(h, at, n0, box):
+        return "the body opens on column headings"
     return None
+
+
+def opens_on_headings(h: Header, at: int, n0: int | None, box: Box) -> bool:
+    """Whether a body opening at line `at` opens on column headings: a line with nothing in the
+    label column, most of the figure columns it gives (two or more) starting with text above the
+    first value row `n0`; a phrase across several columns counts in its first only."""
+    e = h.seen
+    if n0 is None or at >= n0 or min(p.box[0] for p in e.lines[at]) < e.edge:
+        return False
+    body = into_body(e, at, box)
+    placed = place(e.lines, body.columns)
+    opens: dict[int, bool] = {}  # whether each column's first phrase is a value
+    for line, columns in zip(e.lines[at:n0], placed[at:n0], strict=True):
+        column = {id(p): j for p, j in zip(line, columns, strict=True)}
+        for phrase in header.phrases(line, header.walls(line, e.rules)):
+            value = all(holds_value(p, body.seen.edge) for p in phrase)
+            opens.setdefault(column[id(phrase[0])], value)
+    held: dict[int, list[bool]] = {}
+    for line, columns in zip(e.lines[n0:], placed[n0:], strict=True):
+        for p, j in zip(line, columns, strict=True):
+            held.setdefault(j, []).append(holds_value(p, body.seen.edge))
+    figures = [j for j, values in held.items() if _holds(values) == "figures"]
+    texts = sum(opens.get(j) is False for j in figures)
+    return texts > 1 and 2 * texts > len(figures)
 
 
 @dataclass(frozen=True)
@@ -619,7 +646,7 @@ def into_body(seen: Evidence, start: int, box: Box, serials: bool | None = None)
     return Body(seen, start, columns, departures, apart, heads, header.gutter_floor(lines))
 
 
-def header_extent(e: Evidence, trace: Trace | None = None) -> int | None:
+def header_extent(e: Evidence, box: Box, trace: Trace | None = None) -> int | None:
     """How many lines are header: the unit lines above the top border, then the header, ending at
     the best exit that keeps every constraint; only the unit lines when the header found does not
     reach the body's columns. None for a table printing no value (a table of text)."""
@@ -638,7 +665,7 @@ def header_extent(e: Evidence, trace: Trace | None = None) -> int | None:
     n0 = first_value(e)
     end: int | None = None
     for x in splits(h, n0, fallback):
-        why = refused(h, x)
+        why = refused(h, x, n0, box)
         t.tried.append((x, "kept" if why is None else f"refused: {why}"))
         if why is None:
             end = x.at
