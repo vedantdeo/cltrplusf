@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from cltrplusf.chunk import scale_of
@@ -27,9 +27,9 @@ from cltrplusf.config import (
     TABLE_TITLE_WORDS,
 )
 from cltrplusf.tables import header
-from cltrplusf.tables.columns import label_end, place
+from cltrplusf.tables.columns import detect_departing, label_end, place
 from cltrplusf.tables.header import unit_line
-from cltrplusf.tables.model import Box, Extent, Piece, Rule, Style, Table
+from cltrplusf.tables.model import Box, Departure, Extent, Piece, Rule, Span, Style, Table
 from cltrplusf.tables.rows import holds_value
 
 Line = Sequence[Piece]
@@ -78,7 +78,7 @@ _DATED = re.compile(
 class Evidence:
     """What the machine reads at each line of a table, worked out once."""
 
-    lines: Sequence[Line]
+    lines: list[list[Piece]]
     edge: float
     rules: Sequence[Rule]
     styles: list[Style | None]
@@ -87,7 +87,7 @@ class Evidence:
 
     @classmethod
     def of(
-        cls, lines: Sequence[Line], edge: float, rules: Sequence[Rule], fills: Sequence[Box]
+        cls, lines: list[list[Piece]], edge: float, rules: Sequence[Rule], fills: Sequence[Box]
     ) -> Evidence:
         styles = [line_style(line) for line in lines]
         body = Counter(
@@ -96,6 +96,15 @@ class Evidence:
         common = body.most_common(1)
         return cls(
             lines, edge, rules, styles, shaded_lines(lines, fills), common[0][0] if common else None
+        )
+
+    def under(self, carried: Sequence[Line]) -> Evidence:
+        """This evidence with a header carried from the table above put on top of its lines."""
+        return replace(
+            self,
+            lines=[*(list(line) for line in carried), *self.lines],
+            styles=[*map(line_style, carried), *self.styles],
+            shaded=[*(False for _ in carried), *self.shaded],
         )
 
     def drawn(self, i: int) -> bool:
@@ -127,19 +136,44 @@ class Evidence:
         """The x of vertical lines drawn through line `i`'s height (`header.walls`)."""
         return header.walls(self.lines[i], self.rules)
 
-    def section(self, i: int) -> bool:
-        """Whether line `i` is a section row (`header.section_row`) while the header is found."""
-        return header.section_row(
-            self.lines[i],
-            "header",
-            edge=self.edge,
-            set_off=self.banded(i),
-            walls=self.walls(i),
-        )
-
     def overlaps(self, i: int) -> bool:
         """Whether line `i` overlaps the line above it: no state changes between them."""
         return header.overlaps(self.lines[i - 1], self.lines[i])
+
+
+@dataclass(frozen=True)
+class Header:
+    """The header state: the evidence it reads and the line it opens at. It has no columns yet."""
+
+    seen: Evidence
+    top: int = 0
+
+    def section(self, i: int) -> bool:
+        """Whether line `i` is a section row (`header.section_row`) while the header is found."""
+        e = self.seen
+        return header.section_row(
+            e.lines[i], "header", edge=e.edge, set_off=e.banded(i), walls=e.walls(i)
+        )
+
+
+@dataclass(frozen=True)
+class Body:
+    """The body state: the evidence passed on to it, the line it opens at, its columns (`serials`
+    whether the first holds serial numbers), the headers printed inside it and its gutter width."""
+
+    seen: Evidence
+    start: int
+    columns: list[Extent]
+    departures: tuple[Departure, ...]
+    serials: bool
+    heads: list[Span]
+    gutter: float
+
+    def section(self, i: int) -> bool:
+        """Whether line `i` is a section row (`header.section_row`) in the body, so anywhere."""
+        return header.section_row(
+            self.seen.lines[i], "body", gap=self.gutter, walls=self.seen.walls(i)
+        )
 
 
 def line_style(line: Line) -> Style | None:
@@ -240,23 +274,24 @@ def reaches(lines: Sequence[Line], first: float | None) -> list[bool]:
     return [first is not None and any(p.box[2] > first for p in line) for line in lines]
 
 
-def section_start(e: Evidence, top: int, n0: int) -> int | None:
+def section_start(h: Header, n0: int) -> int | None:
     """The section row opening the body: after the last line reaching the body's columns, every
     line up to the first value row a section row; None when there is none."""
+    e, top = h.seen, h.top
     reach = reaches(e.lines[top:n0], body_columns(e.lines, n0, e.rules))
     last = max((top + i for i, r in enumerate(reach) if r), default=None)
     if last is None or last + 1 >= n0:
         return None
     start = last + 1
-    return start if all(e.section(i) for i in range(start, n0)) else None
+    return start if all(h.section(i) for i in range(start, n0)) else None
 
 
-def opens(e: Evidence, at: int, n0: int) -> Into | None:
+def opens(h: Header, at: int, n0: int) -> Into | None:
     """What the body opens on at line `at`: the first value row (rows), or section rows only up to
     it (section); None when anything else lies between, which no exit may leave behind."""
     if at == n0:
         return "rows"
-    if all(e.section(i) for i in range(at, n0)):
+    if all(h.section(i) for i in range(at, n0)):
         return "section"
     return None
 
@@ -272,14 +307,15 @@ def carries_on(line: Line, into: Into | None) -> bool:
     return into is None and not _WORD.search(said)
 
 
-def signals(e: Evidence, i: int, top: int, n0: int | None) -> list[str]:
+def signals(h: Header, i: int, n0: int | None) -> list[str]:
     """What speaks for the body opening at line `i` and against it, by its name in
     `TABLE_EXIT_POINTS`."""
+    e, top = h.seen, h.top
     line = e.lines[i]
-    into = None if n0 is None else opens(e, i, n0)
+    into = None if n0 is None else opens(h, i, n0)
     heading = carries_on(line, into)
-    placed = e.drawn(i) or (n0 is not None and section_start(e, top, n0) == i)
-    section = placed and not heading and (e.section(i) if n0 is None else into == "section")
+    placed = e.drawn(i) or (n0 is not None and section_start(h, n0) == i)
+    section = placed and not heading and (h.section(i) if n0 is None else into == "section")
     first = min(line, key=lambda p: p.box[0])
     said = {
         "a line is drawn above": e.drawn(i),
@@ -299,21 +335,22 @@ def signals(e: Evidence, i: int, top: int, n0: int | None) -> list[str]:
     return [name for name, on in said.items() if on]
 
 
-def exits(e: Evidence, top: int, n0: int | None) -> list[Exit]:
+def exits(h: Header, n0: int | None) -> list[Exit]:
     """The header's edges to the body, down to the first value row when there is one: the lines
     whose `signals` add up to `TABLE_EXIT_LEAST`, most points first, ties to the higher line. An
     earlier line under a drawn line with the points itself costs, as does a heading value kept."""
+    e, top = h.seen, h.top
     found: list[Exit] = []
     passed = 0
     for i in range(top + 1, len(e.lines) if n0 is None else n0 + 1):
         if e.overlaps(i):
             continue
-        said = signals(e, i, top, n0)
+        said = signals(h, i, n0)
         own = sum(TABLE_EXIT_POINTS[name] for name in said)
         kept = sum(heading_value(e, j) for j in range(top, i))
         score = own - TABLE_EXIT_PASSED_COST * passed - TABLE_SPLIT_VALUE_COST * kept
         if score >= TABLE_EXIT_LEAST:
-            into = "rows" if n0 is None else opens(e, i, n0) or "rows"
+            into = "rows" if n0 is None else opens(h, i, n0) or "rows"
             costs = [f"{n} {what}" for n, what in ((passed, "passed"), (kept, "kept")) if n]
             found.append(Exit(i, into, score, ", ".join([*said, *costs])))
         passed += own >= TABLE_EXIT_LEAST and e.drawn(i)
@@ -323,24 +360,24 @@ def exits(e: Evidence, top: int, n0: int | None) -> list[Exit]:
 TEXT_RULE = "no exit: the text rule"
 
 
-def splits(e: Evidence, top: int, n0: int | None, text_rule: int) -> list[Exit]:
+def splits(h: Header, n0: int | None, text_rule: int) -> list[Exit]:
     """Every header-body split the search may take, in the order it tries them: the exits inside
     the top border, then those from the first line, best first (`exits`), at most
     `TABLE_STATE_STEPS` of them; the text rule's last, always."""
     found: list[Exit] = []
-    for start in dict.fromkeys((top, 0)):
-        found += [x for x in exits(e, start, n0) if x not in found]
-    rule = Exit(text_rule, _into(e, text_rule, n0), 0.0, TEXT_RULE)
+    for state in (h, replace(h, top=0)) if h.top else (h,):
+        found += [x for x in exits(state, n0) if x not in found]
+    rule = Exit(text_rule, _into(h, text_rule, n0), 0.0, TEXT_RULE)
     return [*found[:TABLE_STATE_STEPS], rule]
 
 
-def refused(e: Evidence, x: Exit, top: int, rules: Sequence[Rule]) -> str | None:
+def refused(h: Header, x: Exit) -> str | None:
     """Why splitting header from body at `x` breaks a reading, or None: a header not reaching the
     body's columns; for an exit, not the text rule (the last resort), also a body opening on a
     unit line. `splits` never offers a split between overlapping lines, nor one leaving a value
     row that can open the body (`first_value`) in the header."""
-    lines, at = e.lines, x.at
-    if not any(reaches(lines[top:at], body_columns(lines, at, rules))):
+    lines, at = h.seen.lines, x.at
+    if not any(reaches(lines[h.top : at], body_columns(lines, at, h.seen.rules))):
         return "the header does not reach the body's columns"
     if x.why != TEXT_RULE and unit_line(lines[at]):
         return "the body opens on a unit line"
@@ -568,40 +605,49 @@ def _said(lines: Sequence[Line]) -> Counter[str]:
     return Counter(CONTINUED.sub(" ", _RAISED.sub(" ", text)).casefold().split())
 
 
-def header_extent(
-    lines: Sequence[Line],
-    edge: float,
-    rules: Sequence[Rule] = (),
-    fills: Sequence[Box] = (),
-    trace: Trace | None = None,
-) -> int | None:
+def into_body(seen: Evidence, start: int, box: Box, serials: bool | None = None) -> Body:
+    """The edge from the header into a body opening at line `start`: its columns are found here
+    (`serials` as in `detect_departing`), and its label edge moves to where its labels end."""
+    lines = seen.lines
+    heads = [(start + a, start + b) for a, b in header.block_heads(lines[start:], seen.edge)]
+    skip = [i for a, b in heads for i in range(a, b)]
+    columns, departures, apart = detect_departing(
+        lines, start, box, seen.edge, skip, rules=seen.rules, serials=serials
+    )
+    if (end := label_end(columns, apart)) < columns[-1][1]:
+        seen = replace(seen, edge=end)
+    return Body(seen, start, columns, departures, apart, heads, header.gutter_floor(lines))
+
+
+def header_extent(e: Evidence, trace: Trace | None = None) -> int | None:
     """How many lines are header: the unit lines above the top border, then the header, ending at
     the best exit that keeps every constraint; only the unit lines when the header found does not
     reach the body's columns. None for a table printing no value (a table of text)."""
-    e = Evidence.of(lines, edge, rules, fills)
+    lines = e.lines
     fallback = header.header_rows(
         lines,
-        edge,
+        e.edge,
         [e.banded(i) for i in range(len(lines))],
         [e.walls(i) for i in range(len(lines))],
     )
     if fallback is None:
         return None
     t = trace or Trace()
-    t.top = top = top_border(e)
+    h = Header(e, top_border(e))
+    t.top = top = h.top
     n0 = first_value(e)
     end: int | None = None
-    for x in splits(e, top, n0, fallback):
-        why = refused(e, x, top, rules)
+    for x in splits(h, n0, fallback):
+        why = refused(h, x)
         t.tried.append((x, "kept" if why is None else f"refused: {why}"))
         if why is None:
             end = x.at
             break
     if end is None:
-        t.tried.append((Exit(top, _into(e, top, n0), 0.0, "every split refused"), "headerless"))
+        t.tried.append((Exit(top, _into(h, top, n0), 0.0, "every split refused"), "headerless"))
         end = top
     t.end = end
-    rows = n0 if n0 is not None and n0 >= end and _into(e, end, n0) == "section" else end
+    rows = n0 if n0 is not None and n0 >= end and _into(h, end, n0) == "section" else end
     t.states = [
         "above" if i < top else "header" if i < end else "section" if i < rows else "rows"
         for i in range(len(lines))
@@ -609,5 +655,5 @@ def header_extent(
     return end
 
 
-def _into(e: Evidence, at: int, n0: int | None) -> Into:
-    return "rows" if n0 is None or n0 < at else opens(e, at, n0) or "rows"
+def _into(h: Header, at: int, n0: int | None) -> Into:
+    return "rows" if n0 is None or n0 < at else opens(h, at, n0) or "rows"

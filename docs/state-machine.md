@@ -29,6 +29,18 @@ page, and a continued table inherits its column headings from the table it conti
 
 A table may skip states: a headerless table goes from above straight to body.
 
+### What each edge passes on
+
+A state holds its evidence (`states.Evidence`). An edge makes the next state and never edits the one
+it leaves, so backing up returns to a state kept whole (Vedant, 2026-12-27).
+
+- **Within the header** (`Header`): the evidence as it is; a search from the first line is a header
+  of its own.
+- **Header → body** (`into_body`): the lines, with a carried header's put on top (`Evidence.under`),
+  and the columns, found on this edge. The label edge moves to the label column's; line styles and
+  the body's usual style go on as they were worked out.
+- **Body → outside** (`next_context`): only the `Context`.
+
 ### Out of the body, inside its box
 
 A Docling box can hold several tables (Vedant, 2026-12-27). One edge, body → outside, and outside's

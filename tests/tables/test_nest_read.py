@@ -18,6 +18,7 @@ from cltrplusf.tables.model import Kind, Piece, Rule, Table
 from cltrplusf.tables.nest import addends, adds_up, closer, nest, rank
 from cltrplusf.tables.read import _lead
 from cltrplusf.tables.render import Rows, grid_rows
+from cltrplusf.tables.states import Body, Evidence
 from cltrplusf.testing import Grid, docling, printed_pdf
 
 
@@ -642,7 +643,10 @@ def test_a_blocks_title_never_crosses_a_drawn_line(rules: list[Rule]) -> None:
         [Piece("Major", (120, 0, 150, 10)), Piece("holders", (154, 0, 190, 10))],
         [Piece("As at", (200, 14, 230, 24)), Piece("As at", (250, 14, 280, 24))],
     ]
-    assert _lead(lines, 6.0, 0, 1, rules) == len(rules)
+    body = Body(Evidence.of(lines, 100.0, rules, []), 0, [], (), False, [], 6.0)
+    assert body.section(0) is (not rules)
+    assert not replace(body, gutter=3.0).section(0), "words 4 points apart, past the gutter"
+    assert _lead(body, 0, 1) == len(rules)
 
 
 def test_read_tables_reports_a_twins_table_on_the_page_it_prints_on(

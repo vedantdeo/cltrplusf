@@ -29,8 +29,8 @@ from cltrplusf.config import (
 )
 from cltrplusf.pages import Glyph, read_fills, read_glyphs, read_rules, read_words
 from cltrplusf.tables import render
-from cltrplusf.tables.columns import detect, detect_departing, label_edge, label_end, place
-from cltrplusf.tables.header import block_heads, gutter_floor, label_right, section_row, walls
+from cltrplusf.tables.columns import detect, detect_departing, label_edge, place
+from cltrplusf.tables.header import label_right
 from cltrplusf.tables.lines import lines_in
 from cltrplusf.tables.model import Box, Cell, Extent, Piece, Row, Rule, Table
 from cltrplusf.tables.nest import nest
@@ -39,10 +39,13 @@ from cltrplusf.tables.rows import alone, rows_of, ruled_gaps
 from cltrplusf.tables.rules import fills_within, straightened, within
 from cltrplusf.tables.states import (
     CONTINUED,
+    Body,
     Context,
+    Evidence,
     Given,
     header_extent,
     inherits,
+    into_body,
     joins,
     kinds_of,
     leaves,
@@ -339,7 +342,8 @@ def _read_table(
         return None
     found = label_right(own)
     edge = label_edge(own, box) if found is None else found
-    n = header_extent(own, edge, rules, fills)
+    seen = Evidence.of(own, edge, rules, fills)
+    n = header_extent(seen)
     named = (
         title_in(own, edge, n, rules) if n is not None else None
     )  # copied: the line stays the header's
@@ -352,7 +356,8 @@ def _read_table(
         carried = [[_moved(p, shift) for p in line] for line in context.header]
         serials = context.serials
         n += len(carried)
-    lines = [*carried, *own]
+    seen = seen.under(carried)
+    lines = seen.lines
     gaps = ruled_gaps(lines, rules)
     at = docling_rows(lines, cells)
     # Docling's header: one figure in a text table makes no header
@@ -380,17 +385,9 @@ def _read_table(
         0 in r.cells for r in rows_of(lines[n:], labelled[n:], edge, ruled=gaps[n:], docling=at[n:])
     ):
         figured = []  # a body with no label column is a table of figures
-    heads = [(n + a, n + b) for a, b in block_heads(lines[n:], edge)]
-    skip = [i for a, b in heads for i in range(a, b)]
-    spans, departed, apart = detect_departing(
-        lines, n, box, edge, skip, rules=rules, serials=serials
-    )
-    if (end := label_end(spans, apart)) < spans[-1][1]:
-        edge = end  # the columns are known: the labels are the label column
-    table = _figures_table(
-        page, box, lines, spans, n, heads, edge, prior_in_brackets, gaps, rules, at
-    )
-    table.departures, table.serials = departed, apart
+    body = into_body(seen, n, box, serials)
+    edge = body.seen.edge  # the columns are known: the labels are the label column
+    table = _figures_table(page, box, body, prior_in_brackets, gaps, at)
     if sum(figured) < TABLE_TEXT_SHARE * len(figured) and not _sums(table.root):
         table = _text_table(page, box, lines, flat, flat_at, at, m, edge, prior_in_brackets, gaps)
         table.departures, table.serials = flat_departed, flat_apart
@@ -419,22 +416,17 @@ def _sums(node: Row) -> bool:
 def _figures_table(
     page: int,
     box: Box,
-    lines: list[list[Piece]],
-    spans: list[Extent],
-    n: int,
-    heads: list[tuple[int, int]],
-    edge: float,
+    state: Body,
     prior: bool = False,
     gaps: Sequence[bool] = (),
-    rules: Sequence[Rule] = (),
     at: Sequence[int] = (),
 ) -> Table:
-    columns = place(lines, spans)
+    lines, edge, n = state.seen.lines, state.seen.edge, state.start
+    columns = place(lines, state.columns)
     prior_width = _width(columns, prior)
-    blocks = [(0, n), *heads]
+    blocks = [(0, n), *state.heads]
     pairs = zip(blocks, blocks[1:], strict=False)
-    join = gutter_floor(lines)
-    leads = [n] + [_lead(lines, join, end, head, rules) for (_, end), (head, _) in pairs]
+    leads = [n] + [_lead(state, end, head) for (_, end), (head, _) in pairs]
     rows: list[Row] = []
     root = Row("", {}, {}, 0.0, False, [])
     for k, (lead, (head, start)) in enumerate(zip(leads, blocks, strict=True)):
@@ -455,7 +447,7 @@ def _figures_table(
             first=start,
             ruled=ruled,
             docling=at[start:end],
-            rules=rules,
+            rules=state.seen.rules,
         )
         if prior_width:
             body = fold(body, prior_width)
@@ -467,18 +459,27 @@ def _figures_table(
             titles[-1].children = tree  # the block's title holds every row of the block
             tree = titles
         root.children.extend(tree)
-    return Table(page, box, lines, n, edge, rows, root, "figures", blocks, spans)
+    return Table(
+        page,
+        box,
+        lines,
+        n,
+        edge,
+        rows,
+        root,
+        "figures",
+        blocks,
+        state.columns,
+        serials=state.serials,
+        departures=state.departures,
+    )
 
 
-def _lead(
-    lines: Sequence[Sequence[Piece]], join: float, floor: int, head: int, rules: Sequence[Rule] = ()
-) -> int:
-    """Where a block begins: its header line, less the section rows (`section_row`) right above it,
-    in the body under the table's header, so anywhere."""
+def _lead(body: Body, floor: int, head: int) -> int:
+    """Where a block begins: its header line, less the section rows (`Body.section`) right above
+    it."""
     lead = head
-    while lead > floor and section_row(
-        lines[lead - 1], "body", gap=join, walls=walls(lines[lead - 1], rules)
-    ):
+    while lead > floor and body.section(lead - 1):
         lead -= 1
     return lead
 

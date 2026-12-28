@@ -3,6 +3,8 @@ the top border, section rows, headerless tables, no cut through text), and the e
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from copy import deepcopy
 from dataclasses import replace
 
 import pytest
@@ -20,9 +22,11 @@ from cltrplusf.tables.states import (
     TEXT_RULE,
     Evidence,
     Exit,
+    Header,
     Trace,
     body_columns,
     header_extent,
+    into_body,
     line_style,
     refused,
     shaded_lines,
@@ -48,6 +52,16 @@ def _line(top: float, pieces: list[tuple[str, float]], style: Style | None = PLA
 
 def _lines(spec: list[Spec]) -> list[list[Piece]]:
     return [_line(top, pieces, style) for top, pieces, style in spec]
+
+
+def _extent(
+    lines: list[list[Piece]],
+    edge: float,
+    rules: Sequence[Rule] = (),
+    fills: Sequence[Box] = (),
+    trace: Trace | None = None,
+) -> int | None:
+    return header_extent(Evidence.of(lines, edge, rules, fills), trace)
 
 
 def _rule(y: float) -> Rule:
@@ -204,7 +218,7 @@ def test_header_extent(
 ) -> None:
     lines = _lines(spec)
     trace = Trace()
-    found = header_extent(lines, EDGE, rules, fills, trace)
+    found = _extent(lines, EDGE, rules, fills, trace)
     assert found == expected, trace
     assert header_rows(lines, EDGE) == text_rule  # what the text rule alone reads
 
@@ -247,7 +261,7 @@ def test_header_extent_against_the_text_rule(
 ) -> None:
     lines = _lines(spec)
     trace = Trace()
-    assert header_extent(lines, EDGE, rules, [], trace) == expected, trace
+    assert _extent(lines, EDGE, rules, [], trace) == expected, trace
     assert header_rows(lines, EDGE) == text_rule  # the text rule sees past numbering too
 
 
@@ -289,19 +303,19 @@ def test_header_extent_takes_a_section_band_wherever_it_prints(
     spec: list[Spec], rules: list[Rule], fills: list[Box], expected: int
 ) -> None:
     trace = Trace()
-    assert header_extent(_lines(spec), EDGE, rules, fills, trace) == expected, trace
+    assert _extent(_lines(spec), EDGE, rules, fills, trace) == expected, trace
 
 
 def test_a_table_printing_no_value_has_no_header() -> None:
     lines = _lines(
         _rows([([("Name", 10.0), ("Role", 200.0)], PLAIN), ([("A. Person", 10.0)], PLAIN)])
     )
-    assert header_extent(lines, EDGE, [_gap(1)]) is None
+    assert _extent(lines, EDGE, [_gap(1)]) is None
 
 
 def test_the_trace_records_the_exit_into_section_rows_and_each_lines_state() -> None:
     trace = Trace()
-    header_extent(_lines(_SCHEDULE), EDGE, [_gap(4)], [], trace)
+    _extent(_lines(_SCHEDULE), EDGE, [_gap(4)], [], trace)
     [(kept, verdict)] = trace.tried
     assert (kept.at, kept.into, verdict) == (2, "section", "kept"), trace
     assert trace.states == ["header", "header", "section", "section", "rows"], trace
@@ -309,16 +323,16 @@ def test_the_trace_records_the_exit_into_section_rows_and_each_lines_state() -> 
 
 def test_the_trace_records_a_headerless_table() -> None:
     trace = Trace()
-    header_extent(_lines(_HEADERLESS), EDGE, [_gap(1), _gap(2)], [], trace)
+    _extent(_lines(_HEADERLESS), EDGE, [_gap(1), _gap(2)], [], trace)
     assert trace.tried[-1][1] == "headerless" and trace.top == 1, trace
     assert trace.states == ["above", "section", "rows"], trace
 
 
 def test_past_the_step_cap_the_text_rule_decides(monkeypatch: pytest.MonkeyPatch) -> None:
     lines, rules = _lines(_AS_AT), [_gap(1), _gap(2)]
-    assert header_extent(lines, EDGE, rules, [_HEADER_BAND]) == 2
+    assert _extent(lines, EDGE, rules, [_HEADER_BAND]) == 2
     monkeypatch.setattr(states, "TABLE_STATE_STEPS", 0)
-    assert header_extent(lines, EDGE, rules, [_HEADER_BAND]) == header_rows(lines, EDGE) == 1
+    assert _extent(lines, EDGE, rules, [_HEADER_BAND]) == header_rows(lines, EDGE) == 1
 
 
 @pytest.mark.parametrize(
@@ -374,7 +388,7 @@ def _wall(x: float) -> Rule:
 )
 def test_a_line_crossing_a_drawn_line_is_no_section_row(rules: list[Rule]) -> None:
     lines = _lines(_rows([([("As on", 120.0), ("As on", 158.0)], PLAIN), (VALUES, PLAIN)]))
-    assert Evidence.of(lines, EDGE, rules, []).section(0) is (not rules)
+    assert Header(Evidence.of(lines, EDGE, rules, [])).section(0) is (not rules)
 
 
 @pytest.mark.parametrize("rules", [[], [_wall(164)]], ids=["nothing drawn", "a line drawn between"])
@@ -438,7 +452,7 @@ def test_refused(
 ) -> None:
     lines = _lines(_rows(spec))
     e = Evidence.of(lines, EDGE, [], [])
-    assert refused(e, Exit(at, "rows", 0.0, why), 0, []) == expected
+    assert refused(Header(e), Exit(at, "rows", 0.0, why)) == expected
 
 
 def test_a_refused_split_backs_up_to_the_next() -> None:
@@ -448,7 +462,7 @@ def test_a_refused_split_backs_up_to_the_next() -> None:
         (VALUES, PLAIN),
     ]
     trace = Trace()
-    assert header_extent(_lines(_rows(note)), EDGE, [_gap(1), _gap(2)], [], trace) == 2, trace
+    assert _extent(_lines(_rows(note)), EDGE, [_gap(1), _gap(2)], [], trace) == 2, trace
     assert [w for _, w in trace.tried] == [
         "refused: the header does not reach the body's columns",
         "kept",
@@ -495,7 +509,7 @@ def test_value_rows_printed_as_headings(
     kept: int,
 ) -> None:
     trace = Trace()
-    assert header_extent(_lines(_rows(spec)), EDGE, rules, [], trace) == expected, trace
+    assert _extent(_lines(_rows(spec)), EDGE, rules, [], trace) == expected, trace
     chosen = next(x for x, w in trace.tried if w == "kept")
     points = sum(n for name, n in TABLE_EXIT_POINTS.items() if name in chosen.why)
     assert chosen.score == points - TABLE_SPLIT_VALUE_COST * kept, trace
@@ -608,7 +622,7 @@ def test_signals(
     e = Evidence.of(lines, EDGE, rules, fills)
     # the body's style, given: a table printing no value has no row to read it from
     e = replace(e, body_style=PLAIN)
-    assert set(signals(e, 1, 0, states.first_value(e))) == expected
+    assert set(signals(Header(e), 1, states.first_value(e))) == expected
 
 
 @pytest.mark.parametrize(
@@ -699,13 +713,50 @@ def test_the_points_open_the_body(
     expected: int,
 ) -> None:
     trace = Trace()
-    assert header_extent(_lines(_rows(spec)), EDGE, rules, fills, trace) == expected, trace
+    assert _extent(_lines(_rows(spec)), EDGE, rules, fills, trace) == expected, trace
 
 
 def test_an_earlier_row_with_the_points_costs() -> None:
     lines = _lines(_rows([*_HEADING, ([("Assets", 10.0)], PLAIN), *_BODY]))
     e = Evidence.of(lines, EDGE, [_gap(1), _gap(2)], [(0.0, 10.0, 300.0, 21.0)])
-    own = sum(TABLE_EXIT_POINTS[name] for name in signals(e, 2, 0, 2))
-    found = {x.at: x.score for x in states.exits(e, 0, 2)}
+    own = sum(TABLE_EXIT_POINTS[name] for name in signals(Header(e), 2, 2))
+    found = {x.at: x.score for x in states.exits(Header(e), 2)}
     assert found.get(2, own - TABLE_EXIT_PASSED_COST) == own - TABLE_EXIT_PASSED_COST, found
     assert found[1] >= TABLE_EXIT_LEAST, found
+
+
+_BODY_BOX = (0.0, 0.0, 300.0, 40.0)
+
+
+def test_the_edge_into_the_body_leaves_the_header_state_as_it_was() -> None:
+    seen = Evidence.of(_lines(_AS_AT), EDGE, [_gap(2)], [])
+    before = deepcopy(seen)
+    body = into_body(seen, 2, _BODY_BOX)
+    assert seen == before
+    assert body.seen.edge == body.columns[0][1] != EDGE, body
+    assert (body.start, len(body.columns), body.serials) == (2, 2, False), body
+    assert replace(body.seen, edge=EDGE) == seen, "only the label edge moves"
+
+
+def test_a_carried_header_goes_on_top_of_the_evidence() -> None:
+    carried = _lines([(0.0, [("As at 2025", 200.0)], BOLD)])
+    seen = Evidence.of(_lines(_rows([(VALUES, PLAIN)] * 3)), EDGE, [], [(0.0, 0.0, 300.0, 9.0)])
+    before = deepcopy(seen)
+    under = seen.under(carried)
+    assert seen == before
+    assert under.lines == [*carried, *seen.lines]
+    assert (under.styles, under.shaded) == (
+        [BOLD, PLAIN, PLAIN, PLAIN],
+        [False, True, False, False],
+    )
+    assert (under.edge, under.rules, under.body_style) == (EDGE, [], PLAIN)
+
+
+def test_the_search_goes_on_from_the_first_line_in_a_header_of_its_own() -> None:
+    lines = _lines(_rows([*_HEADING, ([("Assets", 10.0)], PLAIN), *_BODY]))
+    e = Evidence.of(lines, EDGE, [_gap(1), _gap(2)], [(0.0, 10.0, 300.0, 21.0)])
+    inside = Header(e, top=1)
+    tried = states.splits(inside, 2, 2)
+    assert 1 not in {x.at for x in states.exits(inside, 2)}
+    assert 1 in {x.at for x in tried[:-1]}, tried
+    assert inside.top == 1
